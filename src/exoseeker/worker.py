@@ -5,11 +5,13 @@ import os
 import shutil
 import threading
 import time
+import uuid
 from contextlib import contextmanager
 from logging.handlers import RotatingFileHandler
 
 import psutil
 
+from . import monitor
 from .pipeline import execute
 from .store import LEASE, encode
 
@@ -91,6 +93,17 @@ def catalog_due(store, now, days):
     return bool(has_reports) and now >= previous + days * 86400
 
 
+def index_signals(store):
+    """A faulty extra record must not cause completed jobs to be retried."""
+    from .associations import sync
+
+    try:
+        return sync(store)
+    except (KeyError, ValueError, TypeError, OSError) as exc:
+        store.event("association check failed", str(exc)[:250])
+        return None
+
+
 def run(store, stop, **options):
     with worker_lock(store):
         return work_loop(store, stop, **options)
@@ -110,7 +123,12 @@ def work_loop(
     catalog_days=7,
 ):
     log = logging_setup(store)
-    store.verify(repair=True)
+    instance = uuid.uuid4().hex
+    if continuous:
+        monitor.audit(store, time.time(), force=True)
+    else:
+        store.verify(repair=True)
+    index_signals(store)
     store.set("worker_pid", str(os.getpid()))
     store.event("worker started", "continuous" if continuous else "drain")
     failed = False
@@ -122,7 +140,11 @@ def work_loop(
             if store.setting("pause") == "1":
                 reason = "paused"
             store.set("status", reason or "available")
+            if continuous:
+                monitor.sample(store, instance, reason or "available", now)
             if not reason:
+                if continuous:
+                    monitor.audit(store, now)
                 if (
                     backup_dir
                     and now - float(store.setting("backup_attempt", "0")) >= 86400
@@ -145,6 +167,11 @@ def work_loop(
                 job = store.claim()
                 if job:
                     result = step(store, job, log, tries)
+                    if (
+                        job["stage"] == "report"
+                        and result.get("outcome") == "completed"
+                    ):
+                        index_signals(store)
                     failed |= "error" in result
                     if not continuous:
                         print(json.dumps(result), flush=True)

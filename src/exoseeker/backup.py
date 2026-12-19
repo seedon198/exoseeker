@@ -31,6 +31,10 @@ def required_digests(db):
             ):
                 raise ValueError("Unpinned pixel asset")
             keys.add(digest)
+    if db.execute("PRAGMA user_version").fetchone()[0] >= 7:
+        keys.update(
+            r[0] for r in db.execute("SELECT DISTINCT digest FROM validation_files")
+        )
     return keys
 
 

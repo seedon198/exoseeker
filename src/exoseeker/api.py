@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import tempfile
 import time
 from pathlib import Path
 from typing import Literal
@@ -9,13 +10,13 @@ from typing import Literal
 import numpy as np
 import psutil
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import __version__
+from . import __version__, associations, monitor, validation
 from .store import sha
 from .supplement import checked_catalog
 
@@ -23,6 +24,15 @@ ASSETS = Path(__file__).parent
 ACTIONS = Literal[
     "unreviewed", "shortlisted", "rejected", "ambiguous", "follow_up", "note"
 ]
+
+
+class GroupEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    group: str = Field(min_length=5, max_length=100)
+    revision: int = Field(ge=0, strict=True)
+    reason: str = Field(min_length=1, max_length=1000)
+    retire: str | None = Field(default=None, min_length=5, max_length=100)
+    detections: list[str] = Field(default_factory=list, max_length=50)
 
 
 class Review(BaseModel):
@@ -141,6 +151,9 @@ def diagnostics(store, db, key):
 def status(store):
     with store.db() as db:
         db.execute("BEGIN")
+        studies = validation.latest(db)
+        groups = associations.summary(db)
+        health = monitor.summary(db)
         cursors = [dict(r) for r in db.execute("SELECT * FROM cursors")]
         counts = dict(db.execute("SELECT state,count(*) FROM jobs GROUP BY state"))
         settings = dict(db.execute("SELECT key,value FROM settings"))
@@ -213,6 +226,9 @@ def status(store):
         disk_percent=disk.percent,
         disk_free_gib=round(disk.free / 2**30, 1),
         reports=reports,
+        signals=groups,
+        studies=studies,
+        monitoring=health,
         archive=cursors,
         events=events,
     )
@@ -294,6 +310,27 @@ def create_app(store):
             )
             return review_state(db, key)
 
+    @app.post("/api/groups/{action}")
+    def group(action: Literal["split", "merge"], body: GroupEdit):
+        if (action == "split" and (body.retire is not None or not body.detections)) or (
+            action == "merge" and (not body.retire or body.detections)
+        ):
+            raise HTTPException(
+                422, "Choose either a subset to split or one group to merge"
+            )
+        fn = associations.split if action == "split" else associations.merge
+        try:
+            key = fn(
+                store,
+                body.group,
+                body.detections if action == "split" else body.retire,
+                body.reason,
+                revision=body.revision,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return dict(group=key)
+
     @app.post("/api/worker/{action}")
     def control(action: Literal["pause", "resume"]):
         with store.db(True) as db:
@@ -306,6 +343,36 @@ def create_app(store):
                 (time.time(), action),
             )
         return dict(paused=action == "pause")
+
+    @app.get("/studies/{key}")
+    def study(key: str):
+        import re
+
+        if not re.fullmatch("[a-f0-9]{64}", key):
+            raise HTTPException(404)
+
+        def chunks():
+            with stream:
+                while block := stream.read(65536):
+                    yield block
+
+        stream = tempfile.SpooledTemporaryFile(max_size=2**20)
+        try:
+            validation.write_zip(store, key, stream)
+            stream.seek(0)
+            return StreamingResponse(
+                chunks(),
+                media_type="application/zip",
+                headers={
+                    "Content-Disposition": f'attachment; filename="validation-{key[:12]}.zip"'
+                },
+            )
+        except KeyError as exc:
+            stream.close()
+            raise HTTPException(404) from exc
+        except (ValueError, OSError) as exc:
+            stream.close()
+            raise HTTPException(503, "Study integrity failure") from exc
 
     @app.get("/reports/{key}")
     def report(key: str):

@@ -57,7 +57,8 @@ def sync_dir(path):
 def invalid_evidence(db):
     """Verify research attachments without calling any external service."""
     issues = []
-    if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+    version_number = db.execute("PRAGMA user_version").fetchone()[0]
+    if version_number < 3:
         return issues
     for digest, payload in db.execute("SELECT digest,payload FROM analysis_evidence"):
         if hashlib.sha256(payload).hexdigest() != digest:
@@ -75,6 +76,18 @@ def invalid_evidence(db):
     ):
         if identity([run, checked, json.loads(summary)]) != key:
             issues.append("check " + key)
+    if version_number >= 6:
+        from .associations import invalid_associations
+
+        issues.extend(invalid_associations(db))
+    if version_number >= 7:
+        from .validation import validate_record
+
+        for (key,) in db.execute("SELECT id FROM validation_records"):
+            try:
+                validate_record(db, key)
+            except (KeyError, ValueError, TypeError):
+                issues.append("validation " + key)
     return issues
 
 
@@ -93,6 +106,8 @@ class Store:
                 SCHEMA.with_name("003.sql"),
                 SCHEMA.with_name("004.sql"),
                 SCHEMA.with_name("005.sql"),
+                SCHEMA.with_name("006.sql"),
+                SCHEMA.with_name("007.sql"),
             ]
             if v < 0 or v > len(migrations):
                 raise RuntimeError(f"Unsupported schema {v}")
@@ -169,7 +184,9 @@ class Store:
                 "SELECT id,digest FROM jobs WHERE state='completed'"
             ).fetchall()
             bad = invalid_evidence(db)
-            assets = db.execute("SELECT digest FROM source_assets").fetchall()
+            assets = db.execute(
+                "SELECT digest FROM source_assets UNION SELECT digest FROM validation_files"
+            ).fetchall()
         for (digest,) in assets:
             path = self.artifact(digest)
             if not path.is_file() or sha(path) != digest:

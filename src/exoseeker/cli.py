@@ -18,6 +18,8 @@ def main():
     for name in (
         "migrate",
         "status",
+        "soak",
+        "associate",
         "pause",
         "resume",
         "verify",
@@ -69,6 +71,13 @@ def main():
     )
     sub.add_parser("dashboard").add_argument("--port", type=int, default=8765)
     sub.add_parser("catalogs")
+    record = sub.add_parser(
+        "attach-validation",
+        help="Archive a completed validation study without creating signals",
+    )
+    record.add_argument("study", choices=["paired", "pilot"])
+    record.add_argument("--results", type=Path, default=Path("results"))
+    record.add_argument("--config", type=Path, default=Path("config"))
     sub.add_parser("attach-pixels").add_argument("files", nargs="+", type=Path)
     sub.add_parser("attach-gaia").add_argument("files", nargs="+", type=Path)
     sub.add_parser("attach-fit").add_argument("files", nargs="+", type=Path)
@@ -108,6 +117,15 @@ def main():
         from .api import status
 
         print(json.dumps(status(s), indent=2))
+    elif action == "soak":
+        from .monitor import summary
+
+        with s.db() as db:
+            print(json.dumps(summary(db), indent=2))
+    elif action == "associate":
+        from .associations import sync
+
+        print(json.dumps(sync(s)))
     elif action == "files":
         with s.db() as db:
             for r in db.execute(
@@ -132,6 +150,10 @@ def main():
         from .backup import backup
 
         print(backup(s, args.destination))
+    elif action == "attach-validation":
+        from .validation import attach
+
+        print(json.dumps(attach(s, args.study, args.results / args.study, args.config)))
     elif action == "catalogs":
         from .catalogs import refresh
 
@@ -149,6 +171,10 @@ def main():
         }[action]
         for path in args.files:
             print(json.dumps(ingest(s, path)))
+        if action == "attach-tls":
+            from .associations import sync
+
+            sync(s)
     elif action == "dashboard":
         if not 1024 <= args.port <= 65535:
             parser.error("Use a port between 1024 and 65535")

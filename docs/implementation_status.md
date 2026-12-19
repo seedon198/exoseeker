@@ -167,3 +167,14 @@ passed. The initial monitoring fixture incorrectly expected two readings
 from three distinct slots. Added a same-slot duplicate, corrected that
 expectation and excluded the unfinished current interval from missing
 counts. Monitoring records do not themselves constitute a soak pass.
+
+Schema 6 now indexes control signals through [audited associations](associations.md).
+Schema 7 adds monitoring and a distinct archive of completed validation
+studies. The [paired experiment](paired_trials.md) completed 100 checks
+and the [blinded pilot](benchmark_pilot.md) measured 12 separate targets.
+On a scratch copy, the pilot archive retained 33 verified files, the
+paired archive 106. Repeat import added zero jobs or signal origins. Full
+restore, ZIP export, detection grouping and corruption rejection passed
+in a 28-test focused run. A first migration check exposed a misplaced
+schema guard in store verification. Corrected the guard and re-ran both
+attachment verifications and a full backup. The live service was untouched.
