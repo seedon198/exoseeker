@@ -23,3 +23,12 @@ The targeted Phase 0 review and archive probes are recorded under research/.
 The preliminary decision is validation only. Five synthetic injections into
 two real sectors were replayed with identical trial hashes. One of five
 met the full recovery rule in both search arms. [Full trial record](../experiments/README.md).
+
+## Persistence and reconciliation milestone
+
+Schema 2 adds per-control CAOM inventory and refresh state. Four live CAOM
+requests returned 5, 8, 22 and 17 records for TIC 8989778, 9054370, 100100827
+and 402026209. Only five files matched the pinned public products. No broader
+target acquisition enabled. Initial suite with local real observations passed
+13 tests, including subprocess interruption and recovery. Service definitions
+are opt-in. No login services installed.

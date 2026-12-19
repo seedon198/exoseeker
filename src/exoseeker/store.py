@@ -65,7 +65,9 @@ class Store:
             v = db.execute("PRAGMA user_version").fetchone()[0]
             if v == 0:
                 db.executescript(SCHEMA.read_text())
-            elif v != 1:
+            if v <= 1:
+                db.executescript(SCHEMA.with_name("002.sql").read_text())
+            elif v != 2:
                 raise RuntimeError(f"Unsupported schema {v}")
 
     @contextmanager

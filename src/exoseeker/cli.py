@@ -33,6 +33,20 @@ def main():
         if name == "worker":
             p.add_argument("--poll", type=int, default=15)
             p.add_argument("--backup-dir", type=Path)
+            p.add_argument(
+                "--sync-hours",
+                type=int,
+                choices=range(0, 169),
+                metavar="0..168",
+                default=24,
+            )
+            p.add_argument(
+                "--snapshot-cap",
+                type=int,
+                choices=range(1, 366),
+                metavar="1..365",
+                default=14,
+            )
     sub.add_parser("backup").add_argument("destination", type=Path)
     sub.add_parser("restore").add_argument("snapshot", type=Path)
     sub.add_parser("retry").add_argument("job")
@@ -111,6 +125,8 @@ def main():
             memory_percent=args.memory_percent,
             tries=args.tries,
             backup_dir=getattr(args, "backup_dir", None),
+            sync_hours=getattr(args, "sync_hours", 24),
+            snapshot_cap=getattr(args, "snapshot_cap", 14),
         )
         if action == "validate":
             with s.db() as db:

@@ -71,6 +71,8 @@ def run(
     memory_percent=95,
     tries=4,
     backup_dir=None,
+    sync_hours=24,
+    snapshot_cap=14,
 ):
     log = logging_setup(store)
     store.verify(repair=True)
@@ -93,6 +95,13 @@ def run(
 
                     store.set("backup_attempt", str(now))
                     try:
+                        if (
+                            sum(1 for _ in backup_dir.glob("*/manifest.json"))
+                            >= snapshot_cap
+                        ):
+                            raise RuntimeError(
+                                "Snapshot cap reached. Archive verified backups before resuming."
+                            )
                         backup(store, backup_dir)
                     except Exception as exc:
                         store.event("backup failure", str(exc)[:300])
@@ -106,6 +115,12 @@ def run(
                     if job["stage"] == "download":
                         stop.wait(1)
                     continue
+                if continuous and sync_hours:
+                    from .archive import sync_one
+
+                    if sync_one(store, sync_hours * 3600):
+                        stop.wait(2)
+                        continue
             if not continuous:
                 if reason:
                     print(reason)

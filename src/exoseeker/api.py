@@ -15,6 +15,7 @@ from .store import sha
 
 def status(store):
     with store.db() as db:
+        cursors = [dict(r) for r in db.execute("SELECT * FROM cursors")]
         counts = dict(db.execute("SELECT state,count(*) FROM jobs GROUP BY state"))
         settings = dict(db.execute("SELECT key,value FROM settings"))
         active = [
@@ -58,6 +59,7 @@ def status(store):
         memory_percent=psutil.virtual_memory().percent,
         disk_free_gib=round(psutil.disk_usage(store.root).free / 2**30, 1),
         reports=reports,
+        archive=cursors,
         events=events,
     )
 
