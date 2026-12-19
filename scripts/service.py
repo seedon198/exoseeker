@@ -104,6 +104,9 @@ def main():
     parser.add_argument(
         "--backup-dir", type=Path, help="Separate directory for worker backups"
     )
+    parser.add_argument(
+        "--port", type=int, help="Override the loopback port for dashboard only"
+    )
     parser.add_argument("--manager", choices=("launchd", "systemd"), default=NATIVE)
     parser.add_argument(
         "--install",
@@ -122,6 +125,12 @@ def main():
             raise ValueError("Run uv sync --locked --no-editable in the project first")
         root = args.root.expanduser().resolve()
         argv = [str(EXE), "--root", str(root), args.role]
+        if args.port is not None:
+            if args.role != "dashboard" or not 1024 <= args.port <= 65535:
+                raise ValueError(
+                    "Only a dashboard accepts --port between 1024 and 65535"
+                )
+            argv.extend(["--port", str(args.port)])
         paths = [root]
         if args.backup_dir:
             backup = args.backup_dir.expanduser().resolve()

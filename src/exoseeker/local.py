@@ -12,6 +12,7 @@ from tempfile import NamedTemporaryFile
 
 import psutil
 
+from . import login
 from .store import encode, sync_dir
 
 
@@ -119,6 +120,11 @@ def manage(store, action, port=8765, backup_dir=None, offline=False):
     status = {}
     with (root / "session.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        units = login.installed(root)
+        if units:
+            return login.manage(
+                store, units, action, port, backup_dir, offline, listening
+            )
         launched = []
         try:
             for role, options in [

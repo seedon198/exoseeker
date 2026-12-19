@@ -154,3 +154,16 @@ Both services persisted past the launching shell. No login item or boot
 service was enabled. The backup directory is on this Mac. No evidence of
 survival of hardware loss or multi-day uptime. Acceptance 36 remains open.
 See [operations](operations.md) and [remaining gates](next_steps.md).
+
+## Overnight validation work · 2026-12-19 UTC
+
+A restored 17:50:42 snapshot isolated schema and API tests from the running
+worker. Two temporary user launchd probes successfully ran the existing
+verify command on scratch stores including one in Documents. The first
+probe harness exited too early on the string "never exited". The corrected
+harness waited for the actual exit code and captured an empty invalid list.
+Sixteen tests of the store, monitor, local sessions and agent recognition
+passed. The initial monitoring fixture incorrectly expected two readings
+from three distinct slots. Added a same-slot duplicate, corrected that
+expectation and excluded the unfinished current interval from missing
+counts. Monitoring records do not themselves constitute a soak pass.
