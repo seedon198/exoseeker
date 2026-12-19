@@ -47,3 +47,83 @@ Controls and predictions have overlapping observational inputs.
 * Report the three outcomes and a phase-folded plot with no claim of
   survey sensitivity, independent confirmation, calibrated significance
   or superiority. No tuning is permitted after viewing these controls.
+
+## Measured results · 2026-12-19 UTC
+
+The [protocol](../config/multi.json) was committed in `a11e0d9` before
+acquisition. The [product hashes](../config/multi_pins.json) and
+[search code](../experiments/multi/search.py) were committed in
+`cb230d5` before the first pass. Three verified files totaled 5,820,480
+bytes. The combined curve contained 44,553 quality-selected samples over
+77.7237 days. All three known ephemerides met the frozen match rule. There
+were no misses, ambiguous or repeated matches, or unmatched peaks in the
+three planned passes.
+
+| Pass | Control | Reference period (d) | Fitted period (d) | First / last residual (min) | Sampled events | Box depth (%) | Box width (h) | Points masked after pass |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | TOI-270 c | 5.660172 | 5.66023222 | −0.96 / +0.17 | 11 | 0.3413 | 1.5 | 738 |
+| 2 | TOI-270 d | 11.380140 | 11.38037063 | −1.65 / +0.35 | 6 | 0.2536 | 2.0 | 537 |
+| 3 | TOI-270 b | 3.360080 | 3.36007899 | −1.00 / −1.03 | 17 | 0.0859 | 1.3 | 0 |
+
+The [scoring and plotting code](../experiments/multi/report.py) produces
+`results/multi/folded.png` and `results/multi/report.json`. The original
+report SHA-256 was
+`598ff692820c468a7140441822bf55284c737a1f4e0df3c5a39f670c3dabf96e`.
+The plot shows ±4 hours from fitted event centers, six-minute medians
+with at least three samples and the measured box width. Displays scale
+vertically by panel using the 0.5th and 99.5th percentiles and fitted
+depth with padding. Extreme individual samples may be outside the visible
+limits. This display choice does not affect searches.
+
+The last pass recovered the shallowest fitted peak after excluding
+1,275 points. The three measurements use related samples. Transit
+overlap, stellar and detector noise, masking geometry and simple box
+shapes may bias results. The original midpoints are linear ephemeris
+predictions. Endpoint residuals describe the fitted periodic sequence,
+not independent timing measurements. Absence of the development flags
+on all three peaks establishes no false-positive bound. This experiment
+does not determine whether masking outperforms a physical subtraction,
+or whether the third peak would survive a survey-wide false-alarm cut.
+Reserve fresh hosts for independent calibration and evaluation.
+
+## Reproduction
+
+Use the [locked install](installation.md) in this checkout. Use the
+original version for an exact rerun if the source files or lock change.
+The first command below sets thread limits for these processes.
+
+```sh
+export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+.venv/bin/python -m experiments.multi.search --download
+.venv/bin/python -m experiments.multi.report
+EXOSEEKER_MULTI=results/multi .venv/bin/python -m pytest -q tests/test_multi.py
+```
+
+The optional download uses the [restricted transfer helper](../experiments/pilot/fetch.py)
+with only the three frozen TOI-270 product identities. Omit `--download`
+when offline. The search maintains separate checksummed pass files.
+Each stores its parent hash, time-ordered input mask hash and newly
+removed half-open ranges of indices into the **original combined curve**.
+Restarting prepares the input curves and replays the masks, skipping
+completed BLS calls. A changed recipe, mismatched file or corrupted
+parent fails closed. For a deliberate clean replay pass a fresh
+`--output DIRECTORY` to both commands. Compare signals and masks across
+fresh runs because runtime and timestamps will change.
+
+Preserve the ignored `results/multi` directory separately from the
+operational database. It includes the original `ps.csv`, TAP URL, CAOM
+inventory and FITS files. A fresh download reacquires only the three
+FITS products. Tests using `EXOSEEKER_MULTI` require the prior metadata
+snapshots for independent label verification. The metadata queries are
+`exoseeker.archive.inventory(259377017)` serialized with sorted JSON keys
+and the TAP URL embedded in the protocol. Later query results can change.
+
+The local single-threaded calculation completed at 18:21:50 UTC on the
+M2. Search plus flagging took 9.91, 9.84 and 9.68 seconds, excluding
+download, preparation and plotting. All five tests passed in 0.94 s
+with the original inputs enabled. These included restoring all three
+measurement checkpoints into scratch space and reproducing the report
+and plot without BLS calls. A separate isolated restart retained the
+first two checksums and reconstructed the third signal exactly in
+9.68 seconds of search and flagging. The plot was inspected locally.
+No live job, candidate or review record was created.
