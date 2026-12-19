@@ -78,3 +78,63 @@ as a content-verified immutable checkpoint. Serialize writers with an OS
 lock and check at restart. PAUSE or a termination request stops new claims.
 No login agent, discovery schedule or new target is authorized by this
 protocol. Sources linked above were consulted 2026-12-19 UTC.
+
+## Execution and integrity contract
+
+The protocol commit is `81135cc` and the runner commit is `c96132a`.
+Use the project's locked Python environment. If the worker is supervising
+this experiment, use the worker controls. Do not launch a second runner.
+The following standalone rehearsal uses a different results directory
+and limits each invocation to one new case. It needs local control files
+and makes no network requests.
+
+```sh
+PYTHONPATH=src .venv/bin/python -m experiments.calibration.run \
+  --objects data/objects --output results/calibration-rehearsal --steps 1
+.venv/bin/python -m pytest -q tests/test_calibration_run.py
+```
+
+A repeated command verifies the stored prefix before resuming. The default
+output is `results/calibration`. Omitting `--steps` permits up to 4,638 new
+pairs, bounded by the remaining fixed cases. The process exits when the
+plan is complete. A lock serializes writers. SIGTERM or SIGINT after startup
+requests a stop after the current pair, as does an existing file named
+`PAUSE` in the output directory. Resource or lock contention returns 75.
+Preserve intact snapshots before changing environments. A source, platform,
+Python or scientific package change can prevent safe resume. The recipe
+pins the dependency lock apart from the project distribution's own version
+line. Each pair also records the exact lock digest used at that time.
+
+* The recipe ID is the SHA-256 of `<recipe>/recipe.json`. It captures
+  the design, data, preprocessing, measurement code and environment.
+* Trials in `<recipe>/trials/` use consecutive zero-based four-digit indices
+  and full-file SHA-256 suffixes. Metadata uses a `sha256` field over
+  sorted compact JSON excluding that field. Hashes detect accidental
+  changes. Only consume locally trusted records.
+* Atomic `summary.json` includes the current counters and a prefix digest
+  over the ordered concatenated binary trial digests. The UTC update time
+  is the most recent completion. A crash after an immutable trial is
+  persisted can leave the summary behind. Verified later trials are reused.
+  A gap or damaged checkpoint requires a trusted restore. The active
+  pair may repeat, along with reconstruction of its in-memory preprocessing.
+* At 1,998 pairs `<recipe>/freeze.json` records per-host thresholds and
+  calibration prefix. At 3,998 pairs the next stage prepares the fixed
+  uninjected comparison in `<recipe>/baseline.json` before any injections.
+  Evaluation and injection checkpoints bind to these dependencies. At
+  4,638 pairs `<recipe>/final.json` holds measured control crossings and
+  intervals per host, conditional recovery maps, and subset counts.
+  Until that point the summary reflects a partial run only.
+
+## Initial execution record
+
+Two separate `--steps 1` runs on 2026-12-19 UTC produced the first two
+paired calibration checkpoints, one for each development host, under recipe
+`4a9474f16fe9e2ed99cd15b7d27b76735c0689d07b2bc562c4870d58485c6acf`.
+The second invocation resumed at index 1. Offline verification matched
+the recorded summary and both input file identities. RSS samples at the
+first two boundaries were below 167 MiB. Ten tests passed, including a
+reduced fixture run across all three stages, late summary recovery,
+corruption, incompatible paths, boundary pause and writer exclusion.
+Those fixture results do not describe any real scientific performance.
+The full calibration, evaluation and injection outcomes are pending in
+this initial record. Consult the persisted summary for current progress.
