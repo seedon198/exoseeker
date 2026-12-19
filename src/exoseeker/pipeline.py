@@ -10,10 +10,19 @@ from urllib.parse import urljoin, urlparse
 import numpy as np
 import requests
 
-from . import diagnostics, science
+from . import budgets, diagnostics, science
 from .store import encode, identity, sha
 
 CONTROLS = json.loads(Path(__file__).with_name("controls.json").read_text())
+RETURNS = json.loads(Path(__file__).with_name("returns.json").read_text())
+
+
+def pins(tic):
+    return CONTROLS[str(tic)]["products"] | {
+        p["product"]: p["sha256"] for p in RETURNS if p["tic"] == int(tic)
+    }
+
+
 BASE = "https://mast.stsci.edu/api/v0.1/Download/file/?uri=mast:TESS/product/"
 MAX_BYTES = 8 * 1024 * 1024
 HOSTS = {
@@ -27,47 +36,63 @@ def schedule(store, tic, sectors=None, grid=None, reference=None):
     control = CONTROLS[str(tic)]
     products = control["products"]
     ref = reference or control["reference"]
+    with store.db(True) as db:
+        return stage_graph(store, db, tic, products, ref, sectors, grid)
+
+
+def stage_graph(store, db, tic, products, ref, sectors, grid):
+    """Attach a whole stage graph in the transaction recording its admission."""
     configs = []
     validated = []
     processed = []
     original = []
-    with store.db(True) as db:
 
-        def add(stage, cfg, *parents):
-            return store.enqueue(db, tic, stage, cfg, parents)
+    def add(stage, cfg, *parents):
+        return store.enqueue(db, tic, stage, cfg, parents)
 
-        for name, digest in sorted(products.items()):
-            sector = int(name.split("-")[1][1:])
-            if sectors is not None and sector not in sectors:
-                continue
-            config = dict(name=name, sha256=digest, sector=sector, url=BASE + name)
-            configs.append(config)
-            raw = add("download", config)
-            val = add("validate", {"sector": sector}, raw)
-            original.append(raw)
-            validated.append(val)
-            processed.append(add("preprocess", science.PREP, raw, val))
-        if not configs or (sectors and {c["sector"] for c in configs} != set(sectors)):
-            raise ValueError("Outside approved control sectors")
-        curve = add("combine", {}, *processed)
-        peak = add("search", grid or science.GRID, curve)
-        signal = add("vet", {}, curve, peak)
-        match = add("compare", dict(reference=ref, limits=science.CHECK), signal)
-        report = add("report", {}, match, curve, peak, *validated)
-        manifest = dict(tic=tic, products=configs, reference=ref, sample="development")
-        db.execute(
-            "INSERT OR IGNORE INTO runs VALUES(?,?,?)",
-            (report, encode(manifest), time.time()),
-        )
-        extra = add("diagnostics", diagnostics.CONFIG, signal, *original)
-        db.execute("INSERT OR IGNORE INTO run_diagnostics VALUES(?,?)", (report, extra))
+    for name, digest in sorted(products.items()):
+        sector = int(name.split("-")[1][1:])
+        if sectors is not None and sector not in sectors:
+            continue
+        config = dict(name=name, sha256=digest, sector=sector, url=BASE + name)
+        configs.append(config)
+        raw = add("download", config)
+        val = add("validate", {"sector": sector}, raw)
+        original.append(raw)
+        validated.append(val)
+        processed.append(add("preprocess", science.PREP, raw, val))
+    if not configs or (sectors and {c["sector"] for c in configs} != set(sectors)):
+        raise ValueError("Outside approved control sectors")
+    curve = add("combine", {}, *processed)
+    peak = add("search", grid or science.GRID, curve)
+    signal = add("vet", {}, curve, peak)
+    match = add("compare", dict(reference=ref, limits=science.CHECK), signal)
+    report = add("report", {}, match, curve, peak, *validated)
+    manifest = dict(tic=tic, products=configs, reference=ref, sample="development")
+    db.execute(
+        "INSERT OR IGNORE INTO runs VALUES(?,?,?)",
+        (report, encode(manifest), time.time()),
+    )
+    extra = add("diagnostics", diagnostics.CONFIG, signal, *original)
+    db.execute("INSERT OR IGNORE INTO run_diagnostics VALUES(?,?)", (report, extra))
     return report
 
 
-def download(config, path):
+def download(config, path, *, store=None, budget=None):
     name = config["name"]
-    if not any(c["products"].get(name) == config["sha256"] for c in CONTROLS.values()):
+    if not any(pins(tic).get(name) == config["sha256"] for tic in CONTROLS):
         raise ValueError("Unapproved product")
+    if store:
+        local = store.artifact(config["sha256"])
+        if (
+            local.is_file()
+            and not local.is_symlink()
+            and sha(local) == config["sha256"]
+        ):
+            shutil.copyfile(local, path)
+            if sha(path) != config["sha256"]:
+                raise OSError("Damaged local product")
+            return
     offset = path.stat().st_size if path.exists() else 0
     if offset and sha(path) == config["sha256"]:
         return
@@ -81,6 +106,8 @@ def download(config, path):
             parsed = urlparse(url)
             if parsed.scheme != "https" or parsed.netloc not in HOSTS:
                 raise ValueError("Unexpected archive redirect")
+            if budget:
+                budgets.wait_request(store, budget)
             with client.get(
                 url,
                 headers=headers,
@@ -118,7 +145,14 @@ def download(config, path):
                 else:
                     raise ValueError("Unexpected download response")
                 with path.open("ab" if offset else "wb") as f:
-                    for chunk in reply.iter_content(65536):
+                    blocks = (
+                        budgets.chunks(
+                            store, budget, reply, max_bytes=MAX_BYTES - offset
+                        )
+                        if budget
+                        else reply.iter_content(65536)
+                    )
+                    for chunk in blocks:
                         if f.tell() + len(chunk) > MAX_BYTES:
                             raise ValueError("Product exceeds limit")
                         f.write(chunk)
@@ -178,7 +212,13 @@ def execute(store, job, temp):
                     if not temp.exists():
                         shutil.copyfile(old, temp)
                     old.unlink(missing_ok=True)
-            download(cfg, temp)
+            from .campaigns import job_budget
+
+            budget = job_budget(store, job["id"])
+            if budget:
+                download(cfg, temp, store=store, budget=budget)
+            else:
+                download(cfg, temp)
         case "validate":
             temp.write_text(
                 encode(science.validate(paths[0], spec["tic"], cfg["sector"]))

@@ -92,6 +92,14 @@ def invalid_evidence(db):
         from .calibration_store import invalid
 
         issues.extend(invalid(db))
+    if version_number >= 10:
+        from . import inventory
+
+        issues.extend(inventory.invalid(db))
+    if version_number >= 11:
+        from . import campaigns
+
+        issues.extend(campaigns.invalid(db))
     return issues
 
 
@@ -114,6 +122,9 @@ class Store:
                 SCHEMA.with_name("007.sql"),
                 SCHEMA.with_name("008.sql"),
                 SCHEMA.with_name("009.sql"),
+                SCHEMA.with_name("010.sql"),
+                SCHEMA.with_name("011.sql"),
+                SCHEMA.with_name("012.sql"),
             ]
             if v < 0 or v > len(migrations):
                 raise RuntimeError(f"Unsupported schema {v}")
@@ -217,7 +228,7 @@ class Store:
                         )
         return bad
 
-    def claim(self):
+    def claim(self, deferred=()):
         now = time.time()
         with self.db(True) as db:
             expired = db.execute(
@@ -237,10 +248,17 @@ class Store:
                          WHERE state='running' AND expires<=?""",
                 (now, now),
             )
+            db.execute("CREATE TEMP TABLE deferred(id TEXT PRIMARY KEY)")
+            db.executemany(
+                "INSERT OR IGNORE INTO deferred VALUES(?)", [(k,) for k in deferred]
+            )
             row = db.execute(
                 """SELECT * FROM jobs j WHERE state IN ('queued','retry_pending') AND ready<=?
                 AND NOT EXISTS (SELECT 1 FROM dependencies d JOIN jobs p ON d.parent=p.id
                    WHERE d.child=j.id AND p.state!='completed')
+                AND (NOT EXISTS (SELECT 1 FROM campaign_jobs WHERE job=j.id)
+                OR EXISTS (SELECT 1 FROM campaign_jobs cj JOIN current_campaigns c ON c.id=cj.campaign
+                           WHERE cj.job=j.id AND c.state='active' AND c.id NOT IN (SELECT id FROM deferred)))
                 ORDER BY created,id LIMIT 1""",
                 (now,),
             ).fetchone()

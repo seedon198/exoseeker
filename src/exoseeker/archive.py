@@ -65,7 +65,10 @@ def sync_one(store, interval):
             [(int(k),) for k in CONTROLS],
         )
         row = db.execute(
-            "SELECT * FROM cursors WHERE due<=? ORDER BY due,tic LIMIT 1", (now,)
+            """SELECT * FROM cursors WHERE due<=?
+                AND tic NOT IN (SELECT t.tic FROM campaign_targets t JOIN current_campaigns c ON c.id=t.campaign WHERE c.state='active')
+                ORDER BY due,tic LIMIT 1""",
+            (now,),
         ).fetchone()
         if row is None:
             return False

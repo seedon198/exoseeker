@@ -93,7 +93,7 @@ def _pending(db):
 
 def _extract(store, row):
     """Use only verified, pinned development curves. Ignore catalog labels."""
-    from .pipeline import CONTROLS
+    from .pipeline import CONTROLS, pins
 
     raw = row["payload"]
     if (
@@ -102,7 +102,7 @@ def _extract(store, row):
     ):
         raise ValueError("Detection source checksum mismatch")
     manifest = json.loads(row["manifest"])
-    pinned = CONTROLS.get(str(row["tic"]), {}).get("products", {})
+    pinned = pins(row["tic"]) if str(row["tic"]) in CONTROLS else {}
     if (
         manifest["sample"] != "development"
         or manifest["tic"] != row["tic"]

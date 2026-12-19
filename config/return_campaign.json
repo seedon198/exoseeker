@@ -1,0 +1,21 @@
+{
+  "mode": "validation",
+  "name": "return-visits",
+  "version": 1,
+  "objective": "Recheck known transit and binary ephemerides in later TESS visits. Verify reuse of Sector 29 when Sector 30 arrives.",
+  "method": "spoc-bls-control-v1",
+  "targets": [
+    {"tic": 100100827, "sectors": [29, 30]},
+    {"tic": 402026209, "sectors": [28]},
+    {"tic": 9054370, "sectors": [29]}
+  ],
+  "poll_hours": 24,
+  "budget": {
+    "cpu_percent": 85,
+    "memory_percent": 90,
+    "storage_mb": 4096,
+    "reserve_mb": 1024,
+    "requests_per_minute": 30,
+    "bytes_per_second": 1048576
+  }
+}

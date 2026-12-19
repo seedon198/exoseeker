@@ -86,7 +86,9 @@ def main():
         "attach-validation",
         help="Archive a completed validation study without creating signals",
     )
-    record.add_argument("study", choices=["paired", "pilot", "multi", "single"])
+    record.add_argument(
+        "study", choices=["paired", "pilot", "multi", "single", "prospective"]
+    )
     record.add_argument("--results", type=Path, default=Path("results"))
     record.add_argument("--config", type=Path, default=Path("config"))
     sub.add_parser("attach-pixels").add_argument("files", nargs="+", type=Path)
@@ -97,6 +99,20 @@ def main():
     sub.add_parser("backup").add_argument("destination", type=Path)
     sub.add_parser("restore").add_argument("snapshot", type=Path)
     sub.add_parser("retry").add_argument("job")
+    campaign = sub.add_parser(
+        "campaign", help="Manage scoped development controls"
+    ).add_subparsers(dest="operation", required=True)
+    for option in ("register", "check"):
+        campaign.add_parser(option).add_argument("file", type=Path)
+    campaign.add_parser("seed").add_argument("folder", type=Path)
+    campaign.add_parser("list")
+    for option in ("pause", "resume", "retire"):
+        cmd = campaign.add_parser(option)
+        cmd.add_argument("key")
+        cmd.add_argument("--revision", type=int, required=True)
+        cmd.add_argument("--reason", required=True)
+        if option == "retire":
+            cmd.add_argument("--confirm-retire", action="store_true", required=True)
     args = parser.parse_args()
     action = args.action
     if action == "restore":
@@ -105,7 +121,27 @@ def main():
         print(restore(args.snapshot, args.root))
         return
     s = Store(args.root)
-    if action in ("start", "stop"):
+    if action == "campaign":
+        from . import campaigns
+
+        try:
+            if args.operation == "check":
+                result = campaigns.freeze(campaigns.read_plan(args.file))
+            elif args.operation == "register":
+                result = campaigns.register(s, campaigns.read_plan(args.file))
+            elif args.operation == "seed":
+                result = {"verified": campaigns.seed(s, args.folder)}
+            elif args.operation == "list":
+                with s.db() as db:
+                    result = campaigns.summary(db)
+            else:
+                result = campaigns.transition(
+                    s, args.key, args.operation, args.reason, args.revision
+                )
+            print(json.dumps(result, indent=2))
+        except (ValueError, OSError, KeyError) as exc:
+            parser.error(str(exc))
+    elif action in ("start", "stop"):
         from .local import manage
 
         try:

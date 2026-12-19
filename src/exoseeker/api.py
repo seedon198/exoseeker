@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import __version__, associations, experiment, monitor, validation
+from . import __version__, associations, campaigns, experiment, monitor, validation
 from .backup import request_backup, schedule_status
 from .store import encode, sha
 from .supplement import checked_catalog
@@ -25,6 +25,13 @@ ASSETS = Path(__file__).parent
 ACTIONS = Literal[
     "unreviewed", "shortlisted", "rejected", "ambiguous", "follow_up", "note"
 ]
+
+
+class CampaignEdit(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    revision: int = Field(ge=1, strict=True)
+    reason: str = Field(min_length=1, max_length=500)
+    confirm: Literal["retire"] | None = None
 
 
 class GroupEdit(BaseModel):
@@ -164,7 +171,21 @@ def status(store):
         else:
             groups = associations.summary(db)
         health = monitor.summary(db)
-        cursors = [dict(r) for r in db.execute("SELECT * FROM cursors")]
+        try:
+            if campaigns.invalid(db):
+                raise ValueError("Campaign history integrity failure")
+            plans = campaigns.summary(db)
+            campaign_error = None
+        except (ValueError, KeyError, TypeError, StopIteration):
+            plans = []
+            campaign_error = "Campaign or archive integrity failure"
+        archive_rows = {r["tic"]: dict(r) for r in db.execute("SELECT * FROM cursors")}
+        for plan in plans:
+            for target in plan["targets"]:
+                entry = target["archive"]
+                if plan["state"] == "active" or entry["tic"] not in archive_rows:
+                    archive_rows[entry["tic"]] = entry
+        cursors = [archive_rows[key] for key in sorted(archive_rows)]
         counts = dict(db.execute("SELECT state,count(*) FROM jobs GROUP BY state"))
         settings = dict(db.execute("SELECT key,value FROM settings"))
         calibration = experiment.progress(db, settings)
@@ -239,6 +260,8 @@ def status(store):
         reports=reports,
         signals=groups,
         studies=studies,
+        campaigns=plans,
+        campaign_error=campaign_error,
         calibration=calibration,
         monitoring=health,
         backups=schedule_status(settings),
@@ -346,6 +369,31 @@ def create_app(store):
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
         return dict(group=key)
+
+    @app.post("/api/campaigns/{key}/{action}")
+    def change_campaign(
+        key: str, action: Literal["pause", "resume", "retire"], body: CampaignEdit
+    ):
+        if action == "retire" and body.confirm != "retire":
+            raise HTTPException(422, "Retirement requires confirmation")
+        try:
+            return campaigns.transition(store, key, action, body.reason, body.revision)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/api/jobs/{key}/retry")
+    def retry_job(key: str):
+        with store.db() as db:
+            if not db.execute(
+                "SELECT 1 FROM jobs WHERE id=? AND state IN ('failed','quarantined')",
+                (key,),
+            ).fetchone():
+                raise HTTPException(409, "No failed job to retry")
+        try:
+            store.retry(key)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return dict(queued=key)
 
     @app.post("/api/calibration/{action}")
     def calibration_control(action: Literal["pause", "resume"]):

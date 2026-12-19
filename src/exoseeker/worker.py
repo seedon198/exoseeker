@@ -11,7 +11,7 @@ from logging.handlers import RotatingFileHandler
 
 import psutil
 
-from . import monitor
+from . import campaigns, monitor
 from .pipeline import execute
 from .store import LEASE, encode
 
@@ -89,7 +89,11 @@ def catalog_due(store, now, days):
         has_reports = db.execute(
             "SELECT 1 FROM jobs WHERE stage='report' AND state='completed' LIMIT 1"
         ).fetchone()
+        missing = db.execute("""SELECT 1 FROM runs r JOIN jobs j ON r.id=j.id WHERE j.state='completed'
+            AND NOT EXISTS(SELECT 1 FROM catalog_checks c WHERE c.run=r.id) LIMIT 1""").fetchone()
     previous = max(last, float(store.setting("catalog_attempt", "0")))
+    if missing and now >= previous + 300:
+        return True
     return bool(has_reports) and now >= previous + days * 86400
 
 
@@ -221,7 +225,26 @@ def work_loop(
                     store, backup_dir, snapshot_cap, now, reserve_mb
                 ):
                     failed = True
-                job = store.claim()
+                try:
+                    deferred, advanced = campaigns.tick(
+                        store, continuous and bool(sync_hours)
+                    )
+                except (ValueError, KeyError, TypeError, OSError) as exc:
+                    # Block campaign claims on a scheduler fault, leave legacy jobs eligible.
+                    with store.db() as db:
+                        deferred = {
+                            row[0]: "scheduler fault"
+                            for row in db.execute("SELECT id FROM campaigns")
+                        }
+                    if now - float(store.setting("campaign_error_at", "0")) > 300:
+                        store.event("campaign scheduler error", str(exc)[:200])
+                        store.set("campaign_error_at", str(now))
+                    advanced = False
+                job = store.claim(deferred)
+                if not job and advanced:
+                    if continuous:
+                        stop.wait(2)
+                    continue
                 if job:
                     result = step(store, job, log, tries)
                     if (

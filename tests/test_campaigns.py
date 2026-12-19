@@ -439,3 +439,31 @@ def test_completed_campaign_private_backup(tmp_path):
     assert attempts() == before and not store.verify()
     after = {r["id"]: r["jobs"] for r in api.status(store)["campaigns"]}
     assert after[key] == {"completed": 36}
+
+
+def test_audit_membership_cursor_and_inflight_limit(store, config, archive):
+    c = active(store, config)
+    campaigns.tick(store, True)
+    campaigns.tick(store, False)
+    job = store.claim()
+    action(store, c, "pause")
+    assert campaigns.job_budget(store, job["id"]) == budgets.Budget.from_dict(
+        config["budget"]
+    )
+    assert not store.verify()
+    for sql in (
+        "DELETE FROM campaign_jobs",
+        "UPDATE campaign_jobs SET job=job",
+        "UPDATE campaign_targets SET priority=0",
+    ):
+        with pytest.raises(sqlite3.IntegrityError), store.db(True) as db:
+            db.execute(sql)
+    with store.db(True) as db:
+        db.execute("UPDATE campaign_targets SET next_step=0")
+    assert store.verify() == ["campaign " + c["id"]]
+    with store.db(True) as db:
+        db.execute("UPDATE campaign_targets SET next_step=1")
+        db.execute("DROP TRIGGER keep_campaign_jobs")
+        db.execute("DELETE FROM campaign_jobs WHERE job=?", (job["id"],))
+    assert store.verify() == ["campaign " + c["id"]]
+    assert api.status(store)["campaign_error"]
