@@ -113,6 +113,7 @@ class Store:
                 SCHEMA.with_name("006.sql"),
                 SCHEMA.with_name("007.sql"),
                 SCHEMA.with_name("008.sql"),
+                SCHEMA.with_name("009.sql"),
             ]
             if v < 0 or v > len(migrations):
                 raise RuntimeError(f"Unsupported schema {v}")

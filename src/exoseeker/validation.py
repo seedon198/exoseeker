@@ -15,7 +15,13 @@ from .store import encode, identity, sha, sync_dir
 PILOT = "19e59213b8b438d804ca07954041836706f25c684914ee5148164a5b8a951884"
 PINS = "49eb1f217306aaecefacd1730c4f52cd2f9f4e5dd9c8afd14429056e66e1526f"
 PAIRED = "676b69c4480183fc3d68d76dd164d5523ce0be155668ecd82d64563329166cfa"
-REPORT = {"paired": "summary.json", "pilot": "report.json"}
+SYSTEM_PINS = json.loads(Path(__file__).with_name("system_pins.json").read_text())
+REPORT = {
+    "paired": "summary.json",
+    "pilot": "report.json",
+    "multi": "report.json",
+    "single": "report.json",
+}
 
 
 def read(path, pin=None, cap=2**20):
@@ -157,11 +163,53 @@ def pilot(folder, config):
     return files
 
 
+def pinned_control(study, folder, config):
+    """Collect only the explicitly reviewed studies, including their original inputs."""
+    data = {}
+    for name, digest in SYSTEM_PINS[study].items():
+        if not re.fullmatch(r"(?:config/)?[A-Za-z0-9_.-]+", name) or ".." in name:
+            raise ValueError("Bad control file name")
+        base = config if name.startswith("config/") else folder
+        data[name] = read(base / Path(name).name, digest, 4_000_000)
+    if study == "single":
+        # Preserve blind measurement and post-hoc comparison as independent files.
+        combined = {
+            "reference": json.loads(data["config/single_reference.json"]),
+            "config": json.loads(data["config/single.json"]),
+        }
+        for section in ("blind", "score"):
+            (raw,) = [
+                raw for name, raw in data.items() if name.startswith(section + "-")
+            ]
+            combined[section] = json.loads(raw)
+        data["report.json"] = encode(combined).encode()
+    return data
+
+
+def study_plot(store, key):
+    with store.db() as db:
+        files, _ = validate_record(db, key)
+    for item in files:
+        name = item["name"]
+        if name.endswith(".png") and any(
+            pins.get(name) == item["digest"] for pins in SYSTEM_PINS.values()
+        ):
+            return read(store.artifact(item["digest"]), item["digest"])
+    raise KeyError("No archived control plot")
+
+
 def attach(store, study, folder, config):
     folder, config = Path(folder), Path(config)
     if study not in REPORT or folder.is_symlink() or config.is_symlink():
         raise ValueError("Invalid study location")
-    data = paired(folder, config, store) if study == "paired" else pilot(folder, config)
+    if study in SYSTEM_PINS:
+        data = pinned_control(study, folder, config)
+    else:
+        data = (
+            paired(folder, config, store)
+            if study == "paired"
+            else pilot(folder, config)
+        )
     files = [
         dict(name=k, digest=hashlib.sha256(v).hexdigest(), bytes=len(v))
         for k, v in sorted(data.items())

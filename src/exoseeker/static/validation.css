@@ -27,3 +27,10 @@
 @media(max-width:940px) { nav svg {display:none} }
 @media(max-width:720px) { .study-grid,.calibration-progress { grid-template-columns:minmax(0,1fr); gap:10px } nav a {padding:0 2px; font-size:12px} #soak {padding:0 14px 16px} .hour-trace {gap:1px} }
 @media(max-width:420px) { .metric-box {padding:9px} .metric-box .subtle,.recovery-map .subtle {font-size:11px} .metric-grid {gap:8px} nav a {font-size:11px} }
+.study figure { max-width:880px; margin:18px auto 0 }
+.study figure a { display:block }
+.study figure img { display:block; width:100%; height:auto; border-radius:8px }
+.study .metric-box strong { overflow-wrap:anywhere }
+.study figcaption { margin:8px 0; color:var(--muted); text-align:center; font-size:12px }
+#multi-passes td, #multi-passes th { padding:10px 12px }
+@media(max-width:420px) { .study .metric-box strong {font-size:18px} }

@@ -150,7 +150,7 @@ function showPaired(study) {
 
 function renderStudies(d) {
   showCalibration(d);
-  for (const [name,render] of [["pilot",showPilot],["paired",showPaired]]) {
+  for (const [name,render] of [["pilot",showPilot],["paired",showPaired],["multi",showMulti],["single",showSingle]]) {
     const panel=$(name+"-study");
     const study=d.studies?.[name];
     const key=study?.id || study?.error || "missing";
@@ -159,4 +159,53 @@ function renderStudies(d) {
       panel.dataset.record=key;
     }
   }
+}
+
+function controlPlot(panel,study,label) {
+  const figure=add(panel,"figure");
+  const link=add(figure,"a");
+  link.href="/studies/"+study.id+"/plot.png";
+  link.target="_blank";
+  link.rel="noopener";
+  const image=add(link,"img");
+  image.alt=label;
+  image.loading="lazy";
+  image.onerror=()=>{empty(figure);add(figure,"p","Figure unavailable. Check the archived files.","flag");};
+  image.src=link.href;
+  add(figure,"figcaption",label+" · Open full figure");
+}
+
+function showMulti(study) {
+  const panel=empty($("multi-study"));
+  panel.hidden=!study;
+  if (!study) return;
+  sectionTitle(panel,"Multi-planet control · TESS sectors 3–5","TOI-270 · iterative search",study);
+  if (!study.report) {add(panel,"p",study.error,"flag");return;}
+  const r=study.report;
+  add(panel,"p",r.recovered.length+" of "+r.reference.length+" known signals recovered across "+fmt(r.baseline_d,2," days")+". Each pass excluded the previous transit windows.","study-result");
+  const table=add(panel,"div",null,"overflow");
+  table.id="multi-passes";
+  simpleTable(table.id,["Pass","Signal","Reference (d)","BLS period (d)","Depth (%)","Events","Outcome"],r.passes.map(p=>
+    [p.index,p.name,fmt(r.reference.find(x=>x.name===p.name)?.period_d,6),fmt(p.signal.period_d,6),fmt(p.signal.depth_percent,4),p.events,p.outcome]));
+  add(panel,"p","This star was selected for its known multiplicity. The three passes share photometry, so these detections cannot establish a survey recovery rate.","fine");
+  controlPlot(panel,study,"Phase-folded light curves after successive masks");
+}
+
+function showSingle(study) {
+  const panel=empty($("single-study"));
+  panel.hidden=!study;
+  if (!study) return;
+  sectionTitle(panel,"Single-event control · TESS sector 19","TOI-2180 b · one transit window",study);
+  if (!study.report) {add(panel,"p",study.error,"flag");return;}
+  const r=study.report;
+  const scan=r.blind.primary, peak=scan.peaks[0], cmp=r.score.primary;
+  const cards=add(panel,"div",null,"metric-grid");
+  metricBox(cards,"Transit midpoint",fmt(peak.btjd,5),"BTJD · BJD TDB − 2457000");
+  metricBox(cards,"Timing offset",fmt(cmp.offsets[0].center_error_h*60,2," min"),"Grid step "+r.config.step_min+" min");
+  metricBox(cards,"Box width",fmt(peak.duration_h,1," h"),"Reference "+r.reference.duration_h+" h");
+  metricBox(cards,"Transit depth",fmt(peak.depth_percent,4,"%"),"PDCSAP box estimate");
+  const counts=scan.recurrence.counts;
+  add(panel,"p",(cmp.primary_success ? "The highest-ranked event matched the published transit. " : "The strongest event did not match. ")+(scan.peaks.length-cmp.matching_ranks.length)+" additional PDCSAP peaks remain unresolved. Both flux series use the same underlying observations.");
+  add(panel,"p","No orbital period is inferred. Under the fixed recurrence test, "+pretty(counts.all_failed)+" trial periods failed at all testable repeats. Another "+pretty(counts.untested)+" lacked testable repeats. The grid is conditional on the measured event shape and coverage.","fine");
+  controlPlot(panel,study,"Single-event photometry and recurrence coverage");
 }

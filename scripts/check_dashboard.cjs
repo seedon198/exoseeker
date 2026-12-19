@@ -138,6 +138,15 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   await page.waitForSelector("#studies-panel:not([hidden])");
   if(original.studies?.pilot?.report) assert.equal(await page.locator("#pilot-cases tbody tr").count(),12);
   if(original.studies?.paired?.report) assert.equal(await page.locator(".recovery-map strong").count(),16);
+  for(const name of ["multi","single"]) {
+    if (original.studies?.[name]?.report) {
+      const figure=page.locator("#"+name+"-study figure img");
+      await figure.scrollIntoViewIfNeeded();
+      await figure.evaluate(img=>img.decode());
+      assert(await figure.evaluate(img=>img.naturalWidth>500));
+    }
+  }
+  if(original.studies?.multi?.report) assert.equal(await page.locator("#multi-passes tbody tr").count(),3);
   if(original.calibration?.report) assert.equal(await page.locator("#live-study progress").count(),3);
   await page.click('nav [data-view="signals"]');
   if(original.signals?.groups?.length) await page.waitForSelector(".sg-detection");

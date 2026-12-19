@@ -86,7 +86,7 @@ def main():
         "attach-validation",
         help="Archive a completed validation study without creating signals",
     )
-    record.add_argument("study", choices=["paired", "pilot"])
+    record.add_argument("study", choices=["paired", "pilot", "multi", "single"])
     record.add_argument("--results", type=Path, default=Path("results"))
     record.add_argument("--config", type=Path, default=Path("config"))
     sub.add_parser("attach-pixels").add_argument("files", nargs="+", type=Path)

@@ -364,6 +364,15 @@ def create_app(store):
             )
         return dict(paused=action == "pause")
 
+    @app.get("/studies/{key}/plot.png")
+    def control_plot(key: str):
+        try:
+            return Response(validation.study_plot(store, key), media_type="image/png")
+        except KeyError as exc:
+            raise HTTPException(404) from exc
+        except (OSError, ValueError) as exc:
+            raise HTTPException(503, "Control figure failed verification") from exc
+
     @app.get("/studies/{key}")
     def study(key: str):
         import re
