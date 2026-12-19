@@ -1,0 +1,94 @@
+{
+  "schema": "exoseeker.multi.design.v1",
+  "sample": "multi-planet validation only",
+  "accessed_utc": "2026-12-19",
+  "split": "independent development control",
+  "excluded_tics": [
+    8989778,
+    9054370,
+    9209932,
+    9727392,
+    25078924,
+    30313682,
+    31796120,
+    31850842,
+    100100827,
+    120896927,
+    149603524,
+    184240683,
+    204376737,
+    266980320,
+    307210830,
+    402026209
+  ],
+  "tic": 259377017,
+  "products": [
+    {
+      "sector": 3,
+      "tic": 259377017,
+      "product": "tess2018263035959-s0003-0000000259377017-0123-s_lc.fits",
+      "obsid": 60920224
+    },
+    {
+      "sector": 4,
+      "tic": 259377017,
+      "product": "tess2018292075959-s0004-0000000259377017-0124-s_lc.fits",
+      "obsid": 61070215
+    },
+    {
+      "sector": 5,
+      "tic": 259377017,
+      "product": "tess2018319095959-s0005-0000000259377017-0125-s_lc.fits",
+      "obsid": 61540406
+    }
+  ],
+  "labels": [
+    {
+      "name": "TOI-270 b",
+      "period_d": 3.36008,
+      "epoch_bjd_tdb": 2458461.01464,
+      "rowupdate": "2019-07-29"
+    },
+    {
+      "name": "TOI-270 c",
+      "period_d": 5.660172,
+      "epoch_bjd_tdb": 2458463.08481,
+      "rowupdate": "2019-07-29"
+    },
+    {
+      "name": "TOI-270 d",
+      "period_d": 11.38014,
+      "epoch_bjd_tdb": 2458469.33834,
+      "rowupdate": "2019-07-29"
+    }
+  ],
+  "source": "https://doi.org/10.1038/s41550-019-0845-5",
+  "ps_url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+501+tic_id%2Cpl_name%2Cgaia_dr3_id%2Cdefault_flag%2Cpl_tsystemref%2Cpl_trandur%2Cpl_orbper%2Cpl_orbpererr1%2Cpl_orbpererr2%2Cpl_orbperlim%2Cpl_tranmid%2Cpl_tranmiderr1%2Cpl_tranmiderr2%2Cpl_tranmidlim%2Crowupdate%2Cpl_refname+from+ps+where+tic_id+in+%28%27TIC+259377017%27%29&format=csv",
+  "ps_sha256": "70cb082a7963f0f591ed2ef27e1b72c1127d536c9a9aace18e1c8c2765c4b874",
+  "caom_sha256": "14ea68c82ca4ff1417685838298dcb9ff3d75de2b7939d91adf8b4a290210664",
+  "science_sha256": "1605a0a5a7888f0da8c1a5135a30d6b7fdb5825afc71857c8f411ca52c35c8cf",
+  "prep": {
+    "window_d": 0.75,
+    "gap_d": 0.2,
+    "quality": 0,
+    "flux": "PDCSAP_FLUX"
+  },
+  "grid": {
+    "low_d": 1.0,
+    "high_d": 15.0,
+    "hours": [
+      1,
+      1.5,
+      2,
+      2.5,
+      3
+    ],
+    "frequency_factor": 2,
+    "oversample": 10
+  },
+  "iterations": 3,
+  "mask_half_widths": 0.75,
+  "period_relative": 0.002,
+  "epoch_max_abs_min": 20,
+  "minimum_sampled_events": 3
+}
