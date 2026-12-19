@@ -334,3 +334,24 @@ EXOSEEKER_SINGLE=results/single EXOSEEKER_VARIABLE=results/variable \
   remain open. No extended soak result or real completed calibration is
   inferred from the test suite. The installed services remained active
   throughout the isolated restoration.
+
+## Completed development calibration · 2026-12-19 23:33 UTC check
+
+* The [4,638 pairs](calibration.md#completed-run--2026-12-19-204601-utc)
+  completed at 20:46:01 UTC. All checkpoint hashes and counts were
+  independently checked. The dashboard download matched the final file.
+  The automatic snapshot `backups/20261219T204605Z-4505f9a8` restored
+  into a private temporary directory, passed verification and reproduced
+  the same final JSON with all 4,638 trial records. Live integrity checks
+  also passed. The earlier migration kit still represents trial 454.
+* Both LaunchAgents were running. All 45 ordinary jobs were complete.
+  The worker has no eligible backlog. The backup directory contains
+  11 of 14 capped snapshots. Independent storage protection remains open.
+* The first 48-hour window is in progress. At 23:33:09 UTC it contained
+  126 samples with 32 missing two-minute slots in five gaps. Each gap
+  overlapped a macOS maintenance sleep in the local power log between
+  02:49 and 04:12 IST on December 20. The same worker instance sampled
+  before and after each gap. No stability pass is claimed.
+* Keep the campaign disabled. No performance advantage was established
+  at a matched trigger rate. Next work requires fresh host partitions,
+  further false-positive controls and the [remaining gates](next_steps.md).

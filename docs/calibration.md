@@ -141,3 +141,31 @@ corruption, incompatible paths, boundary pause and writer exclusion.
 Those fixture results do not describe any real scientific performance.
 The full calibration, evaluation and injection outcomes are pending in
 this initial record. Consult the persisted summary for current progress.
+
+## Completed run · 2026-12-19 20:46:01 UTC
+
+All 4,638 paired checkpoints verified under the recipe above. The 1,998
+calibration draws set the thresholds. The following 2,000 independent
+sign-control draws and 640 fresh synthetic transits produced these results.
+
+| Development host | Mask triggers, 95% interval | Subtraction triggers, 95% interval | Mask recoveries | Subtraction recoveries |
+| --- | --- | --- | --- | --- |
+| WASP-18 | 42/1,000 (3.04–5.64%) | 69/1,000 (5.41–8.65%) | 130/320 | 170/320 |
+| WASP-4 | 43/1,000 (3.13–5.75%) | 59/1,000 (4.52–7.55%) | 66/320 | 92/320 |
+
+The observed control trigger counts differ on both hosts. Both paired
+trigger difference intervals include zero. Over the full injection grid,
+masking recovered 196/640 (30.6%) and template subtraction 262/640
+(40.9%). The paired difference was +10.31 percentage points with a
+prespecified conditional 95% bound of −0.42 to +21.05 points. Among the
+542 trials with at least three observable events for both methods, the
+counts were 196 and 226. The differing windows and trigger counts and
+the reuse of just two stars prevent a claim of better sensitivity at a
+matched trigger rate. Retain the original thresholds and both outcomes.
+
+The [final JSON](http://127.0.0.1:8766/studies/calibration/4a9474f16fe9e2ed99cd15b7d27b76735c0689d07b2bc562c4870d58485c6acf/final.json)
+contains the eight recovery cells, per-host intervals, aliases and
+conditional counts. Its file SHA-256 is
+`6801df08a1007b392516ea6137d2edb5e9ed3b8340069116786115b091af8c20`.
+The file, dashboard export and report from the restored automatic snapshot
+were byte-identical. These are development measurements only.

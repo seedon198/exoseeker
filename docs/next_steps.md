@@ -32,12 +32,10 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    Never reinstall packages under the running worker. A restored copy
    selected with `--root` is the test environment. Preserve a separate
    copy of the git history and verified backups on independent storage.
-2. Check the [4,638 paired trials](calibration.md) without starting a second
-   producer. After completion download the verified report from
-   [Studies](http://127.0.0.1:8766/#studies). Verify the final snapshot
-   independently and compare trigger intervals by host before interpreting
-   recovery, common-event sensitivity and aliases. Preserve failures. Even
-   a complete run cannot validate real-star false-alarm rates.
+2. The [4,638 paired trials](calibration.md) and final snapshot check
+   are complete. The methods had different control trigger rates. Keep
+   the frozen results and design a prospective comparison on independent
+   hosts. Avoid refitting thresholds on either evaluation set.
 3. Inspect the first full sampling window beginning in the 18:18 UTC slot
    on 2026-12-19. Review health, events, backup verification, CPU and storage
    behavior, continued archive polling and service restarts together. Missing
