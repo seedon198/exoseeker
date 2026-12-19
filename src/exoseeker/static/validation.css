@@ -37,3 +37,7 @@
 
 .backup-controls { margin-top:14px; gap:10px; flex-wrap:wrap }
 .backup-controls .fine { flex:1; min-width:140px; margin:0 }
+#prospective-cases {margin-top:14px}
+#prospective-cases td, #prospective-cases th {padding:10px 12px}
+#prospective-cases .flag {color:var(--amber)}
+#prospective-cases .good {color:var(--mint)}

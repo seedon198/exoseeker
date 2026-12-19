@@ -13,7 +13,7 @@ const labels = {
   unreviewed: "Unreviewed", shortlisted: "Shortlisted", rejected: "Rejected",
   ambiguous: "Ambiguous", follow_up: "Follow-up", note: "Add note"
 };
-const pages = {overview: "Validation overview", signals: "Control signals", review: "Run review", studies: "Validation studies", system: "System status"};
+const pages = {overview: "Validation overview", signals: "Control signals", review: "Run review", campaigns: "Research campaigns", studies: "Validation studies", system: "System status"};
 const pageSize = 10;
 let data = null;
 let selected = null;
@@ -463,6 +463,18 @@ function system(d) {
     d.archive.map(r => [r.tic, when(r.success), when(r.due), r.failures, r.error]), "No archive checks recorded.");
   simpleTable("jobs", ["TIC", "Stage", "State", "Updated", "Job ID", "Error"],
     d.active.map(r => [r.tic, r.stage, r.state, when(r.updated), r.id.slice(0,12), r.error]), "No unfinished jobs.");
+  for (const [i,row] of Array.from($("jobs").querySelectorAll("tbody tr")).entries()) {
+    const job=d.active[i];
+    if (["failed","quarantined"].includes(job.state)) {
+      const button=add(row.lastChild,"button","Retry");
+      button.onclick=async()=>{
+        if(!confirm("Retry this "+job.stage+" stage for TIC "+job.tic+"?")) return;
+        button.disabled=true;
+        try {await post("/api/jobs/"+job.id+"/retry"); await refresh();}
+        catch {text("worker-feedback","Job state changed. Refresh to check.");button.disabled=false;}
+      };
+    }
+  }
   const feed = empty($("system-events"));
   for (const event of d.events) {
     const row = add(feed, "li");
@@ -783,17 +795,19 @@ function render(force = false) {
   selected = data.reports.find(r => r.id === requested) ||
     data.reports.find(r => r.id === previous?.id) || data.reports[0];
   const changed = selected?.id !== previous?.id;
-  const extra = ["signals","studies"].includes(view);
+  const extra = ["signals","studies","campaigns"].includes(view);
   $("metrics").hidden = view === "review" || extra;
   empty($("metrics"));
   if (!extra && view !== "review") metrics(data);
   $("system-panel").hidden = view !== "system";
   $("signals-panel").hidden = view !== "signals";
+  $("campaigns-panel").hidden = view !== "campaigns";
   $("studies-panel").hidden = view !== "studies";
   $("workspace").hidden = extra || view === "system" || !selected;
   $("runs-panel").hidden = extra || view === "system";
   $("details").hidden = view !== "review" || !selected;
   if (view === "signals") { renderSignals(data); return; }
+  if (view === "campaigns") { renderCampaigns(data); return; }
   if (view === "studies") { renderStudies(data); return; }
   if (view === "system") { system(data); return; }
   if (selected) {

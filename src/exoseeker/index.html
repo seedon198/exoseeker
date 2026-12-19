@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="/static/validation.css">
   <script src="/static/signals.js" defer></script>
   <script src="/static/validation.js" defer></script>
+  <link rel="stylesheet" href="/static/campaigns.css">
+  <script src="/static/campaigns.js" defer></script>
   <script src="/static/dashboard.js" defer></script>
 </head>
 <body>
@@ -39,6 +41,7 @@
       <a href="#overview" data-view="overview"><svg><use href="#home-icon"/></svg>Overview</a>
       <a href="#signals" data-view="signals"><svg><use href="#layers"/></svg>Signals</a>
       <a href="#review" data-view="review"><svg><use href="#journal"/></svg>Review</a>
+      <a href="#campaigns" data-view="campaigns"><svg><use href="#orbit"/></svg>Campaigns</a>
       <a href="#studies" data-view="studies"><svg><use href="#stars"/></svg>Studies</a>
       <a href="#system" data-view="system"><svg><use href="#pulse"/></svg>System</a>
     </nav>
@@ -145,8 +148,25 @@
     </div>
   </section>
   <section id="signals-panel" hidden></section>
+  <section id="campaigns-panel" hidden>
+    <div class="campaign-scope"><span class="tag">Validation only</span>
+      <span>Only named control products can enter the queue. Other releases remain in the inventory.</span>
+    </div>
+    <div id="campaign-list"></div>
+    <p id="campaign-feedback" class="fine" role="status"></p>
+    <dialog id="campaign-dialog" aria-labelledby="campaign-action">
+      <form id="campaign-form">
+        <h2 id="campaign-action"></h2>
+        <p id="campaign-hint"></p>
+        <label>Reason for the change<textarea rows="3" name="reason" required maxlength="500"></textarea></label>
+        <div class="campaign-buttons"><button id="campaign-cancel" type="button">Cancel</button>
+          <button id="campaign-apply" class="main" type="submit"></button></div>
+      </form>
+    </dialog>
+  </section>
   <section id="studies-panel" hidden>
     <article id="live-study" class="card study"></article>
+    <article id="prospective-study" class="card study" hidden></article>
     <article id="pilot-study" class="card study"></article>
     <article id="paired-study" class="card study"></article>
     <article id="multi-study" class="card study" hidden></article>

@@ -156,7 +156,7 @@ function showPaired(study) {
 
 function renderStudies(d) {
   showCalibration(d);
-  for (const [name,render] of [["pilot",showPilot],["paired",showPaired],["multi",showMulti],["single",showSingle]]) {
+  for (const [name,render] of [["prospective",showProspective],["pilot",showPilot],["paired",showPaired],["multi",showMulti],["single",showSingle]]) {
     const panel=$(name+"-study");
     const study=d.studies?.[name];
     const key=study?.id || study?.error || "missing";
@@ -214,4 +214,34 @@ function showSingle(study) {
   add(panel,"p",(cmp.primary_success ? "The highest-ranked event matched the published transit. " : "The strongest event did not match. ")+(scan.peaks.length-cmp.matching_ranks.length)+" additional PDCSAP peaks remain unresolved. Both flux series use the same underlying observations.");
   add(panel,"p","No orbital period is inferred. Under the fixed recurrence test, "+pretty(counts.all_failed)+" trial periods failed at all testable repeats. Another "+pretty(counts.untested)+" lacked testable repeats. The grid is conditional on the measured event shape and coverage.","fine");
   controlPlot(panel,study,"Single-event photometry and recurrence coverage");
+}
+
+function showProspective(study) {
+  const panel=empty($("prospective-study"));
+  panel.hidden=!study;
+  if(!study) return;
+  sectionTitle(panel,"Held-out evaluation · real TESS photometry","Secondary eclipse warning",study);
+  const r=study.report;
+  if (!r) {add(panel,"p",study.error,"flag");return;}
+  const grid=add(panel,"div",null,"metric-grid");
+  for (const [label,kind,arm] of [
+    ["Planets unflagged · baseline","planet","before"],["Planets unflagged · trial","planet","after"],
+    ["Binaries flagged · baseline","EB","before"],["Binaries flagged · trial","EB","after"]
+  ]) {
+    const group=r.metrics[kind][arm];
+    metricBox(grid,label,fraction(group),"95% Wilson interval · "+group.wilson95.map(n=>fmt(n*100,1,"%")).join(" – "));
+  }
+  add(panel,"p",r.criterion_met?"Preset criterion met":"Preset criterion failed · warning excluded from the worker","badge "+(r.criterion_met?"good":"flag"));
+  add(panel,"p","Both measures require a match to the reference ephemeris. The added warning caught a binary and also flagged a known planet. This small sample cannot establish a survey false-positive rate.","fine");
+  const table=add(panel,"div",null,"overflow");
+  table.id="prospective-cases";
+  simpleTable(table.id,["Control","Sector","Reference (d)","BLS period (d)","Supported windows","Trial outcome"],
+    r.cases.map(row=>[row.name,row.sector,fmt(row.reference_period_d,6),fmt(row.period_d,6),row.supported,
+      !row.matched ? "Ephemeris missed" : row.after.length ? "Warning" : row.supported<4 ? "Insufficient coverage" : "No warning"]));
+  Array.from(table.querySelectorAll("tbody tr")).forEach((tr,i)=>{
+    const c=r.cases[i];
+    const pass=c.matched && (c.kind==="EB")===Boolean(c.after.length);
+    tr.lastChild.className=pass?"good":"flag";
+  });
+  add(panel,"p","Eight evaluation hosts were held separate from four calibration hosts. The download includes both cohorts, the frozen rule, input light curves and individual measurements.","fine");
 }

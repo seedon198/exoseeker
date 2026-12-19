@@ -47,9 +47,9 @@ async function check(page, origin, tmp) {
   await page.waitForSelector("#legend span");
   const original = await status();
   assert.equal(original.stars, 4);
-  assert.equal(original.reports.length, 5);
-  assert.equal(await page.locator("#runs tr").count(), 5);
-  const joint = original.reports.find(r => r.tic === 100100827 && r.sectors.length === 2);
+  assert(original.reports.length >= 5);
+  assert.equal(await page.locator("#runs tr").count(), Math.min(10,original.reports.length));
+  const joint = original.reports.find(r => r.tic === 100100827 && r.sectors.join() === "2,3");
   assert(joint, "Expected known joint WASP-18 control");
   for (const run of original.reports) {
     await page.selectOption("#run", run.id);
@@ -82,7 +82,7 @@ async function check(page, origin, tmp) {
   const png = await save("#plot-save", "plot.png");
   assert.equal((await fs.readFile(png)).subarray(0,8).toString("hex"), "89504e470d0a1a0a");
   await page.fill("#query", "100100827");
-  assert.equal(await page.locator("#runs tr").count(), 2);
+  assert.equal(await page.locator("#runs tr").count(), original.reports.filter(r=>r.tic===100100827).length);
   await page.fill("#query", "");
   await page.click("#review-link");
   await page.waitForSelector("#review-panel");
@@ -134,8 +134,32 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     await page.locator("#toggle-worker:enabled").waitFor();
     assert.equal((await status()).paused, expected);
   }
+  await page.click('nav [data-view="campaigns"]');
+  await page.waitForSelector("#campaigns-panel");
+  if (original.campaigns?.length) {
+    const first=original.campaigns[0];
+    const card=page.locator("#campaign-list article").first();
+    assert.equal(await card.locator(".visit-row").count(),first.targets.length);
+    assert.equal(await card.locator("a.visit").count(),first.targets.flatMap(t=>t.runs).filter(r=>r.state==="completed").length);
+    await card.locator("summary").click();
+    if (first.state==="active") {
+      for (const action of ["pause","resume"]) {
+        await card.locator('[data-change="'+action+'"]').click();
+        await page.fill('#campaign-form textarea',"Isolated browser test");
+        await page.click("#campaign-apply");
+        await card.locator('[data-change="'+(action==="pause"?"resume":"pause")+'"]').waitFor();
+        assert(await card.locator("pre").isVisible());
+      }
+      await card.locator('[data-change="retire"]').click();
+      await page.click("#campaign-cancel");
+      const after=(await status()).campaigns[0];
+      assert.equal(after.state,"active");
+      assert.equal(after.history[0].reason,"Isolated browser test");
+    }
+  }
   await page.click('nav [data-view="studies"]');
   await page.waitForSelector("#studies-panel:not([hidden])");
+  if(original.studies?.prospective?.report) assert.equal(await page.locator("#prospective-cases tbody tr").count(),8);
   if(original.studies?.pilot?.report) assert.equal(await page.locator("#pilot-cases tbody tr").count(),12);
   if(original.studies?.paired?.report) assert.equal(await page.locator(".recovery-map strong").count(),16);
   for(const name of ["multi","single"]) {
@@ -153,7 +177,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   await page.setViewportSize({width: 375, height: 812});
   await page.click("#theme");
   assert.equal(await page.getAttribute("html", "data-theme"), "light");
-  for (const view of ["overview", "review", "system","signals","studies"]) {
+  for (const view of ["overview", "review", "system","signals","studies","campaigns"]) {
     await page.click('nav [data-view="' + view + '"]');
     await page.waitForSelector('nav [data-view="' + view + '"][aria-current="page"]');
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -181,7 +205,7 @@ async function main() {
     browser = await chromium.launch({executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless:true});
     const page = await browser.newPage({viewport:{width:1360,height:1000}, acceptDownloads:true});
     await check(page, "http://127.0.0.1:" + port, tmp);
-    console.log("PASS · five controls, charts, review persistence, exports, worker settings and mobile layouts");
+    console.log("PASS · control reports, campaigns, charts, review persistence, exports, worker settings and mobile layouts");
   } finally {
     try {
       if (browser) await browser.close();
