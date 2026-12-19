@@ -1,0 +1,21 @@
+{
+  "schema": "exoseeker.instrumental.v1",
+  "sample": "development",
+  "protocol_date_utc": "2026-12-19",
+  "tic": 387527558,
+  "name": "TOI-1646.01",
+  "sector": 18,
+  "ra_deg": 312.32708,
+  "dec_deg": 70.796604,
+  "obsid": 27598858,
+  "product": "tess2019306063752-s0018-0000000387527558-0162-s_lc.fits",
+  "bytes": 1785600,
+  "etag": "0f712f5f69d864eb580f47c3a2f07be8",
+  "science_sha256": "1605a0a5a7888f0da8c1a5135a30d6b7fdb5825afc71857c8f411ca52c35c8cf",
+  "fetch_sha256": "de2d83b7863e449d75d9fc8b228faa39f59549b64bb2dc08f0bb375936d68a39",
+  "runner_sha256": "86d4e8e6c2741d520b98e70bcb58f2ef92c9c14d6aa5d1a09afa476e7af52bda",
+  "period_relative": 0.002,
+  "minimum_events": 3,
+  "endpoint_minutes": 20,
+  "diagnostic_ratios": [0.5, 2.0]
+}
