@@ -1,0 +1,11 @@
+{
+  "design_sha256": "b705548ce29084aa8f1d604b5607c49acc3fa12ff9eadec65b380c8956847b79",
+  "splits_sha256": "2d0a8485bffdd20f14ac79998034480fff178c8d63663607b37951a35044d111",
+  "method_sha256": "304bfd8f0c00e4dddeb1e9ac72201bed5a2090aceb22ce37e3c795a36b62e591",
+  "calibration_pins_sha256": "69d97ab9e381062f547d8723213246a408fe34df3e0ba46c748282028448d8ce",
+  "cutoff": 0.03,
+  "contributing_hosts": [
+    38846515,
+    413248763
+  ]
+}
