@@ -1,0 +1,26 @@
+{
+  "schema": "exoseeker.paired.v1",
+  "sample": "development",
+  "hosts": [100100827, 402026209],
+  "products": {
+    "100100827": ["9e83d10406a7ee0274409cd19f39857abbadfbe907e0a1f033d18c00136b0c7b", "ac1282526edb41a2dc6a05da9f486f2d44554258be5e056b3012729467a3a15d"],
+    "402026209": ["5fa487ee43dba32c196901277234570f781e3d6ff82b8b1cab777617e3f6a783"]
+  },
+  "seed": 2026121931,
+  "period_bins_d": [[2,4], [4,8]],
+  "radius_ratios": [0.010, 0.015, 0.025, 0.040],
+  "repeats": 5,
+  "sign_repeats": 8,
+  "sign_block_d": 0.75,
+  "grid": {
+    "low_d": 1.0,
+    "high_d": 10.0,
+    "hours": [2, 3, 4],
+    "frequency_factor": 2,
+    "oversample": 5
+  },
+  "min_depth_snr": 10.0,
+  "max_disk_mb": 32,
+  "reserve_disk_mb": 1024,
+  "max_wall_s": 2400
+}
