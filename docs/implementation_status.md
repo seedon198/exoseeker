@@ -16,3 +16,10 @@ editable environment rebuild removed the installed module. After restoring
 a non-editable install the retry completed only the report. A SQLite online
 backup with the 40 artifacts passed internal integrity checks. The development
 worker stopped after the bounded run. No unattended service enabled.
+
+## Research and validation milestone
+
+The targeted Phase 0 review and archive probes are recorded under research/.
+The preliminary decision is validation only. Five synthetic injections into
+two real sectors were replayed with identical trial hashes. One of five
+met the full recovery rule in both search arms. [Full trial record](../experiments/README.md).
