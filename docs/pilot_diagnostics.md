@@ -48,8 +48,9 @@ fit is populated in this snapshot. A shallow apparent decrement alone
 cannot establish a secondary eclipse.
 
 **TIC 25078924** failed the period test alone at P = 0.90438268 d.
-The wider fit technically meets the comparison rule because its 10 h
-box permits offsets up to 600 min. Both widths hit the ceiling.
+The wider fit brings the period inside tolerance while worsening
+absolute timing. Its 10 h box permits offsets up to 600 min. Both
+widths hit the ceiling.
 The wider box spans 46% of a cycle and its opposite window is brighter.
 The fit is sensitive to broad, changing modulation. Neither the wider
 period nor the near-half-period probe establishes a corrected recovery.
