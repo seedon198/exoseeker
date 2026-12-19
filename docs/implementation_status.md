@@ -107,3 +107,12 @@ and TESS-EBs labels. Both planet controls and both eclipsing binaries also
 passed the BLS/TLS timing consistency diagnostic. A shared period does not
 distinguish these classes. All four Gaia DR3 neighborhoods are attached
 using their exact Sector 2 product pins. The live store has no test reviews.
+
+## Interactive review milestone
+
+The new overview, run review and system views were exercised with a local
+Chromium-family browser against a restored store, including responsive
+layouts, five signal views, PNG download, zoom, light/dark themes, review
+actions, validation and history. Review records are separate from scientific
+reports and excluded from downloaded ZIPs. The first integrated run passed
+29 tests in 37.66 seconds. More checks are tracked below.

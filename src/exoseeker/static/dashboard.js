@@ -1,0 +1,829 @@
+"use strict";
+
+const $ = id => document.getElementById(id);
+const text = (id, value) => { $(id).textContent = value; };
+const empty = parent => { parent.replaceChildren(); return parent; };
+const pretty = value => Number.isFinite(value) ? value.toLocaleString("en-US") : "—";
+const fmt = (value, places, suffix = "") => Number.isFinite(value) ? value.toFixed(places) + suffix : "—";
+const when = seconds => Number(seconds) > 0
+  ? new Date(Number(seconds) * 1000).toISOString().slice(0, 19).replace("T", " ") : "—";
+const sectorLabel = run => (run.sectors.length > 1 ? "Sectors " : "Sector ") + run.sectors.join(" + ");
+const runLabel = run => run.reference.name + "  ·  " + sectorLabel(run);
+const labels = {
+  unreviewed: "Unreviewed", shortlisted: "Shortlisted", rejected: "Rejected",
+  ambiguous: "Ambiguous", follow_up: "Follow-up", note: "Add note"
+};
+const pages = {overview: "Validation overview", review: "Run review", system: "System status"};
+const pageSize = 10;
+let data = null;
+let selected = null;
+let view = "overview";
+let page = 0;
+let sort = 0;
+let direction = -1;
+let busy = false;
+let changes = 0;
+let systemPending = false;
+let latestChecks = "";
+const drafts = new Map();
+
+function add(parent, tag, value, cls) {
+  const node = document.createElement(tag);
+  if (value != null) node.textContent = String(value);
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+
+function icon(parent, name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", "#" + name);
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(use);
+  parent.append(svg);
+}
+
+function pairs(dl, fields) {
+  empty(dl);
+  for (const [label, value] of fields) {
+    const line = add(dl, "div");
+    add(line, "dt", label);
+    add(line, "dd", value ?? "—");
+  }
+}
+
+function statusBadge(parent, run, compact = false) {
+  const options = {
+    "known planet control recovered": ["Known planet recovered", "Recovered", "good"],
+    "exclude catalogued EB control": ["Eclipsing binary excluded", "EB excluded", "flag"],
+    "planet control missed": ["Planet control missed", "Missed", "flag"],
+    "EB match unresolved": ["Binary match unresolved", "Unresolved", "flag"]
+  };
+  const opts = options[run.outcome] || [run.outcome, run.outcome, ""];
+  add(parent, "span", opts[compact ? 1 : 0], "badge " + opts[2]);
+}
+
+function metrics(d) {
+  const jobs = d.jobs;
+  const values = view === "system" ? [
+    ["pulse", d.workers, "Active workers"],
+    ["layers", (jobs.queued || 0) + (jobs.retry_pending || 0), "Waiting jobs"],
+    ["done", d.completed_last_hour, "Jobs in last hour"],
+    ["journal", (jobs.failed || 0) + (jobs.quarantined || 0), "Failed or quarantined"]
+  ] : [
+    ["stars", d.stars, "Stars searched"],
+    ["layers", d.observations, "Observations"],
+    ["done", jobs.completed || 0, "Jobs completed"],
+    ["journal", d.reports.filter(r => r.review === "unreviewed" && r.state === "completed").length, "Awaiting review"]
+  ];
+  for (const [glyph, count, label] of values) {
+    const cell = add($("metrics"), "div", null, "kpi");
+    icon(add(cell, "div", null, "glyph"), glyph);
+    const info = add(cell, "div");
+    add(info, "p", label);
+    add(info, "strong", pretty(count));
+  }
+  if (view !== "system") {
+    $("metrics").children[1].title = "Completed preprocessing jobs by target, sector and version";
+  }
+}
+
+function signalSummary(r) {
+  const s = r.signal;
+  statusBadge(empty($("classification")), r);
+  if (r.catalog?.status) {
+    const conflict = /conflict|incomplete|ambiguous/i.test(r.catalog.status);
+    add($("classification"),"p",r.catalog.status, conflict ? "catalog flag" : "catalog subtle");
+  }
+  pairs($("signal-values"), [
+    ["BLS period", fmt(s.period_d, 8, " d")],
+    ["Transit depth", fmt(s.depth_percent, 4, "%")],
+    ["Box duration", fmt(s.duration_h, 2, " h")],
+    ["Sampled events", pretty(s.sampled_events.length)],
+    ["Baseline", fmt(s.baseline_d, 2, " d")],
+    ["White-noise SNR", fmt(s.white_noise_snr, 1)]
+  ]);
+  $("review-link").href = "#review/" + r.id;
+  $("review-link").firstChild.textContent = view === "review" ? "Add review " : "Review run ";
+  $("review-link").onclick = event => {
+    if (view !== "review") return;
+    event.preventDefault();
+    $("details").scrollIntoView({block:"start"});
+    $("action").focus({preventScroll:true});
+  };
+  $("download-link").hidden = r.state !== "completed";
+  $("download-link").href = "/reports/" + encodeURIComponent(r.id);
+}
+
+function details(r) {
+  const {signal: s, reference: ref, catalog, host, diagnostics: diag, tls, gaia} = r;
+  const key = JSON.stringify([r.id, catalog, diag, tls, host, gaia]);
+  if (key === latestChecks) return;
+  latestChecks = key;
+  const box = empty($("checks"));
+  const section = (name, fields) => {
+    add(box, "h3", name);
+    pairs(add(box, "dl"), fields);
+  };
+  section("Reference comparison", [
+    ["Control", ref.name],
+    ["Reference period", fmt(ref.period_d, 8, " d")],
+    ["Nearest period ratio", fmt(r.nearest_period_ratio, 2, "×")],
+    ["Epoch (BJD TDB)", fmt(s.epoch_bjd_tdb, 7)],
+    ["Epoch residual at reference period", fmt(r.residuals.epoch_minutes, 2, " min")],
+    ["Reference width", fmt(ref.duration_h, 3, " h")],
+    ["Reference depth", fmt(ref.depth_percent, 4, "%")]
+  ]);
+  const citation = add(box, "a", ref.snapshot + " ↗");
+  if (/^https:\/\/(ui\.adsabs\.harvard\.edu|archive\.stsci\.edu)\//.test(ref.source)) {
+    citation.href = ref.source;
+    citation.target = "_blank";
+    citation.rel = "noopener noreferrer";
+  }
+  section("Vetting", [
+    ["Odd / even depth", s.odd_even_secondary_percent.slice(0, 2).map(n => fmt(n, 4, "%")).join(" / ")],
+    ["Half-phase depth", fmt(s.odd_even_secondary_percent[2], 4, "%")],
+    ["Formal depth error", fmt(s.formal_depth_error_percent, 5, "%")],
+    ["Flags", s.flags.join(", ") || "None recorded"]
+  ]);
+  add(box, "h3", "Transit Least Squares");
+  if (tls) {
+    pairs(add(box, "dl"), [
+      ["TLS period", fmt(tls.period_d, 8, " d")],
+      ["TLS duration", fmt(tls.duration_h, 2, " h")],
+      ["TLS depth", fmt(tls.depth_percent, 4, "%")],
+      ["TLS SDE", fmt(tls.sde, 2)],
+      ["Agreement", typeof tls.agreement === "boolean" ? (tls.agreement ? "Yes" : "No") : tls.agreement]
+    ]);
+    for (const warning of tls.warnings || []) add(box, "p", warning, "flag");
+  } else add(box, "p", "No TLS comparison recorded.", "fine");
+  add(box, "h3", "Catalog cross-checks");
+  if (catalog) {
+    pairs(add(box, "dl"), [
+      ["Assessment", catalog.status], ["Novelty", catalog.novelty], ["Checked", when(catalog.checked)]
+    ]);
+    for (const c of catalog.checks) {
+      const group = add(box, "details");
+      const matches = c.matches || [];
+      const overlaps = matches.filter(m => /overlap/i.test(m.assessment)).length;
+      add(group, "summary", c.source + " · " + (c.error ? "Unavailable" : overlaps + " overlaps"));
+      if (c.snapshot) add(group, "p", c.snapshot, "fine");
+      if (c.error) add(group, "p", c.error, "flag");
+      for (const m of matches) {
+        const vals = [m.name, m.disposition, fmt(m.period_d, 7, " d"), m.assessment];
+        if (m.windows != null) vals.push(m.overlap + "/" + m.windows + " windows");
+        add(group, "p", vals.filter(Boolean).join(" · "));
+      }
+      if (!c.error && !matches.length) add(group, "p", "No matches reported. Novelty remains unverified.");
+    }
+  } else add(box, "p", "Catalog verification incomplete. Novelty is not established.", "fine");
+  add(box, "h3", "Coverage and centroids");
+  if (diag) {
+    pairs(add(box, "dl"), [
+      ["Supported windows", diag.supported + " of " + diag.windows],
+      ["Central samples", diag.central_points + " of " + diag.in_box_points + " in box"],
+      ...(diag.centroids || []).map(c => [
+        "Sector " + c.sector + " · Δx, Δy",
+        fmt(c.dx_millipixel, 2) + ", " + fmt(c.dy_millipixel, 2) + " mpix · " + c.n_events + " events"
+      ])
+    ]);
+    add(box, "p", "Exploratory centroid offsets in millipixels cannot rule out contamination.", "fine");
+  } else add(box, "p", "No coverage or centroid diagnostics recorded.", "fine");
+  add(box, "h3", "Gaia DR3 neighbors");
+  if (gaia?.neighbors) {
+    const closest = gaia.neighbors.slice(0, 5);
+    const hostId = gaia.target_source_id || "Unresolved";
+    pairs(add(box, "dl"), [
+      ["Provisional host", hostId],
+      ["Sources within " + fmt(gaia.radius_arcsec, 0, "″"), pretty(gaia.neighbors.length)]
+    ]);
+    if (closest.length) {
+      add(box, "p", "Nearest sources by separation from " + gaia.center, "fine");
+      const table = add(add(box, "div", null, "overflow"), "table");
+      const head = add(add(table, "thead"), "tr");
+      for (const label of ["Gaia DR3 ID", "Separation", "G (mag)", "Epoch"]) add(head, "th", label);
+      const body = add(table, "tbody");
+      for (const star of closest) {
+        const row = add(body, "tr");
+        add(row, "td", star.source_id);
+        add(row, "td", fmt(star.separation_arcsec,2,"″"));
+        add(row, "td", fmt(star.phot_g_mean_mag,2));
+        add(row, "td", fmt(star.propagated ? gaia.epoch_jyear : star.ref_epoch, 2));
+      }
+    }
+    add(box, "p", "Sector 2 midpoint only. Sources without proper motion retain their reference epoch. Gaia magnitudes differ from TESS flux. Contamination remains unresolved.", "fine");
+  } else add(box, "p", "No neighbor measurements recorded. Contamination remains unresolved.", "fine");
+  const source = add(box, "details");
+  add(source, "summary", "Host and processing information");
+  pairs(add(source, "dl"), [
+    ["TIC", r.tic], ["RA (degrees)", fmt(host?.RA_OBJ, 6)], ["Dec (degrees)", fmt(host?.DEC_OBJ, 6)],
+    ["Temperature", fmt(host?.TEFF, 0, " K")], ["Radius", fmt(host?.RADIUS, 3, " R☉")],
+    ["TESS magnitude", fmt(host?.TESSMAG, 3)], ["Crowding, sector " + (host?.SECTOR ?? "—"), fmt(host?.CROWDSAP, 4)],
+    ["Run created", when(r.created)], ["Run ID", r.id], ["Samples", pretty(s.points)],
+    ["Method", "SPOC PDCSAP · median detrending · BLS"]
+  ]);
+}
+
+function reviewState(r) {
+  text("review-state", labels[r.review] || "Unreviewed");
+  const feed = empty($("history"));
+  const history = [...(r.history || [])].sort((a,b) => b.created - a.created);
+  for (const item of history) {
+    const entry = add(feed, "li");
+    add(entry, "time", when(item.created));
+    add(entry, "strong", item.action === "note" ? "Note" : labels[item.action]);
+    if (item.note) add(entry, "p", item.note);
+  }
+  if (!history.length) add(feed, "li", "No reviews yet.", "subtle");
+  $("save-review").disabled = r.state !== "completed" || busy;
+}
+
+function showDraft(r) {
+  const draft = drafts.get(r.id);
+  $("note").value = draft?.note || "";
+  $("action").value = draft?.action || "note";
+  text("saved", "");
+  requireNote();
+}
+
+function requireNote() {
+  $("note").required = ["rejected", "note"].includes($("action").value);
+  $("note").setCustomValidity("");
+  document.querySelector("label[for=note]").textContent = $("note").required ? "Note or reason (required)" : "Note or reason (optional)";
+}
+
+const columns = [
+  ["Target", r => r.reference.name],
+  ["Sectors", r => r.sectors.join(", ")],
+  ["Period (d)", r => r.signal.period_d],
+  ["Depth (%)", r => r.signal.depth_percent],
+  ["Events", r => r.signal.sampled_events.length],
+  ["Comparison", r => r.outcome],
+  ["Review", r => labels[r.review]],
+  ["Created (UTC)", r => r.created]
+];
+
+function setupTable() {
+  for (const [i, column] of columns.entries()) {
+    const head = add($("sorters"), "th");
+    head.scope = "col";
+    const btn = add(head, "button", column[0]);
+    btn.onclick = () => {
+      direction = sort === i ? -direction : 1;
+      sort = i;
+      page = 0;
+      renderTable();
+    };
+  }
+  const actionCol = add($("sorters"), "th");
+  actionCol.setAttribute("aria-label", "Open review");
+  sort = columns.length - 1;
+  for (const [value, name] of Object.entries(labels)) {
+    if (value !== "note") $("filter").add(new Option(name, value));
+    $("action").add(new Option(name, value));
+  }
+  for (const id of ["filter", "query"]) {
+    $(id).oninput = () => { page = 0; renderTable(); };
+  }
+  $("prev").onclick = () => { page--; renderTable(); };
+  $("next").onclick = () => { page++; renderTable(); };
+}
+
+function renderTable() {
+  const needle = $("query").value.trim().toLowerCase();
+  const filter = $("filter").value;
+  const list = data.reports.filter(r => (!filter || r.review === filter) &&
+    [r.id, r.tic && "TIC " + r.tic, r.reference.name, sectorLabel(r)].join(" ").toLowerCase().includes(needle));
+  text("count", list.length);
+  for (const [i, col] of columns.entries()) {
+    const th = $("sorters").children[i];
+    th.setAttribute("aria-sort", i !== sort ? "none" : direction > 0 ? "ascending" : "descending");
+    th.firstChild.textContent = col[0] + (i === sort ? (direction > 0 ? " ↑" : " ↓") : "");
+  }
+  const value = columns[sort][1];
+  list.sort((a,b) => direction * (typeof value(a) === "number" ? value(a) - value(b) : String(value(a)).localeCompare(value(b), "en", {numeric:true})));
+  const total = Math.ceil(list.length / pageSize);
+  page = Math.max(0, Math.min(total - 1, page));
+  const body = empty($("runs"));
+  for (const r of list.slice(page * pageSize, (page + 1) * pageSize)) {
+    const row = add(body, "tr", null, r.id === selected?.id ? "selected" : "");
+    row.dataset.key = r.id;
+    const target = add(add(row, "td"), "button", r.reference.name);
+    target.setAttribute("aria-label", "Inspect " + runLabel(r));
+    target.title = "TIC " + r.tic + " · " + r.id;
+    add(row, "td", r.sectors.join(" + "));
+    add(row, "td", fmt(r.signal.period_d, 7));
+    add(row, "td", fmt(r.signal.depth_percent, 4));
+    add(row, "td", r.signal.sampled_events.length);
+    statusBadge(add(row, "td"), r, true);
+    add(row, "td", labels[r.review] || "Unreviewed");
+    add(row, "td", when(r.created).slice(0,16));
+    const review = add(add(row, "td"), "a", "Review");
+    review.href = "#review/" + r.id;
+    icon(review, "arrow");
+    row.onclick = event => {
+      if (event.target.closest("a") || window.getSelection()?.toString()) return;
+      choose(r.id);
+      $("run").focus({preventScroll:true});
+      $("workspace").scrollIntoView({block:"start"});
+    };
+  }
+  if (!list.length) {
+    const cell = add(add(body, "tr"), "td", data.reports.length ? "No matching runs. Try a different search or filter." : "No validation results yet. Run exoseeker validate to process the pinned controls.", "empty");
+    cell.colSpan = columns.length + 1;
+  }
+  $("pages").hidden = total <= 1;
+  text("page", (page + 1) + " / " + total);
+  $("prev").disabled = page === 0;
+  $("next").disabled = page + 1 >= total;
+}
+
+function simpleTable(id, columns, rows, message) {
+  const parent = empty($(id));
+  if (!rows.length) { add(parent, "p", message); return; }
+  const table = add(parent, "table");
+  const header = add(add(table, "thead"), "tr");
+  for (const label of columns) add(header, "th", label);
+  const body = add(table, "tbody");
+  for (const cells of rows) {
+    const row = add(body, "tr");
+    for (const value of cells) add(row, "td", value ?? "—");
+  }
+}
+
+function system(d) {
+  const q = d.jobs;
+  pairs($("queue"), [
+    ["Worker status", d.worker], ["Active jobs", q.running || 0],
+    ["Queued", q.queued || 0], ["Retry pending", q.retry_pending || 0],
+    ["Failed", q.failed || 0], ["Quarantined", q.quarantined || 0],
+    ["Completed", q.completed || 0], ["Latest checkpoint", when(d.last_checkpoint)]
+  ]);
+  text("toggle-worker", d.paused ? "Resume worker" : "Pause worker");
+  $("toggle-worker").disabled = systemPending;
+  text("worker-feedback", d.paused ? "Pause requested. Work stops between stages." : "This setting applies only to the independent validation worker.");
+  const panel = empty($("resources"));
+  for (const [label, number] of [["CPU", d.cpu_percent], ["Memory", d.memory_percent], ["Disk", d.disk_percent]]) {
+    const row = add(panel, "div", null, "resource");
+    add(row, "span", label);
+    const bar = add(row, "progress");
+    bar.max = 100;
+    if (Number.isFinite(number)) bar.value = number;
+    bar.setAttribute("aria-label", label);
+    add(row, "span", fmt(number, 1, "%"));
+  }
+  pairs($("service"), [
+    ["Free disk space", fmt(d.disk_free_gib, 1, " GiB")],
+    ["Latest archive check", when(d.last_sync)], ["Latest backup", when(d.last_backup)],
+    ["Pipeline version", d.version], ["AI API requests", d.ai_requests]
+  ]);
+  simpleTable("archive", ["TIC", "Last success", "Next check due", "Failures", "Error"],
+    d.archive.map(r => [r.tic, when(r.success), when(r.due), r.failures, r.error]), "No archive checks recorded.");
+  simpleTable("jobs", ["TIC", "Stage", "State", "Updated", "Job ID", "Error"],
+    d.active.map(r => [r.tic, r.stage, r.state, when(r.updated), r.id.slice(0,12), r.error]), "No unfinished jobs.");
+  const feed = empty($("system-events"));
+  for (const event of d.events) {
+    const row = add(feed, "li");
+    add(row, "time", when(event.time));
+    add(row, "strong", event.action);
+    add(row, "p", event.detail);
+  }
+  if (!d.events.length) add(feed, "li", "No events recorded.", "subtle");
+}
+
+// Only the selected run's verified arrays are retained by the browser.
+let plot = null;
+let plotRequest = null;
+let pendingPlotId = null;
+let mode = "folded";
+let range = null;
+let coordinates = null;
+let drag = null;
+const chart = $("chart");
+const context = chart.getContext("2d");
+const color = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+
+async function loadPlot(r) {
+  plotRequest?.abort();
+  plotRequest = new AbortController();
+  pendingPlotId = r.id;
+  const signal = plotRequest.signal;
+  plot = null;
+  range = null;
+  coordinates = null;
+  $("plot-save").disabled = true;
+  $("zoom-reset").disabled = true;
+  text("plot-message", "Loading observations…");
+  $("tooltip").hidden = true;
+  $("event").hidden = true;
+  $("zoom-tip").hidden = true;
+  context.clearRect(0,0,chart.width,chart.height);
+  empty($("legend"));
+  empty($("event"));
+  r.signal.sampled_events.forEach((e,i) => $("event").add(new Option("Event " + (i+1) + " · " + fmt(e.btjd,4), i)));
+  try {
+    const res = await fetch("/api/runs/" + encodeURIComponent(r.id) + "/plot", {signal});
+    if (!res.ok) throw Error();
+    const payload = await res.json();
+    if (signal.aborted || selected?.id !== r.id) return;
+    plot = payload;
+    draw();
+  } catch {
+    if (!signal.aborted) text("plot-message", "Plot unavailable. Check the worker and refresh.");
+  } finally {
+    if (!signal.aborted) pendingPlotId = null;
+  }
+}
+
+function ticks(lo, hi, count) {
+  const raw = (hi - lo) / count;
+  const scale = 10 ** Math.floor(Math.log10(raw));
+  const step = [1,2,2.5,5,10].find(n => n * scale >= raw) * scale;
+  const labels = [];
+  for (let i = Math.ceil(lo / step); i <= Math.floor(hi / step) && labels.length < 24; i++) {
+    const v = i * step;
+    labels.push([v, Number(v.toPrecision(10)).toString()]);
+  }
+  return labels;
+}
+
+function draw() {
+  if (!plot || !selected || !chart.clientWidth) return;
+  const s = selected.signal;
+  const {t,y,flux,period,power} = plot;
+  const event = mode === "event";
+  const fold = mode === "folded";
+  const frequency = mode === "period";
+  const raw = mode === "flux";
+  const epoch = event ? s.sampled_events[Number($("event").value)]?.btjd : s.epoch_bjd_tdb - 2457000;
+  const x = frequency ? period : (!event && !fold ? t : t.map(v => {
+    const dt = v - epoch;
+    return 24 * (event ? dt : dt - Math.round(dt / s.period_d) * s.period_d);
+  }));
+  const values = frequency ? power : raw ? flux : y;
+  const xlab = frequency ? "Trial period (days)" : event ? "Hours from predicted event" :
+    fold ? "Hours from transit center" : "Time (BTJD)";
+  const ylab = frequency ? "BLS likelihood power" : raw ? "PDCSAP (e⁻/s)" : "Relative flux";
+  const span = Math.min(2.3 * s.duration_h, s.period_d * 12);
+  const [xmin, xmax] = range || (fold || event ? [-span, span] : [x[0], x[x.length-1]]);
+  let low = Infinity, high = -Infinity;
+  const visible = [];
+  for (let i=0; i<x.length; i++) {
+    if (x[i] < xmin || x[i] > xmax || !Number.isFinite(values[i])) continue;
+    low = Math.min(low, values[i]);
+    high = Math.max(high, values[i]);
+    visible.push(i);
+  }
+  const width = chart.clientWidth, height = chart.clientHeight, ratio = window.devicePixelRatio || 1;
+  chart.width = width * ratio;
+  chart.height = height * ratio;
+  context.setTransform(ratio,0,0,ratio,0,0);
+  context.fillStyle = color("panel");
+  context.fillRect(0,0,width,height);
+  coordinates = null;
+  $("event").hidden = !event;
+  $("zoom-tip").hidden = event;
+  $("zoom-reset").disabled = !range;
+  $("plot-save").disabled = visible.length === 0;
+  empty($("legend"));
+  text("plot-message", visible.length ? "" : "No samples in this interval. Reset zoom.");
+  if (!visible.length) return;
+  const half = s.duration_h / 2;
+  const depth = s.depth_percent / 100;
+  if (fold || event) { low = Math.min(low,1-depth); high = Math.max(high,1); }
+  const padding = (high-low || 0.001) * 0.09;
+  low = frequency ? 0 : low - padding;
+  high += padding;
+  const compact = width < 470;
+  const left = compact ? 62 : 78, right = width - (compact ? 12 : 20), top = 17, bottom = height - 42;
+  const X = v => left + (v - xmin) * (right - left) / (xmax-xmin);
+  const Y = v => bottom - (v-low) * (bottom-top) / (high-low);
+  coordinates = {left,right,top,bottom,xmin,xmax,low,high,x,values,visible,X,Y};
+  const line = (x1,y1,x2,y2) => {
+    context.beginPath();
+    context.moveTo(x1,y1);
+    context.lineTo(x2,y2);
+    context.stroke();
+  };
+  context.fillStyle = color("muted");
+  context.strokeStyle = color("line");
+  context.lineWidth = .8;
+  context.font = (compact ? "9" : "11") + "px ui-monospace, monospace";
+  context.textAlign = "center";
+  for (const [v,label] of ticks(xmin,xmax,compact ? 4 : 9)) {
+    line(X(v),top,X(v),bottom);
+    context.fillText(label,X(v),bottom+16,Math.max(35,(right-left)/5));
+  }
+  context.textAlign = "right";
+  for (const [v,label] of ticks(low,high,6)) {
+    line(left,Y(v),right,Y(v));
+    context.fillText(label,left-7,Y(v)+3,left-26);
+  }
+  context.font = "12px system-ui, sans-serif";
+  context.textAlign = "center";
+  context.fillText(xlab,(left+right)/2,height-3);
+  context.save();
+  context.translate(11,(top+bottom)/2);
+  context.rotate(-Math.PI/2);
+  context.fillText(ylab,0,0);
+  context.restore();
+  context.save();
+  context.beginPath();
+  context.rect(left,top,right-left,bottom-top);
+  context.clip();
+  context.fillStyle = color("plot-dot");
+  context.strokeStyle = color("plot-dot");
+  if (frequency) {
+    context.lineWidth = 1.2;
+    context.beginPath();
+    for (const i of visible) context.lineTo(X(x[i]),Y(values[i]));
+    context.stroke();
+    context.strokeStyle = color("plot-line");
+    context.setLineDash([4,4]);
+    line(X(s.period_d),top,X(s.period_d),bottom);
+    add($("legend"),"span","BLS · block maxima");
+    add($("legend"),"span","Refined period");
+  } else {
+    const size = visible.length > 1500 ? 1.6 : 3;
+    context.globalAlpha = visible.length > 1500 ? .42 : .78;
+    for (const i of visible) {
+      context.fillRect(X(x[i])-size/2, Y(values[i])-size/2, size, size);
+    }
+    context.globalAlpha = 1;
+    add($("legend"),"span", pretty(visible.length) + " samples");
+    if (fold || event) {
+      context.strokeStyle = color("plot-line");
+      context.lineWidth = 2;
+      context.beginPath();
+      for (const [xx,yy] of [[-span,1],[-half,1],[-half,1-depth],[half,1-depth],[half,1],[span,1]]) {
+        context.lineTo(X(xx),Y(yy));
+      }
+      context.stroke();
+      add($("legend"),"span","BLS box at unity");
+    }
+  }
+  context.restore();
+  chart.setAttribute("aria-label", runLabel(selected) + ". " + ylab + " against " + xlab + ". " + pretty(visible.length) + " displayed points. Drag horizontally to zoom, then reset with Escape.");
+}
+
+function resetZoom() { range = null; draw(); }
+$("zoom-reset").onclick = resetZoom;
+$("event").onchange = resetZoom;
+$("modes").onclick = e => {
+  if (!e.target.dataset.plot) return;
+  mode = e.target.dataset.plot;
+  for (const btn of $("modes").children) btn.setAttribute("aria-pressed", btn === e.target);
+  resetZoom();
+};
+$("expand").onclick = () => {
+  const active = $("viewer").classList.toggle("expanded");
+  $("expand").setAttribute("aria-pressed", active);
+  $("expand").setAttribute("aria-label", active ? "Restore plot size" : "Enlarge plot");
+  $("expand").title = $("expand").getAttribute("aria-label");
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if ($("viewer").classList.contains("expanded")) $("expand").click();
+    else if (range) resetZoom();
+  }
+});
+new ResizeObserver(draw).observe(chart);
+chart.onpointerdown = e => {
+  if (!coordinates || e.button !== 0 || e.offsetX < coordinates.left || e.offsetX > coordinates.right) return;
+  drag = e.offsetX;
+  chart.setPointerCapture(e.pointerId);
+  $("tooltip").hidden = true;
+};
+chart.onpointermove = e => {
+  if (!coordinates) return;
+  const {left,right,top,bottom,visible,x,values,X,Y} = coordinates;
+  const mx = e.offsetX, my = e.offsetY;
+  if (drag != null) {
+    const box = $("marquee");
+    box.hidden = false;
+    const px = Math.min(right,Math.max(mx,left));
+    Object.assign(box.style, {left:Math.min(px,drag)+"px", top:top+"px", width:Math.abs(drag-px)+"px", height:(bottom-top)+"px"});
+    return;
+  }
+  const tip = $("tooltip");
+  tip.hidden = true;
+  if (mx < left || mx > right || my < top || my > bottom) return;
+  let nearest = null, best = 22**2;
+  for (const i of visible) {
+    const dist = (X(x[i])-mx)**2 + (Y(values[i])-my)**2;
+    if (dist < best) { nearest = i; best = dist; }
+  }
+  if (nearest == null) return;
+  const k = nearest;
+  const label = mode === "period" ? "Period " + fmt(x[k],6," d") + "\nPower " + fmt(values[k],2) :
+    "S" + plot.sector[k] + " · " + fmt(plot.t[k],6," BTJD") + "\n" + (mode === "flux" ? fmt(values[k],2," e⁻/s") : fmt(values[k],7," rel. flux"));
+  tip.textContent = label;
+  tip.hidden = false;
+  tip.style.left = Math.max(1,Math.min(right-tip.offsetWidth,mx+10))+"px";
+  tip.style.top = Math.max(1,my-tip.offsetHeight-8)+"px";
+};
+chart.onpointerup = e => {
+  if (coordinates && drag != null && Math.abs(drag - e.offsetX) > 10) {
+    const {left,right,xmin,xmax} = coordinates;
+    const px = Math.min(right,Math.max(e.offsetX,left));
+    const inverse = v => xmin+(v-left)*(xmax-xmin)/(right-left);
+    if (Math.abs(px-drag) > 10 && xmax - xmin > .0001) {
+      range = [inverse(Math.min(px,drag)),inverse(Math.max(px,drag))];
+      draw();
+    }
+  }
+  chart.onpointercancel();
+};
+chart.onpointercancel = () => { drag = null; $("marquee").hidden = true; };
+chart.onpointerleave = () => { $("tooltip").hidden = true; };
+$("plot-save").onclick = () => {
+  if (!selected || !coordinates) return;
+  const out = document.createElement("canvas");
+  const scale = Math.max(1, 900/chart.width);
+  out.width = chart.width * scale;
+  out.height = chart.height * scale + 112;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = color("panel");
+  ctx.fillRect(0,0,out.width,out.height);
+  ctx.fillStyle = color("text");
+  ctx.font = "20px system-ui";
+  ctx.fillText("ExoSeeker  /  Development control  /  " + runLabel(selected),20,34);
+  ctx.font = "16px system-ui";
+  ctx.fillText(document.querySelector("[data-plot][aria-pressed=true]").textContent + "  ·  " +
+    Array.from($("legend").children).map(el=>el.textContent).join("  ·  ") +
+    (mode === "event" ? "  ·  " + $("event").selectedOptions[0].text : ""),20,64);
+  ctx.drawImage(chart,0,74,out.width,chart.height*scale);
+  ctx.font = "14px monospace";
+  ctx.fillText("Run " + selected.id,20,out.height-11);
+  const filename = "control-" + selected.id.slice(0,12) + "-" + mode + ".png";
+  out.toBlob(blob => {
+    if (!blob) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),30000);
+  });
+};
+
+function render(force = false) {
+  const [route, requested] = location.hash.slice(1).split("/");
+  view = Object.hasOwn(pages, route) ? route : "overview";
+  text("page-title", pages[view]);
+  for (const a of document.querySelectorAll("nav a")) {
+    if (a.dataset.view === view) a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  }
+  if (!data) return;
+  text("version", "v" + data.version);
+  const workerLabel = data.paused ? "Paused" : data.worker;
+  text("worker", "Worker · " + workerLabel);
+  $("worker").className = "worker " + (data.paused ? "wait" : data.workers ? "good" : "");
+  const previous = selected;
+  selected = data.reports.find(r => r.id === requested) ||
+    data.reports.find(r => r.id === previous?.id) || data.reports[0];
+  const changed = selected?.id !== previous?.id;
+  $("metrics").hidden = view === "review";
+  empty($("metrics"));
+  if (view !== "review") metrics(data);
+  $("system-panel").hidden = view !== "system";
+  $("workspace").hidden = view === "system" || !selected;
+  $("runs-panel").hidden = view === "system";
+  $("details").hidden = view !== "review" || !selected;
+  if (view === "system") { system(data); return; }
+  if (selected) {
+    const options = $("run");
+    if (options.length !== data.reports.length || data.reports.some((r,i) => options.options[i]?.value !== r.id)) {
+      empty(options);
+      for (const r of data.reports) options.add(new Option(runLabel(r),r.id));
+    }
+    options.value = selected.id;
+    signalSummary(selected);
+    if (changed || $("review-form").dataset.key !== selected.id) {
+      showDraft(selected);
+      $("review-form").dataset.key = selected.id;
+    }
+    if (view === "review") { details(selected); reviewState(selected); }
+    if (changed || force || (!plot && pendingPlotId !== selected.id)) loadPlot(selected);
+  }
+  renderTable();
+}
+
+function choose(id) {
+  const hash = "#" + view + "/" + id;
+  history.pushState(null, "", hash);
+  render();
+}
+$("run").onchange = () => choose($("run").value);
+window.addEventListener("hashchange", () => {
+  if ($("viewer").classList.contains("expanded")) $("expand").click();
+  render();
+  if (location.hash !== "#content") window.scrollTo(0,0);
+});
+
+function setTheme(name) {
+  document.documentElement.dataset.theme = name;
+  icon(empty($("theme")), name === "light" ? "moon" : "sun");
+  draw();
+}
+$("theme").onclick = () => {
+  const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  setTheme(theme);
+  try { localStorage.setItem("exo-theme",theme); } catch {}
+};
+try { setTheme(localStorage.getItem("exo-theme") || "dark"); } catch { setTheme("dark"); }
+
+async function refresh(force = false) {
+  if ($("refresh").disabled) return;
+  $("refresh").disabled = true;
+  const version = changes;
+  try {
+    const response = await fetch("/api/status", {cache:"no-store"});
+    if (!response.ok) throw Error();
+    const latest = await response.json();
+    if (changes !== version) return;
+    data = latest;
+    $("alert").hidden = true;
+    text("stamp", "Updated " + new Date().toISOString().slice(11,19) + " UTC");
+    render(force);
+  } catch (err) {
+    console.error(err);
+    $("alert").hidden = false;
+    text("alert", "Unable to refresh observatory status. Displayed information may be stale.");
+    text("worker", "Unavailable");
+    $("worker").className = "worker wait";
+  } finally {
+    $("refresh").disabled = false;
+  }
+}
+async function post(path, body) {
+  const response = await fetch(path, {
+    method:"POST", headers:{"Content-Type":"application/json", "X-ExoSeeker":"review"},
+    body: body && JSON.stringify(body)
+  });
+  if (!response.ok) throw Error();
+  changes++;
+  return response.json();
+}
+
+$("review-form").oninput = () => {
+  requireNote();
+  drafts.set(selected.id, {action:$("action").value, note:$("note").value});
+  text("saved","");
+};
+$("review-form").onsubmit = async e => {
+  e.preventDefault();
+  if (busy || !selected) return;
+  const id = selected.id;
+  const body = {action:$("action").value, note:$("note").value.trim()};
+  if ($("note").required && !body.note) {
+    $("note").setCustomValidity("Please record a reason or research note.");
+    $("note").reportValidity();
+    return;
+  }
+  busy = true;
+  $("save-review").disabled = $("action").disabled = $("note").disabled = true;
+  $("saved").className = "";
+  text("saved","Saving…");
+  try {
+    const result = await post("/api/runs/" + encodeURIComponent(id) + "/review", body);
+    drafts.delete(id);
+    const row = data.reports.find(r => r.id === id);
+    if (row) Object.assign(row, result);
+    if (selected?.id === id) {
+      showDraft(selected);
+      text("saved", "Review saved");
+    }
+    render();
+  } catch {
+    if (selected?.id === id) {
+      $("saved").className = "error";
+      text("saved","Save unverified. Refresh and check history before retrying.");
+    }
+  } finally {
+    busy = false;
+    $("action").disabled = $("note").disabled = false;
+    $("save-review").disabled = selected?.state !== "completed";
+  }
+};
+$("toggle-worker").onclick = async () => {
+  if (systemPending) return;
+  $("toggle-worker").disabled = systemPending = true;
+  try {
+    const result = await post("/api/worker/" + (data.paused ? "resume" : "pause"));
+    data.paused = result.paused;
+    render();
+    await refresh();
+  } catch {
+    text("worker-feedback","Unable to verify the worker setting. Refresh to check the current state.");
+  } finally {
+    $("toggle-worker").disabled = systemPending = false;
+  }
+};
+
+setupTable();
+$("refresh").onclick = () => refresh(true);
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 15000);

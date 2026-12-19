@@ -21,7 +21,6 @@ def main():
         "pause",
         "resume",
         "verify",
-        "dashboard",
         "files",
     ):
         sub.add_parser(name)
@@ -33,6 +32,13 @@ def main():
         if name == "worker":
             p.add_argument("--poll", type=int, default=15)
             p.add_argument("--backup-dir", type=Path)
+            p.add_argument(
+                "--catalog-days",
+                type=int,
+                choices=range(0, 366),
+                metavar="0..365",
+                default=7,
+            )
             p.add_argument(
                 "--sync-hours",
                 type=int,
@@ -47,6 +53,10 @@ def main():
                 metavar="1..365",
                 default=14,
             )
+    sub.add_parser("dashboard").add_argument("--port", type=int, default=8765)
+    sub.add_parser("catalogs")
+    sub.add_parser("attach-gaia").add_argument("files", nargs="+", type=Path)
+    sub.add_parser("attach-tls").add_argument("files", nargs="+", type=Path)
     sub.add_parser("export").add_argument("destination", type=Path)
     sub.add_parser("backup").add_argument("destination", type=Path)
     sub.add_parser("restore").add_argument("snapshot", type=Path)
@@ -89,7 +99,25 @@ def main():
         from .backup import backup
 
         print(backup(s, args.destination))
+    elif action == "catalogs":
+        from .catalogs import refresh
+
+        result = refresh(s)
+        print(json.dumps(result, indent=2))
+        return int(bool(result["errors"]))
+    elif action == "attach-gaia":
+        from .evidence import ingest_gaia
+
+        for path in args.files:
+            print(json.dumps(ingest_gaia(s, path)))
+    elif action == "attach-tls":
+        from .evidence import ingest_tls
+
+        for path in args.files:
+            print(json.dumps(ingest_tls(s, path)))
     elif action == "dashboard":
+        if not 1024 <= args.port <= 65535:
+            parser.error("Use a port between 1024 and 65535")
         import uvicorn
 
         from .api import create_app
@@ -97,7 +125,7 @@ def main():
         uvicorn.run(
             create_app(s),
             host="127.0.0.1",
-            port=8765,
+            port=args.port,
             proxy_headers=False,
             access_log=False,
         )
@@ -133,6 +161,7 @@ def main():
             backup_dir=getattr(args, "backup_dir", None),
             sync_hours=getattr(args, "sync_hours", 24),
             snapshot_cap=getattr(args, "snapshot_cap", 14),
+            catalog_days=getattr(args, "catalog_days", 7),
         )
         if action == "validate":
             with s.db() as db:
