@@ -75,3 +75,8 @@ WASP-18. No control is an unreported candidate. No survey rate is calibrated.
 * Inspect the [three-pass TOI-270](docs/multi.md) and [single-event TOI-2180 b](docs/single.md)
   recoveries. These selected systems test their algorithms on specific
   inputs. No survey performance, candidate status or novelty follows.
+
+* [Stellar variability](docs/variable.md) and an [instrumental false alarm](docs/instrumental.md)
+  provide additional stress tests. Their unmatched peaks remain unresolved.
+  The [host partition checker](docs/partitions.md) excludes inspected targets
+  from new evaluation proposals. No prospective sample has been frozen.

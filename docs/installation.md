@@ -46,8 +46,10 @@ The first command skips optional real-data cases with no input variables
 set. The second expects an [isolated restore](recovery.md) of the canonical
 development store, including TLS and other supplements used by the tests.
 Additional tests use `EXOSEEKER_PILOT=results/pilot`,
-`EXOSEEKER_PAIRED=results/paired`, `EXOSEEKER_MULTI=results/multi` and
-`EXOSEEKER_SINGLE=results/single` when those studies are available.
+`EXOSEEKER_PAIRED=results/paired`, `EXOSEEKER_MULTI=results/multi`,
+`EXOSEEKER_SINGLE=results/single` and `EXOSEEKER_VARIABLE=results/variable`
+when those studies are available. The instrumental evidence check uses
+the first variable and the original files under `results/instrumental`.
 Run fault-injection tests on disposable copies. For a standalone view on
 an unused port run
 `.venv/bin/exoseeker dashboard --port 8766`. For detached startup and

@@ -263,8 +263,8 @@ evidence supplements it.
   and verified the replacement adopted the same writer. Observed 457
   trials after adoption, 458 after orderly closure and all 46 original
   job attempts unchanged. No live worker was killed.
-* **Tests.** With the five real-data environment variables documented in
-  [installation](installation.md), the release suite passed 147 tests in
+* **Tests.** Using the control, paired, pilot, multi and single
+  data settings in [installation](installation.md), the release suite passed 147 tests in
   27.39 seconds with a Starlette HTTPX deprecation warning. Chrome
   exercised both new figures and five tabs on a fresh restore. Read-only
   live checks found no page errors or overflow at 320, 390, 740, 850,
@@ -276,3 +276,20 @@ evidence supplements it.
   window began at 18:18 UTC. No extended stability pass or unattended
   reboot is claimed. The development calibration is enabled only on the
   two previously identified development hosts. This does not enable a survey.
+
+## Expanded controls and exclusions · 2026-12-19 UTC
+
+* The selected [variable star](variable.md) TIC 50745582 returned an
+  unflagged 1.11847 d peak. The published 4.3742 d stellar rotation
+  and the two prespecified multiples did not match. Detrending attenuated
+  rotation. Blending remains possible. No negative label was assigned.
+* The [instrumental catalog example](instrumental.md) TIC 387527558
+  returned an unflagged 0.75470 d peak. It did not match the 3.62391 d
+  catalog signal or either alias. One predicted window lacked retained
+  samples. The rejection test is unresolved. Both new checks are
+  standalone offline studies. They created no discovery records.
+* [Host partition validation](partitions.md) reserves the 20 inspected
+  study TICs and an additional catalog exclusion. Prospective development,
+  calibration and evaluation lists are empty. The strict freeze check
+  correctly refuses the draft. Unresolved aliases and blended sources
+  still require human investigation.

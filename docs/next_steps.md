@@ -46,7 +46,8 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
 4. Treat the [pilot](benchmark_pilot.md) as spent. Keep both
    [binary errors](pilot_diagnostics.md) in the original results. The
    [iterative](multi.md) and [single-event](single.md) hosts are selected
-   development controls. Design new held-out populations and independently
+   development controls. Apply the [host exclusion checks](partitions.md)
+   to any new proposal. Design new held-out populations and independently
    verify labels. Address [open issues](known_issues.md), [conflicting
    catalog evidence](catalogs.md) and [unresolved blending](pixels.md).
 5. Before any search campaign, complete the [feasibility review](../research/feasibility_report.md),

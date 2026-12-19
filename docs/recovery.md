@@ -127,3 +127,67 @@ all 4,638 indices and snapshot restores at counts 1,998, 3,999 and 4,638.
 Final replay added no pairs. This rehearsal tested checkpoint handling
 only. It supplies no measured scientific outcomes, power-loss test or
 independent storage guarantee.
+
+## Private migration kit
+
+The [kit builder](../scripts/recovery_kit.py) bundles a **trusted, already
+verified** schema 9 snapshot with Git history up to the current revision
+and present files from named supplemental study directories. It includes
+the lockfiles and configuration in Git. It checks the snapshot's Python
+source hashes, records identical numbered copies, rejects divergent ones
+and uses an explicit file inventory with digests. It requires a committed
+implementation. The independent datasets are optional. The validation kit
+has a 512 MiB, 4,096-file ceiling. Internal file hashes cannot authenticate
+a malicious replacement. Store the manifest digest separately. Keep the
+kit private, as it includes Git history, evaluations and notes. Never upload
+it to a public repository.
+
+The following example uses the tested snapshot. Choose a later verified
+snapshot to capture later progress. Use a new destination for every kit.
+
+```sh
+kit="$PWD/backups/kit-20261219T183135Z"
+.venv/bin/python scripts/recovery_kit.py "$kit" --snapshot backups/20261219T183135Z-e5043741
+.venv/bin/python scripts/recovery_kit.py "$kit"
+```
+
+To rehearse on a clean installation, set `kit` to the absolute path of
+a trusted kit and run the following from a private working directory
+where `recovered` does not exist. Check the trusted manifest digest and
+code bundle before executing the code. The clone has a detached HEAD.
+Use the recorded Python version. An installation without an existing uv
+cache may require downloading the locked open-source dependencies.
+
+```sh
+git clone "$kit/code.bundle" recovered
+cd recovered
+uv sync --locked --no-editable
+.venv/bin/python scripts/recovery_kit.py "$kit"
+.venv/bin/exoseeker restore "$kit/snapshot"
+.venv/bin/exoseeker verify
+cp -R "$kit/results" ./results
+.venv/bin/exoseeker calibration-export results/calibration
+.venv/bin/exoseeker status
+```
+
+The kit intentionally omits the live experiment directory. The export
+reconstructs only its acknowledged prefix, isolated from other studies.
+The original host must remain the sole producer for that study until a
+deliberate migration. Do not load the new services on top of the originals.
+Kits exclude Python wheels, operating system settings, login definitions,
+temporary process data, private environment variables and archive credentials.
+Make a new copy after new checkpoints. A local kit is vulnerable to the
+same disk failure as the project.
+
+## Isolated crash check
+
+`scripts/check_calibration_restart.py` accepts a trusted snapshot with an
+empty job queue and at least eleven trial slots left. It uses a new
+temporary checkout subset, an independent restored database, no archive
+polling and a separate study output directory. The command stops only
+processes it started. It checks progress, recovery of the original child,
+job attempt counts and integrity. It requires a matching study recipe.
+
+```sh
+.venv/bin/python scripts/check_calibration_restart.py backups/20261219T183135Z-e5043741
+```
