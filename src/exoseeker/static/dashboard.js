@@ -13,7 +13,7 @@ const labels = {
   unreviewed: "Unreviewed", shortlisted: "Shortlisted", rejected: "Rejected",
   ambiguous: "Ambiguous", follow_up: "Follow-up", note: "Add note"
 };
-const pages = {overview: "Validation overview", review: "Run review", system: "System status"};
+const pages = {overview: "Validation overview", signals: "Control signals", review: "Run review", studies: "Validation studies", system: "System status"};
 const pageSize = 10;
 let data = null;
 let selected = null;
@@ -423,6 +423,7 @@ function simpleTable(id, columns, rows, message) {
 }
 
 function system(d) {
+  renderHealth(d.monitoring);
   const q = d.jobs;
   pairs($("queue"), [
     ["Worker status", d.worker], ["Active jobs", q.running || 0],
@@ -432,7 +433,7 @@ function system(d) {
   ]);
   text("toggle-worker", d.paused ? "Resume worker" : "Pause worker");
   $("toggle-worker").disabled = systemPending;
-  text("worker-feedback", d.paused ? "Pause requested. Work stops between stages." : "This setting applies only to the independent validation worker.");
+  text("worker-feedback", d.paused ? "Pause requested. Work stops between stages." : "Pausing also stops the calibration study at a checkpoint.");
   const panel = empty($("resources"));
   for (const [label, number] of [["CPU", d.cpu_percent], ["Memory", d.memory_percent], ["Disk", d.disk_percent]]) {
     const row = add(panel, "div", null, "resource");
@@ -772,13 +773,18 @@ function render(force = false) {
   selected = data.reports.find(r => r.id === requested) ||
     data.reports.find(r => r.id === previous?.id) || data.reports[0];
   const changed = selected?.id !== previous?.id;
-  $("metrics").hidden = view === "review";
+  const extra = ["signals","studies"].includes(view);
+  $("metrics").hidden = view === "review" || extra;
   empty($("metrics"));
-  if (view !== "review") metrics(data);
+  if (!extra && view !== "review") metrics(data);
   $("system-panel").hidden = view !== "system";
-  $("workspace").hidden = view === "system" || !selected;
-  $("runs-panel").hidden = view === "system";
+  $("signals-panel").hidden = view !== "signals";
+  $("studies-panel").hidden = view !== "studies";
+  $("workspace").hidden = extra || view === "system" || !selected;
+  $("runs-panel").hidden = extra || view === "system";
   $("details").hidden = view !== "review" || !selected;
+  if (view === "signals") { renderSignals(data); return; }
+  if (view === "studies") { renderStudies(data); return; }
   if (view === "system") { system(data); return; }
   if (selected) {
     const options = $("run");

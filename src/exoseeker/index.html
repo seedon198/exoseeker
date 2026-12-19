@@ -7,6 +7,10 @@
   <title>ExoSeeker Observatory</title>
   <link rel="stylesheet" href="/static/dashboard.css">
   <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/signals.css">
+  <link rel="stylesheet" href="/static/validation.css">
+  <script src="/static/signals.js" defer></script>
+  <script src="/static/validation.js" defer></script>
   <script src="/static/dashboard.js" defer></script>
 </head>
 <body>
@@ -33,7 +37,9 @@
     <a class="brand" href="#overview"><img src="/static/mark.svg" width="38" height="38" alt="">ExoSeeker <span>Observatory</span></a>
     <nav aria-label="Workspace">
       <a href="#overview" data-view="overview"><svg><use href="#home-icon"/></svg>Overview</a>
+      <a href="#signals" data-view="signals"><svg><use href="#layers"/></svg>Signals</a>
       <a href="#review" data-view="review"><svg><use href="#journal"/></svg>Review</a>
+      <a href="#studies" data-view="studies"><svg><use href="#stars"/></svg>Studies</a>
       <a href="#system" data-view="system"><svg><use href="#pulse"/></svg>System</a>
     </nav>
     <div class="tools">
@@ -138,6 +144,12 @@
       <button id="prev">Previous</button><span id="page"></span><button id="next">Next</button>
     </div>
   </section>
+  <section id="signals-panel" hidden></section>
+  <section id="studies-panel" hidden>
+    <article id="live-study" class="card study"></article>
+    <article id="pilot-study" class="card study"></article>
+    <article id="paired-study" class="card study"></article>
+  </section>
   <section id="system-panel" hidden>
     <div class="workspace">
       <article class="card">
@@ -151,6 +163,10 @@
         <dl id="service"></dl>
       </article>
     </div>
+    <section class="card table-panel">
+      <h2>Worker monitoring · last 48 hours</h2>
+      <div id="soak"></div>
+    </section>
     <section class="card table-panel">
       <h2>MAST synchronization</h2>
       <div id="archive" class="overflow"></div>

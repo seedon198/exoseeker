@@ -134,14 +134,22 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     await page.locator("#toggle-worker:enabled").waitFor();
     assert.equal((await status()).paused, expected);
   }
+  await page.click('nav [data-view="studies"]');
+  await page.waitForSelector("#studies-panel:not([hidden])");
+  if(original.studies?.pilot?.report) assert.equal(await page.locator("#pilot-cases tbody tr").count(),12);
+  if(original.studies?.paired?.report) assert.equal(await page.locator(".recovery-map strong").count(),16);
+  if(original.calibration?.report) assert.equal(await page.locator("#live-study progress").count(),3);
+  await page.click('nav [data-view="signals"]');
+  if(original.signals?.groups?.length) await page.waitForSelector(".sg-detection");
   await page.setViewportSize({width: 375, height: 812});
   await page.click("#theme");
   assert.equal(await page.getAttribute("html", "data-theme"), "light");
-  for (const view of ["overview", "review", "system"]) {
+  for (const view of ["overview", "review", "system","signals","studies"]) {
     await page.click('nav [data-view="' + view + '"]');
+    await page.waitForSelector('nav [data-view="' + view + '"][aria-current="page"]');
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     assert(fits, "Page overflow on mobile " + view);
-    if (view !== "system") await page.waitForSelector("#legend span");
+    if (view === "review" || view === "overview") await page.waitForSelector("#legend span");
   }
   assert.deepEqual(errors, []);
 }
