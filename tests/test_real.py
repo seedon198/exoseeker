@@ -1,4 +1,4 @@
-"""Opt-in, offline integration checks against the five real downloaded products."""
+"""Offline tests for the original five controls and any subsequent visits."""
 
 import io
 import logging
@@ -39,13 +39,22 @@ def test_controls_and_restore(live, tmp_path):
     stats = status(live)
     assert stats["stars"] == 4
     runs = stats["reports"]
+    baseline = [r for r in runs if r["sectors"] in ([2], [2, 3])]
+    assert {(r["tic"], tuple(r["sectors"])) for r in baseline} == {
+        (TIC, (2,)),
+        (TIC, (2, 3)),
+        (402026209, (2,)),
+        (8989778, (2,)),
+        (9054370, (2,)),
+    }
     assert (
-        sorted(r["outcome"] for r in runs)
+        sorted(r["outcome"] for r in baseline)
         == ["exclude catalogued EB control"] * 2
         + ["known planet control recovered"] * 3
     )
-    for r in runs:
+    for r in baseline:
         assert bool(r["signal"]["flags"]) == (r["reference"]["kind"] == "EB")
+    # Verify every stored report through backup/restore, including later visits.
     restored = Store(
         restore(backup(live, tmp_path / "backups", record=False), tmp_path / "new")
     )

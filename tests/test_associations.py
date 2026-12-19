@@ -176,7 +176,7 @@ def scratch(tmp_path):
             db.execute(
                 "SELECT count(*) FROM analysis_evidence WHERE algorithm='TLS'"
             ).fetchone()[0]
-            != 5
+            < 5
         ):
             pytest.skip("Requires five attached TLS controls")
     for digest in artifacts:
@@ -186,19 +186,28 @@ def scratch(tmp_path):
     return s
 
 
+def original_groups(view):
+    # Queue priority may put a later single-algorithm visit first.
+    return [g for g in view["groups"] if g["sectors"] in ([2], [2, 3])]
+
+
 def test_association_on_real_controls(scratch, tmp_path):
     with scratch.db() as db:
         attempts = db.execute("SELECT count(*) FROM attempts").fetchone()[0]
     counts = links.sync(scratch)
-    assert counts["detections"] == 10
     view = snapshot(scratch)
-    assert {g["tic"] for g in view["groups"]} == {
+    assert counts["detections"] == sum(len(g["detections"]) for g in view["groups"])
+    groups = original_groups(view)
+    ids = {d["id"] for g in groups for d in g["detections"]}
+    assert len(ids) == 10
+    assert len(groups) == 4
+    assert {g["tic"] for g in groups} == {
         100100827,
         402026209,
         9054370,
         8989778,
     }
-    for g in view["groups"]:
+    for g in groups:
         assert set(g["algorithms"]) == {"BLS", "TLS"}
         if g["tic"] == 100100827:
             assert len(g["detections"]) == 4
@@ -208,7 +217,7 @@ def test_association_on_real_controls(scratch, tmp_path):
     assert snapshot(scratch) == view
     with scratch.db() as db:
         assert links.invalid_associations(db) == []
-    g = view["groups"][0]
+    g = groups[0]
     links.split(scratch, g["id"], [g["detections"][0]["id"]], "private split audit")
     edited = snapshot(scratch)
     copy = Store(restore(backup(scratch, tmp_path / "backups"), tmp_path / "restored"))
@@ -221,8 +230,17 @@ def test_association_on_real_controls(scratch, tmp_path):
         assert links.invalid_associations(db)
     with scratch.db() as db:
         assert db.execute("SELECT count(*) FROM attempts").fetchone()[0] == attempts
-        for kind, detail in db.execute("SELECT kind,detail FROM signal_pairs"):
-            assert kind == "consistent" and json.loads(detail)["shared"] >= 3
+        baseline_pairs = 0
+        for first, second, kind, detail in db.execute(
+            "SELECT first,second,kind,detail FROM signal_pairs"
+        ):
+            shared = json.loads(detail)["shared"]
+            if first in ids and second in ids:
+                assert kind == "consistent" and shared >= 3
+                baseline_pairs += 1
+            elif not shared:
+                assert kind != "consistent"
+        assert baseline_pairs == 9
 
 
 def test_corrupt_source_does_not_block_good_sources(tmp_path, monkeypatch):
@@ -299,8 +317,9 @@ def test_group_api_revision_and_origin(scratch):
     headers = {"Origin": "http://127.0.0.1", "X-ExoSeeker": "review"}
     with TestClient(create_app(store), base_url=headers["Origin"]) as client:
         before = client.get("/api/status").json()["signals"]
-        group = before["groups"][0]["id"]
-        id2 = before["groups"][0]["detections"][-1]["id"]
+        selected = original_groups(before)[0]
+        group = selected["id"]
+        id2 = selected["detections"][-1]["id"]
         data = dict(
             group=group,
             detections=[id2],

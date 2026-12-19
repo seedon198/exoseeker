@@ -122,7 +122,11 @@ def test_interactive_data_and_private_notes(tmp_path):
         create_app(store), base_url=headers["Origin"], headers=headers
     ) as client:
         status = client.get("/api/status").json()
-        r = next(r for r in status["reports"] if len(r["sectors"]) == 2)
+        (r,) = [
+            r
+            for r in status["reports"]
+            if r["tic"] == 100100827 and r["sectors"] == [2, 3]
+        ]
         key = r["id"]
         data = client.get(f"/api/runs/{key}/plot").json()
         assert len(data["t"]) == len(data["y"]) == len(data["flux"]) == 31154
