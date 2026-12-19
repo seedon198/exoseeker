@@ -110,3 +110,133 @@ The comparison is against the original pilot flags only.
    each. Unmatched signals are unresolved. No population inference,
    multiplicity-adjusted significance, survey false-positive rate or
    claim of independent confirmation.
+
+## Outcome · 2026-12-19 UTC
+
+**The proposed rule failed its prespecified test.** It added a warning
+to TOI-183.01 and another to WASP-121 b, a known planet. Leave the live
+rule unchanged. All 12 hosts have now been inspected and must be excluded
+from future independent calibration and evaluation.
+
+The design and code were committed at `a868e3a`. The calibration products
+and offline runner were pinned at `740da19`. Calibration finished at
+23:46:58 UTC. Both matched planets had supported measurements and neither
+met the coherence rule, giving scores of zero. The floor of 0.03 therefore
+became the [frozen cutoff](../config/prospective_cutoff.json) in `64455e2`.
+Evaluation acquisition followed, pins were committed at `9f3c8a1` and
+measurement finished at 23:47:35 UTC. All 12 FITS files passed verification
+and totaled 23,532,480 bytes. Combined measurement time was 10.98 s,
+excluding download and verification. Data releases were 42 for Sector 1,
+46 for Sectors 7–9 and 73 for Sector 14. Each result records PROCVER.
+
+### Calibration, descriptive only
+
+Both planets matched and remained unflagged, 2/2 (Wilson 95% 34–100%).
+Both binary ephemerides matched and neither was flagged in either arm,
+0/2 flagged (0–66%). Both had negative median half-phase decrements.
+Calibration outcomes are excluded from the following evaluation totals.
+
+| Control | Sector | Reference d | Peak d | Primary windows | Supported opposite windows | Flags before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| WASP-100 b | 1 | 2.84938224 | 2.84923295 | 8 | 8 | none → none |
+| GJ 357 b | 8 | 3.93062300 | 3.93093865 | 5 | 5 | none → none |
+| TOI-189.01 | 1 | 2.19405167 | 2.19411863 | 12 | 11 | none → none |
+| TOI-632.01 | 1 | 1.55208209 | 1.55147639 | 18 | 17 | none → none |
+
+### Untouched evaluation cohort
+
+Both rules used identical primary detections and ephemeris matching.
+All nearest periods were fundamentals. The paired changes are one
+newly flagged match per class. Intervals in parentheses are descriptive
+95% Wilson intervals conditional on an independent binomial model.
+
+| Outcome, all four hosts of each class retained | Original | Augmented |
+| --- | ---: | ---: |
+| Planets matched | 4/4 (51–100%) | 4/4 (51–100%) |
+| Planets matched without a warning | 4/4 (51–100%) | 3/4 (30–95%) |
+| EB ephemerides matched | 3/4 (30–95%) | 3/4 (30–95%) |
+| EBs matched with a warning | 0/4 (0–49%) | 1/4 (5–70%) |
+
+| Control | Sector | Reference d | Peak d | Primary windows | Supported opposite windows | Flags before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| WASP-121 b | 7 | 1.27492476 | 1.27491149 | 18 | 18 | none → repeated decrement |
+| HAT-P-11 b | 14 | 4.88780228 | 4.88724329 | 4 | 6 | none → none |
+| WASP-19 b | 9 | 0.78883960 | 0.78884568 | 29 | 27 | none → none |
+| WASP-43 b | 9 | 0.81347407 | 0.81348085 | 26 | 27 | none → none |
+| TOI-183.01 | 1 | 3.43080109 | 3.43056489 | 8 | 8 | none → repeated decrement |
+| TOI-219.01 | 1 | 4.46175341 | 4.46170803 | 6 | 6 | none → none |
+| TOI-184.01 | 1 | 4.81707624 | 4.81662327 | 6 | 3 | none → none, check unsupported |
+| TOI-258.01 | 1 | 3.19042884 | 3.19103127 | 7 | 8 | none → none, ephemeris unresolved |
+
+* TOI-183.01 had eight positive decrements in eight windows with a median
+  of 692 ppm, 8.28% of its primary depth. WASP-121 b had 15 in 18 and
+  549 ppm, 3.66% of its primary depth. Both crossed the cutoff. A
+  [published TESS phase curve of WASP-121 b](https://doi.org/10.3847/1538-3881/abd8d2)
+  (Daylan et al., 2021-02-19, accessed 2026-12-19 UTC) models a secondary
+  eclipse of this planet. Our simple decrement includes any baseline
+  curvature. It cannot identify the eclipsed body or measure its emission
+  in isolation.
+* TOI-219.01 had a median decrement 9.44% of primary, with five positive
+  windows in six. Its contrast of 2.25 fell below three.
+  TOI-184.01 lacked the fourth supported window. Missing coverage
+  is inconclusive. TOI-258.01 failed the EB timing test despite period
+  agreement. Its first and last offsets were +80.03 and +86.10 min.
+* No threshold was revised. Testing physics-based occultation models or
+  pixel localization on new data would require a fresh design and split.
+  These particular FP controls were already selected as transit-like
+  objects by a survey. Their weak response to simple binary flags cannot
+  be extrapolated to all binaries.
+
+### Post hoc source audit
+
+The [offline audit](../experiments/prospective/audit.py) reconstituted
+selection from all four CSV snapshots and the original CAOM inventory,
+then verified every measurement against its FITS identity and report.
+Checking the two endpoints against the alternative TOI reference at the
+fundamental, treating its listed BJD as directly comparable, gave −3.04
+and +5.77 min for TOI-258.01. All six TOI comparisons were within 14 min.
+The conflicting TOI and EB timing illustrates dependence on the selected
+ephemeris. Keep the preregistered EB result unresolved.
+
+EB coordinates agree with FITS header coordinates to the printed
+precision. Planet coordinates differ by up to 15.50 arcsec for GJ 357.
+Applying 15.5 years of the FITS header proper-motion components as a
+tangent-plane check reduced all six planet residuals below 0.001 arcsec.
+This consistency check does not establish independent astrometric
+accuracy, isolation or the physical origin of a flux variation.
+
+## Replay
+
+Use the locked checkout. The [four calibration pins](../config/prospective_calibration_pins.json)
+and [eight evaluation pins](../config/prospective_pins.json) constrain access
+to the original bytes. The two acquisition commands verify cached files and
+only download missing FITS. Omit those commands for a fully offline replay
+with the supplied cache. Use an empty output directory for new measurement
+records. The evaluation command first rebuilds or verifies calibration.
+
+```sh
+export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+.venv/bin/python -m experiments.partitions config/prospective_splits.json --require-frozen --protocol config/prospective.json
+.venv/bin/python -m experiments.prospective.acquire calibration
+.venv/bin/python -m experiments.prospective.acquire evaluation
+.venv/bin/python -m experiments.prospective.run evaluation --output results/prospective/replay
+```
+
+Preserve the 36 original files in `results/prospective` with this checkout.
+The audit and real-data test below need those snapshots, including the
+four catalog tables with their URL sidecars and two CAOM JSON files.
+The FITS retriever cannot reproduce a changing external catalog. The
+audit checks exact original report hashes. A fresh run carries distinct
+completion times and elapsed times.
+
+```sh
+.venv/bin/python -m experiments.prospective.audit
+EXOSEEKER_PROSPECTIVE=results/prospective .venv/bin/python -m pytest -q tests/test_prospective.py
+```
+
+Eight tests passed in 13.02 s with the original archive. Independent
+replay reproduced every primary signal and local window measurement.
+A second run reused all checkpoints. A deliberately corrupted scratch
+record failed verification. The [audit script](../experiments/prospective/audit.py)
+pins both original reports. The evaluation SHA-256 is
+`7d322b8fc40bda62c8f30c2fb60115eff7502a5534d06df624d9f6c4dd13415f`.
