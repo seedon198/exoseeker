@@ -84,3 +84,11 @@ The system is not cleared for production. No large search, submissions,
 external correspondence or public releases. Status and files live under
 the ignored data directory. [Next work](next_steps.md) and
 [open issues](known_issues.md) describe the release gates.
+
+## Residual diagnosis
+
+[Post hoc window check](../experiments/README.md#post-hoc-residual-check--2026-12-19)
+on the uninjected control found only 30 of 1,197 retained in-box samples
+in the central halves of the winning boxes. Removing two orbital-frequency
+terms changed the highest peak. This is evidence of sensitivity to masking
+and model choice. The original trial outcomes stand.

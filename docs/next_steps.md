@@ -27,8 +27,8 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
 
 First reproduce the [acceptance ledger](implementation_status.md) with the
 locked install and existing store. Avoid a fresh download if hashes match.
-Then diagnose the residual near 1.88375 d in the masked WASP-18 control
-using window and flux spectra. Compare known-signal modeling with masking on
+Review the [window diagnostic](../experiments/README.md) and test minimum
+central coverage criteria. Compare known-signal modeling with masking on
 development hosts only. Preserve the original failed coverage results.
 Before increasing the target count, pre-register host splits, expand the
 impostor taxonomy and quantify the resource budget and required sample size.

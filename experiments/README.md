@@ -41,3 +41,38 @@ A single host, five deliberately different injections, repeated noise, no held-o
 ## Reproducibility check
 
 The explicit FITS run took 32.04 s and the identical five trials repeated via `--objects data/objects` took 30.19 s on the local M2. Python 3.12.13, NumPy 2.5.5, SciPy 1.18.1, Astropy 8.0.3 and batman-package 2.5.3 were used. Serializing the parsed `trials` arrays with Python `json.dumps(trials, sort_keys=True).encode()` gave identical SHA-256 `c21d7b13f47f8e16743c264de5ad39fa4e914b9f292710d51917287eaaf50a34`. UTC metadata and wall times differ. Floating-point differences are possible on other machines. Separate checks exercised rejection of a wrong-sector file, offset epoch, two-event window and half/double aliases, and acceptance of an exact three-event match.
+
+## Post hoc residual check · 2026-12-19
+
+Run `.venv/bin/python experiments/window_check.py` on the same objects.
+This follow-up inspects the uninjected residual after seeing the trials.
+It changes neither the original search nor the recorded success rule.
+The injection grid begins at 1 d, above the known 0.94145223 d period.
+Consequently a recurrence every other orbit is in range even though the
+fundamental period is excluded.
+
+At each frequency f, compute the unweighted sampling window as the magnitude
+of the mean of exp(−2πif[t−epoch]). Fit a constant, sine and cosine to
+masked detrended flux with inverse-variance weights. Report the fitted
+sinusoidal semi-amplitude, not a significance. Frequencies below are in
+multiples of the known orbital frequency.
+
+| Frequency | Quality-only window | Masked window | Masked flux semi-amplitude (ppm) |
+| ---: | ---: | ---: | ---: |
+| 0.4997754 (BLS peak) | 0.01595 | 0.01458 | 9.81 |
+| 0.5 | 0.01582 | 0.01436 | 10.26 |
+| 1 | 0.00256 | 0.00347 | 158.47 |
+| 2 | 0.00296 | 0.35835 | 173.08 |
+| 4 | 0.00324 | 0.21762 | 103.61 |
+
+The window changed most at twice the orbital **frequency**, distinct from
+the BLS maximum near twice the orbital **period**. For the winning 5 h box
+at 1.88375058 d, 24 windows contained original quality-selected data. Of
+1,197 retained samples inside the boxes only **30** lay in their central
+halves. The box statistic is driven mainly by samples near the edges.
+Subtracting a simultaneous weighted constant and sinusoidal terms at one
+and two orbital frequencies moved the maximum to 5.53313 d and changed
+the top formal depth SNR from 18.54 to 11.36. This demonstrates sensitivity
+to the nuisance model. It does not establish causality or a new planet.
+The second peak is another unvetted maximum. Do not tune away failures
+using these same observations as evaluation data.
