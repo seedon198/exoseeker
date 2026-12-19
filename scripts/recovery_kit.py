@@ -6,8 +6,10 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 from exoseeker.backup import check_snapshot
@@ -25,18 +27,108 @@ SUPPLEMENTS = (
     "pilot",
     "pilot_diagnostics",
     "pixels",
+    "prospective",
+    "returns",
     "single",
     "tls",
     "instrumental",
     "variable",
 )
 LIMIT = 512 * 2**20
+STUDY_SOURCES = {
+    "calibration/design.json": "experiments/calibration/design.json",
+    "calibration/run.py": "experiments/calibration/run.py",
+    "paired_trials.py": "experiments/paired_trials.py",
+    "injection_recovery.py": "experiments/injection_recovery.py",
+    "mask_comparison.py": "experiments/mask_comparison.py",
+    "science.py": "src/exoseeker/science.py",
+    "controls.json": "src/exoseeker/controls.json",
+    "paired_trials.json": "config/paired_trials.json",
+}
 
 
 def git(*args):
     return subprocess.check_output(
         ["git", *args], cwd=ROOT, timeout=60, text=True
     ).strip()
+
+
+def _blob(revision, name):
+    """Read pinned files as bytes. Do not run scripts in an archived checkout."""
+    return subprocess.check_output(
+        ["git", "cat-file", "blob", revision + ":" + name], cwd=ROOT, timeout=20
+    )
+
+
+def _calibration(folder, revision):
+    """Compare the latest mirrored calibration recipe with its bundled sources."""
+    path = (folder / "snapshot/state.sqlite").resolve()
+    with closing(sqlite3.connect(path.as_uri() + "?immutable=1", uri=True)) as db:
+        if db.execute("PRAGMA user_version").fetchone()[0] < 8:
+            return None
+        row = db.execute("""SELECT f.recipe,f.payload FROM calibration_files f
+            JOIN calibration_log l ON f.recipe=l.recipe
+            WHERE f.slot=-4 ORDER BY l.id DESC LIMIT 1""").fetchone()
+    if not row:
+        return None
+    recipe, payload = row
+    # Match experiments/calibration/run.py exactly. Only an ExoSeeker version
+    # bump is neutral. Every locked third-party distribution is significant.
+    neutral, count = re.subn(
+        rb'(?m)^name = "exoseeker"\nversion = "[^"\n]+"$',
+        b'name = "exoseeker"\nversion = "project"',
+        _blob(revision, "uv.lock"),
+    )
+    sources = {
+        key: hashlib.sha256(_blob(revision, file)).hexdigest()
+        for key, file in STUDY_SOURCES.items()
+    }
+    sources["dependencies_sha256"] = hashlib.sha256(neutral).hexdigest()
+    settings = json.loads(payload)
+    if (
+        count != 1
+        or hashlib.sha256(payload).hexdigest() != recipe
+        or settings["sources"] != sources
+    ):
+        raise ValueError("Frozen calibration sources or dependency lock differ")
+    for record in settings["inputs"]:
+        digest = record["sha256"]
+        if (
+            not re.fullmatch(r"[a-f0-9]{64}", digest)
+            or not (folder / "snapshot/objects" / digest).is_file()
+        ):
+            raise ValueError("Calibration input absent from snapshot")
+    return recipe
+
+
+def _study_files(revision, files):
+    """Check present optional files against the Git revision recorded by the kit."""
+    counts = {}
+    for study in ("prospective", "returns"):
+        prefix = f"results/{study}/"
+        found = {k[len(prefix) :]: v for k, v in files.items() if k.startswith(prefix)}
+        if not found:
+            continue
+        if study == "returns":
+            pins = {
+                p["product"]: p["sha256"]
+                for p in json.loads(_blob(revision, "src/exoseeker/returns.json"))
+            }
+        else:
+            pins = json.loads(_blob(revision, "src/exoseeker/system_pins.json"))[study]
+            for name, digest in pins.items():
+                if (
+                    name.startswith("config/")
+                    and hashlib.sha256(_blob(revision, name)).hexdigest() != digest
+                ):
+                    raise ValueError("Prospective protocol differs from frozen study")
+        if any(pins.get(name) != digest for name, digest in found.items()):
+            raise ValueError(f"Unrecognized or changed {study} supplement")
+        counts[study] = dict(
+            included=len(found),
+            expected=sum(not k.startswith("config/") for k in pins),
+        )
+    return counts
 
 
 def inventory(directory):
@@ -91,20 +183,13 @@ def verify(folder):
     for name, digest in snap["environment"]["source"].items():
         if name in aliases:
             continue
-        raw = subprocess.check_output(
-            [
-                "git",
-                "cat-file",
-                "blob",
-                manifest["revision"] + ":src/exoseeker/" + name,
-            ],
-            cwd=ROOT,
-            timeout=20,
-        )
+        raw = _blob(manifest["revision"], "src/exoseeker/" + name)
         if hashlib.sha256(raw).hexdigest() != digest:
             raise ValueError("Checkout differs from snapshot Python source")
     return dict(
         duplicate_files=aliases,
+        calibration_recipe=_calibration(folder, manifest["revision"]),
+        supplements=_study_files(manifest["revision"], manifest["files"]),
         revision=manifest["revision"],
         files=len(files),
         manifest_sha256=sha(folder / "RECOVERY.json"),

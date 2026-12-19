@@ -34,3 +34,84 @@ def test_inventory_rejects_links_and_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(kit, "LIMIT", 1)
     with pytest.raises(ValueError, match="budget"):
         kit.inventory(tmp_path)
+
+
+def test_new_supplements_are_optional_and_pinned(monkeypatch):
+    import hashlib
+    import json
+
+    assert {"prospective", "returns"} <= set(kit.SUPPLEMENTS)
+    digest = hashlib.sha256(b"fixture").hexdigest()
+    blobs = {
+        "src/exoseeker/system_pins.json": json.dumps(
+            {
+                "prospective": {
+                    "config/prospective.json": digest,
+                    "report.json": digest,
+                    "t.fits": digest,
+                }
+            }
+        ).encode(),
+        "src/exoseeker/returns.json": json.dumps(
+            [dict(product="visit.fits", sha256=digest)]
+        ).encode(),
+        "config/prospective.json": b"fixture",
+    }
+    monkeypatch.setattr(kit, "_blob", lambda revision, name: blobs[name])
+    assert kit._study_files("fixture", {}) == {}
+    paths = {
+        "results/prospective/report.json": digest,
+        "results/returns/visit.fits": digest,
+    }
+    assert kit._study_files("fixture", paths) == dict(
+        prospective=dict(included=1, expected=2), returns=dict(included=1, expected=1)
+    )
+    for path in [*paths, "results/returns/private.json"]:
+        with pytest.raises(ValueError, match="supplement"):
+            kit._study_files("fixture", paths | {path: "0" * 64})
+    blobs["config/prospective.json"] = b"different"
+    with pytest.raises(ValueError, match="protocol"):
+        kit._study_files("fixture", paths)
+
+
+def test_frozen_calibration_sources_and_input_presence(tmp_path, monkeypatch):
+    import hashlib
+    import sqlite3
+    from contextlib import closing
+
+    dbfile = tmp_path / "snapshot/state.sqlite"
+    objects = dbfile.parent / "objects"
+    objects.mkdir(parents=True)
+    with closing(sqlite3.connect(dbfile)) as db:
+        assert kit._calibration(tmp_path, "fixture") is None
+        db.executescript("""
+        PRAGMA user_version=8;
+        CREATE TABLE calibration_log(id INTEGER PRIMARY KEY,recipe TEXT);
+        CREATE TABLE calibration_files(recipe TEXT,slot INTEGER,payload BLOB);
+        """)
+        assert kit._calibration(tmp_path, "fixture") is None
+        lock = b'name = "exoseeker"\nversion = "project"\nname = "numpy"\nversion = "2"'
+        blobs = {name: b"fixture" for name in kit.STUDY_SOURCES.values()}
+        blobs["uv.lock"] = lock.replace(b"project", b"v1.8")
+        monkeypatch.setattr(kit, "_blob", lambda revision, name: blobs[name])
+        digest = hashlib.sha256(b"fixture").hexdigest()
+        sources = {key: digest for key in kit.STUDY_SOURCES}
+        sources["dependencies_sha256"] = hashlib.sha256(lock).hexdigest()
+        payload = kit.encode(
+            dict(sources=sources, inputs=[dict(sha256=digest)])
+        ).encode()
+        recipe = hashlib.sha256(payload).hexdigest()
+        db.execute("INSERT INTO calibration_log VALUES(1,?)", (recipe,))
+        db.execute("INSERT INTO calibration_files VALUES(?,-4,?)", (recipe, payload))
+        db.commit()
+    with pytest.raises(ValueError, match="absent"):
+        kit._calibration(tmp_path, "fixture")
+    (objects / digest).write_bytes(b"fixture")
+    assert kit._calibration(tmp_path, "fixture") == recipe
+    blobs["experiments/mask_comparison.py"] = b"changed"
+    with pytest.raises(ValueError, match="sources"):
+        kit._calibration(tmp_path, "fixture")
+    blobs["experiments/mask_comparison.py"] = b"fixture"
+    blobs["uv.lock"] = lock.replace(b"numpy", b"other")
+    with pytest.raises(ValueError, match="dependency"):
+        kit._calibration(tmp_path, "fixture")
