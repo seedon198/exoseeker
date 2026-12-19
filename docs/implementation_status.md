@@ -6,3 +6,13 @@ free initially. uv installed CPython 3.12 dependencies. MAST, STScI TESS, NASA
 Exoplanet Archive, ExoFOP, ESA Gaia and ADS landing requests followed redirects
 to HTTP 200. Landing pages alone do not verify API access. Phase 0 review and
 bounded validation in progress. No discovery enabled.
+
+## First real recovery
+
+Five pinned SPOC files downloaded from MAST. SQLite recorded 32 completed
+sector-2 stages, then eight additional stages for the two-sector WASP-18 run.
+All 40 artifacts verified. The first joint report attempt failed when an
+editable environment rebuild removed the installed module. After restoring
+a non-editable install the retry completed only the report. A SQLite online
+backup with the 40 artifacts passed internal integrity checks. The development
+worker stopped after the bounded run. No unattended service enabled.

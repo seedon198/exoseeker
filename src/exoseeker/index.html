@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExoSeeker Observatory</title>
+<style>
+body{margin:5vh auto;padding:0 5%;max-width:1100px;background:#0c1720;color:#e1edf3;font:16px/1.5 system-ui}
+h1{letter-spacing:-.05em;font-size:clamp(2rem,5vw,3.5rem);margin:12px 0}h2{font-size:1.2rem;margin:36px 0 10px}p,summary{color:#a8bece}
+small,a{color:#65dec7}section{display:flex;flex-wrap:wrap;gap:10px}article{background:#142633;padding:16px;border-radius:10px;flex:auto}
+strong{display:block;font-size:1.45rem}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:13px 12px;border-bottom:1px solid #334658}th{color:#a8bece;font-size:.87rem}div{overflow-x:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer}
+</style>
+<small>LOCAL OBSERVATORY　 /　 TESS</small>
+<h1>ExoSeeker Observatory</h1>
+<p>Development controls only · Discovery disabled · No novelty assessment</p>
+<section id="stats"></section>
+<h2>Validation runs</h2>
+<div><table><thead><tr><th>Reference</th><th>Period (d)</th><th>Depth (%)</th><th>Width (h)</th><th>Sampled events</th><th>Comparison</th><th>Evidence</th></tr></thead><tbody id="runs"></tbody></table></div>
+<p id="stamp" role="status"></p>
+<details><summary>Job states, flags, reference values and events</summary><pre id="detail"></pre></details>
+<script>
+const el=id=>document.getElementById(id)
+function append(parent,tag,value){const cell=document.createElement(tag);cell.textContent=value;parent.append(cell);return cell}
+async function refresh(){
+try{
+const resp=await fetch('/api/status',{cache:'no-store'})
+if(!resp.ok)throw Error()
+const d=await resp.json()
+el('stats').replaceChildren()
+for(const [name,value] of Object.entries({'Worker':d.worker,'Stars searched':d.stars,'Sectors processed¹':d.observations,'Stages done':d.jobs.completed||0,'Disk free':d.disk_free_gib+' GiB','AI calls':d.ai_requests})){
+append(append(el('stats'),'article',name),'strong',value)}
+el('runs').replaceChildren()
+for(const r of d.reports){
+const row=append(el('runs'),'tr',''),s=r.signal
+for(const x of [r.reference.name,s.period_d.toFixed(7),s.depth_percent.toFixed(4),s.duration_h.toFixed(2),s.sampled_events.length,r.outcome])append(row,'td',x)
+const last=append(row,'td','')
+if(r.state==='completed')append(last,'a','ZIP').href='/reports/'+r.id
+else last.textContent=r.state}
+el('detail').textContent=JSON.stringify(d,null,2)
+el('stamp').textContent='¹ Per target and preprocessing version. Updated '+new Date().toLocaleTimeString()
+}catch{el('stamp').textContent='Offline · Values may be stale'}
+}
+refresh();setInterval(refresh,15000)
+</script></html>

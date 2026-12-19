@@ -1,0 +1,117 @@
+import json
+import logging
+import shutil
+import threading
+import time
+from logging.handlers import RotatingFileHandler
+
+import psutil
+
+from .pipeline import execute
+from .store import LEASE, encode
+
+
+def logging_setup(store):
+    log = logging.getLogger("exoseeker")
+    log.setLevel(logging.INFO)
+    if not log.handlers:
+        log.addHandler(
+            RotatingFileHandler(
+                store.root / "worker.log", maxBytes=2_000_000, backupCount=3
+            )
+        )
+    return log
+
+
+def throttle(store, reserve_mb=1024, memory_percent=95):
+    if shutil.disk_usage(store.root).free < reserve_mb * 2**20:
+        return "disk reserve"
+    if psutil.virtual_memory().percent >= memory_percent:
+        return "memory pressure"
+    return ""
+
+
+def heartbeat(store, owner, done):
+    while not done.wait(LEASE / 3):
+        if not store.renew(owner):
+            break
+        store.set("heartbeat", str(time.time()))
+
+
+def step(store, job, log, tries=4):
+    temp = store.objects / (job["owner"] + ".part")
+    done = threading.Event()
+    keeper = threading.Thread(
+        target=heartbeat, args=(store, job["owner"], done), daemon=True
+    )
+    keeper.start()
+    record = dict(job=job["id"], tic=job["tic"], stage=job["stage"])
+    try:
+        execute(store, job, temp)
+        store.publish(job, temp)
+        record["outcome"] = "completed"
+    except Exception as exc:
+        record["error"] = store.fail(
+            job, exc, isinstance(exc, (ValueError, KeyError)), tries
+        )
+    finally:
+        done.set()
+        keeper.join()
+        temp.unlink(missing_ok=True)
+    log.info(encode(dict(time=time.time(), **record)))
+    return record
+
+
+def run(
+    store,
+    stop,
+    continuous=False,
+    poll=15,
+    reserve_mb=1024,
+    memory_percent=95,
+    tries=4,
+    backup_dir=None,
+):
+    log = logging_setup(store)
+    store.verify(repair=True)
+    store.event("worker started", "continuous" if continuous else "drain")
+    failed = False
+    try:
+        while not stop.is_set():
+            now = time.time()
+            store.set("heartbeat", str(now))
+            reason = throttle(store, reserve_mb, memory_percent)
+            if store.setting("pause") == "1":
+                reason = "paused"
+            store.set("status", reason or "available")
+            if not reason:
+                if (
+                    backup_dir
+                    and now - float(store.setting("backup_attempt", "0")) >= 86400
+                ):
+                    from .backup import backup
+
+                    store.set("backup_attempt", str(now))
+                    try:
+                        backup(store, backup_dir)
+                    except Exception as exc:
+                        store.event("backup failure", str(exc)[:300])
+                        failed = True
+                job = store.claim()
+                if job:
+                    result = step(store, job, log, tries)
+                    failed |= "error" in result
+                    if not continuous:
+                        print(json.dumps(result), flush=True)
+                    if job["stage"] == "download":
+                        stop.wait(1)
+                    continue
+            if not continuous:
+                if reason:
+                    print(reason)
+                return int(failed or bool(reason))
+            stop.wait(poll)
+        return int(failed)
+    finally:
+        store.set("status", "stopped")
+        store.event("worker stopped", "graceful")

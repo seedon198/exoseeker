@@ -1,0 +1,20 @@
+{
+ "100100827": {
+  "reference": {"name":"WASP-18 b","kind":"planet","period_d":0.94145223,"epoch_bjd_tdb":2456740.8056,"duration_h":2.21,"depth_percent":1.041,"source":"https://ui.adsabs.harvard.edu/abs/2020A&A...636A..98C/abstract","snapshot":"NASA Exoplanet Archive ps 2026-12-19"},
+  "products": {
+   "tess2018234235059-s0002-0000000100100827-0121-s_lc.fits":"9e83d10406a7ee0274409cd19f39857abbadfbe907e0a1f033d18c00136b0c7b",
+   "tess2018263035959-s0003-0000000100100827-0123-s_lc.fits":"ac1282526edb41a2dc6a05da9f486f2d44554258be5e056b3012729467a3a15d"}
+ },
+ "402026209": {
+  "reference": {"name":"WASP-4 b","kind":"planet","period_d":1.33823187,"epoch_bjd_tdb":2454697.798226,"duration_h":2.1576,"depth_percent":2.384,"source":"https://ui.adsabs.harvard.edu/abs/2011ApJ...733..127S/abstract","snapshot":"NASA Exoplanet Archive ps 2026-12-19"},
+  "products": {"tess2018234235059-s0002-0000000402026209-0121-s_lc.fits":"5fa487ee43dba32c196901277234570f781e3d6ff82b8b1cab777617e3f6a783"}
+ },
+ "9054370": {
+  "reference": {"name":"TIC 9054370 signal 1","kind":"EB","period_d":3.1899594642233366,"epoch_bjd_tdb":2458357.1353045784,"source":"https://archive.stsci.edu/hlsp/tess-ebs","snapshot":"TESS-EBs v1.0 2026-12-19"},
+  "products": {"tess2018234235059-s0002-0000000009054370-0121-s_lc.fits":"59b59870a2ba402d2363c3d88b3cee33cb1f6ee67dd0ed9f6ad77836b2f5171c"}
+ },
+ "8989778": {
+  "reference": {"name":"TIC 8989778 signal 1","kind":"EB","period_d":0.6127979313651339,"epoch_bjd_tdb":2458354.7325953505,"source":"https://archive.stsci.edu/hlsp/tess-ebs","snapshot":"TESS-EBs v1.0 2026-12-19"},
+  "products": {"tess2018234235059-s0002-0000000008989778-0121-s_lc.fits":"6db862b037c4e2ae6d539186cdb1f3f292e1f1f19341d4bfd68a9178871ea55a"}
+ }
+}
