@@ -1,6 +1,6 @@
 # Independent host partitions
 
-**Draft · 2026-12-19 UTC. No prospective hosts selected.** The [pilot](benchmark_pilot.md)
+**Updated 2026-12-19 UTC.** The [pilot](benchmark_pilot.md)
 matched 6/6 planet ephemerides. One matched binary escaped the flags and a
 second binary remained unresolved. Those hosts have been inspected. The
 [paired trials](paired_trials.md) and [calibration](calibration.md) reuse
@@ -10,18 +10,24 @@ establish performance on unseen hosts. The [multi-planet](multi.md) and
 The [prospective comparisons](../research/feasibility_report.md) still
 need independent samples, matched trigger rates and adequate power.
 
-## Offline check
+## Future studies
 
-Run from the checkout. The [checker](../experiments/partitions.py) reads
-local files only. It has no database, worker or archive connection.
+Use the [v2 checker](../scripts/next_partition.py) for all new proposals.
+The [prospective diagnostic study](prospective.md) opened four calibration
+and eight evaluation hosts. All 12 are now excluded, including their
+[listed aliases and Gaia IDs](../config/prospective_splits.json). The
+current exclusion set contains **33 TICs**, comprising 32 study targets
+and one catalog exclusion. This local check reads files only.
 
 ```sh
-.venv/bin/python -m experiments.partitions
+.venv/bin/python -m scripts.next_partition
+.venv/bin/python -m scripts.next_partition --template
 .venv/bin/python -m pytest -q tests/test_partitions.py
 ```
 
-The [blank proposal](../config/validation_splits.json) records a digest
-of the source pins and reserved identities. Copy it to a versioned file.
+Save the printed v2 template to a new versioned proposal file. Its
+history digest binds the original exclusions and each subsequent opened
+split in chronological order. The checker rejects stale digests.
 Use one row per connected host group in exactly one of `development`,
 `calibration` or `evaluation`. Existing reserved hosts are implicit and
 must stay out of all three **new** lists. Include all three keys per row.
@@ -38,7 +44,7 @@ exact bytes of the completed protocol using SHA-256 and set
 `state` to `frozen` before analysis and require a successful check.
 
 ```sh
-.venv/bin/python -m experiments.partitions /path/to/proposal.json \
+.venv/bin/python -m scripts.next_partition /path/to/proposal.json \
   --require-frozen --protocol /path/to/protocol.md
 ```
 
@@ -80,10 +86,29 @@ Projection raises a leakage concern without identifying the source.
 The checker normalizes case, separators, common planet suffixes and TOI
 components. Missing identifiers, other aliases, unresolved blends and
 shared systematics can still cross partitions. Verify them before use.
-Extend the pinned history for each newly inspected group, preserving old
-entries. To inspect a revised digest use a draft copy with
-`history_sha256` set to null. Preserve earlier frozen plans unchanged.
+For each new opened cohort, preserve its frozen `config/NAME.json`
+protocol and `config/NAME_splits.json`. Append the study name and full
+split-file SHA-256 to `OPENED` in the v2 checker before preparing a
+subsequent study. The split already pins its protocol. The checker
+replays the chain and rejects changed files or reused identities.
+Each digest extends the previous one by hashing the previous digest
+and the new split hash concatenated as binary bytes.
+
+## Reproduce the original split
+
+The [v1 checker](../experiments/partitions.py) and
+[v1 template](../config/validation_splits.json) remain unchanged for
+replaying the historical 21-TIC exclusion list. They predate the
+additional 12 targets. Use this command only for historical verification.
+
+```sh
+.venv/bin/python -m experiments.partitions config/prospective_splits.json \
+  --require-frozen --protocol config/prospective.json
+```
 
 The offline run on 2026-12-19 UTC passed 23 [tests](../tests/test_partitions.py).
 The empty draft listed all 21 reserved TICs. Strict mode rejected it
 with exit code 2. Synthetic identifiers were used only in software tests.
+The expanded suite passed 26 tests after the 12-host retirement,
+including v1 replay, exclusion through alternate names and Gaia IDs,
+an appended temporary cohort and a corrupted manifest.

@@ -130,3 +130,86 @@ def test_manifest_change_and_duplicate_json(tmp_path, proposal):
     file.write_text('{"evaluation":[],"evaluation":[]}')
     with pytest.raises(ValueError, match="Duplicate JSON field"):
         p.load(file)
+
+
+def test_opened_cohorts_retired_and_old_protocol_unchanged():
+    from scripts import next_partition as later
+
+    before = p.history()
+    old = p.load(p.ROOT / "config/prospective_splits.json")
+    protocol = (p.ROOT / "config/prospective.json").read_bytes()
+    assert p.validate(old, protocol=protocol, require_frozen=True)["state"] == "frozen"
+    plan = later.template()
+    report = later.validate(plan)
+    assert report["history_sha256"] != before[2]
+    assert sum(map(len, report["reserved"].values())) == 33
+    assert len(report["reserved"]["prospective_calibration"]) == 4
+    assert len(report["reserved"]["prospective_evaluation"]) == 8
+    with pytest.raises(ValueError, match="v2"):
+        later.validate(old, protocol=protocol, require_frozen=True)
+    for part in p.PARTS:
+        for role in ("calibration", "evaluation"):
+            for row in old[role]:
+                with pytest.raises(ValueError, match=f"prospective_{role}"):
+                    later.validate(plan | {part: [group(*row["tics"])]})
+    assert p.history() == before
+
+
+def test_new_and_original_exclusions_and_frozen_v2():
+    from scripts import next_partition as later
+
+    plan = later.template()
+    for row in (
+        group(1, names=["TOI 0189.02"]),
+        group(1, names=["WASP 121"]),
+        group(1, dr3=["4675352109659600000"]),
+        group(9054370),
+    ):
+        with pytest.raises(ValueError, match="overlaps"):
+            later.validate(plan | dict(calibration=[row]))
+    with pytest.raises(ValueError, match="Stale"):
+        later.validate(plan | dict(history_sha256=p.history()[2]))
+    with pytest.raises(ValueError, match="Expected frozen"):
+        later.validate(plan, require_frozen=True)
+    raw = b"temporary software test"
+    proposal = plan | dict(
+        state="frozen",
+        seed=42,
+        calibration=[group(1)],
+        evaluation=[group(2)],
+        protocol_sha256=hashlib.sha256(raw).hexdigest(),
+    )
+    assert (
+        later.validate(proposal, protocol=raw, require_frozen=True)["state"] == "frozen"
+    )
+    with pytest.raises(ValueError, match="Protocol"):
+        later.validate(proposal, protocol=b"modified", require_frozen=True)
+
+
+def test_appending_or_altering_opened_plan(tmp_path, monkeypatch):
+    from scripts import next_partition as later
+
+    for name in [*p.PINS, "config/prospective_splits.json", "config/prospective.json"]:
+        file = tmp_path / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p.ROOT / name, file)
+    raw = b"software test"
+    props = later.template() | dict(
+        state="frozen",
+        seed=42,
+        calibration=[group(1)],
+        evaluation=[group(2)],
+        protocol_sha256=hashlib.sha256(raw).hexdigest(),
+    )
+    encoded = json.dumps(props).encode()
+    (tmp_path / "config/test.json").write_bytes(raw)
+    (tmp_path / "config/test_splits.json").write_bytes(encoded)
+    monkeypatch.setattr(
+        later, "OPENED", (*later.OPENED, ("test", hashlib.sha256(encoded).hexdigest()))
+    )
+    seen, reserved, digest = later.history(tmp_path)
+    assert seen["tic:1"] == "test_calibration" and reserved["test_evaluation"] == [2]
+    assert digest != props["history_sha256"]
+    (tmp_path / "config/prospective_splits.json").write_text("{}")
+    with pytest.raises(ValueError, match="Changed manifest"):
+        later.history(tmp_path)
