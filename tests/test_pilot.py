@@ -106,3 +106,93 @@ def test_real_pilot_reuse_and_replay(tmp_path):
     ]:
         result = json.loads((tmp_path / f"result-{c['tic']}.json").read_bytes())
         assert measure(folder / c["product"]) == result["signal"]
+
+
+@pytest.mark.skipif(
+    not os.environ.get("EXOSEEKER_PILOT"),
+    reason="requires original pilot reference tables",
+)
+def test_frozen_host_selection_and_labels():
+    """Derive the twelve labels from the pre-run snapshots, independently of the measurements."""
+    import csv
+
+    folder = Path(os.environ["EXOSEEKER_PILOT"])
+    cfg = fetch.protocol()
+
+    def table(name):
+        path = folder / name
+        assert sha(path) == cfg["catalogs"][name]["sha256"]
+        with path.open(newline="") as f:
+            return list(csv.DictReader(f))
+
+    eligible = sorted(
+        [
+            row
+            for row in table("eb.csv")
+            if row["source"] == "Light Curve File (LCF)"
+            and row["signal_id"] == "1"
+            and "2" in row["sectors"].split(",")
+            and 0.6 <= float(row["period"]) <= 6
+            and int(row["tess_id"]) not in cfg["development_tics"]
+        ],
+        key=lambda row: int(row["tess_id"]),
+    )
+    ps = table("ps.csv")
+    conflicts = {
+        int(row["tic_id"].split()[1])
+        for row in table("ebcheck_PS.csv") + table("ebextra_PS.csv")
+    }
+    assert conflicts == {25155310}
+    toi = {int(r["tid"]): r["tfopwg_disp"] for r in table("ebcheck_TOI.csv")}
+    assert toi[9727392] == "FP" and toi[25155310] == "KP"
+    selected = [r for r in eligible if int(r["tess_id"]) not in conflicts][:6]
+    binaries = [c for c in cfg["cases"] if c["kind"] == "EB"]
+    assert len(binaries) == 6
+    for row, c in zip(selected, binaries, strict=True):
+        assert int(row["tess_id"]) == c["tic"]
+        assert float(row["period"]) == c["period_d"]
+        assert float(row["bjd0"]) + 2457000 == c["epoch_bjd_tdb"]
+    for c in cfg["cases"]:
+        if c["kind"] == "planet":
+            row = max(
+                (
+                    r
+                    for r in ps
+                    if r["tic_id"] == f"TIC {c['tic']}"
+                    and r["pl_name"] == c["name"]
+                    and r["pl_tsystemref"] == "BJD-TDB"
+                    and r["pl_tranmid"]
+                    and r["pl_orbper"]
+                ),
+                key=lambda r: (r["rowupdate"], r["pl_refname"]),
+            )
+            assert float(row["pl_orbper"]) == c["period_d"]
+            assert float(row["pl_tranmid"]) == c["epoch_bjd_tdb"]
+            assert c["gaia"] == row["gaia_dr3_id"] and c["source"] in row["pl_refname"]
+
+
+def test_range_or_redirect_cannot_publish(tmp_path):
+    import requests
+
+    class Client:
+        def __init__(self, status):
+            self.status = status
+
+        def get(self, url, **kwargs):
+            assert kwargs["headers"]["Range"] == "bytes=3-"
+            assert kwargs["allow_redirects"] is False
+            response = requests.Response()
+            response.status_code = self.status
+            response.headers["Content-Range"] = "bytes 0-1/2"
+            response._content_consumed = True
+            return response
+
+    case = fetch.protocol()["cases"][0]
+    path = tmp_path / case["product"]
+    part = path.with_suffix(".part")
+    part.write_bytes(b"123")
+    with pytest.raises(ValueError, match="partial content"):
+        fetch.transfer(Client(206), case, path, None)
+    with pytest.raises(OSError, match="HTTP"):
+        fetch.transfer(Client(302), case, path, None)
+    assert not path.exists() and part.read_bytes() == b"123"
