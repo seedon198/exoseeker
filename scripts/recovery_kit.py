@@ -56,6 +56,19 @@ def inventory(directory):
     return paths
 
 
+def source_aliases(sources):
+    """Account for identical numbered filesystem copies without trusting extra code."""
+    aliases = {}
+    for name, digest in sources.items():
+        if re.fullmatch(r"[a-zA-Z0-9_]+[.]py", name):
+            continue
+        match = re.fullmatch(r"([A-Za-z0-9_]+) [1-9][0-9]*[.]py", name)
+        if not match or sources.get(match[1] + ".py") != digest:
+            raise ValueError("Unknown source or divergent copy")
+        aliases[name] = match[1] + ".py"
+    return aliases
+
+
 def verify(folder):
     files = inventory(folder)
     index = files.pop("RECOVERY.json")
@@ -74,9 +87,10 @@ def verify(folder):
         != manifest["revision"] + " HEAD"
     ):
         raise ValueError("Revision mismatch")
+    aliases = source_aliases(snap["environment"]["source"])
     for name, digest in snap["environment"]["source"].items():
-        if not re.fullmatch(r"[a-zA-Z0-9_]+[.]py", name):
-            raise ValueError("Bad source name")
+        if name in aliases:
+            continue
         raw = subprocess.check_output(
             [
                 "git",
@@ -90,6 +104,7 @@ def verify(folder):
         if hashlib.sha256(raw).hexdigest() != digest:
             raise ValueError("Checkout differs from snapshot Python source")
     return dict(
+        duplicate_files=aliases,
         revision=manifest["revision"],
         files=len(files),
         manifest_sha256=sha(folder / "RECOVERY.json"),
