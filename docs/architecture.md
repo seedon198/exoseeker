@@ -31,3 +31,12 @@ identities via audited decisions. Ambiguous aliases remain separate. Catalog
 refresh and human review must not mutate detector outputs or block acquisition.
 Keep injected datasets in a separate experiment namespace. Do not promote
 any validation result into a discovery queue.
+
+## Implemented reconciliation
+
+The optional continuous worker also checks one complete MAST CAOM page per
+manifest host, default daily. It stores a content-keyed inventory, schedules
+only exact approved public product names and then advances the cursor. A crash
+between scheduling and cursor update may replay the page. Job uniqueness
+makes this safe. API failures retain prior results. This limited monitor does
+not authorize the broader planned release pipeline.

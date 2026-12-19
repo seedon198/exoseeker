@@ -160,6 +160,13 @@ class Store:
     def claim(self):
         now = time.time()
         with self.db(True) as db:
+            expired = db.execute(
+                "SELECT owner FROM jobs WHERE stage!='download' AND state='running' AND expires<=?",
+                (now,),
+            ).fetchall()
+            for (token,) in expired:
+                if re.fullmatch("[a-f0-9]{32}", token):
+                    (self.objects / (token + ".part")).unlink(missing_ok=True)
             db.execute(
                 """UPDATE attempts SET finished=?,outcome='abandoned' WHERE owner IN
                 (SELECT owner FROM jobs WHERE state='running' AND expires<=?)""",

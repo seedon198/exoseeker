@@ -46,18 +46,21 @@ def step(store, job, log, tries=4):
     )
     keeper.start()
     record = dict(job=job["id"], tic=job["tic"], stage=job["stage"])
+    keep_partial = False
     try:
         execute(store, job, temp)
         store.publish(job, temp)
         record["outcome"] = "completed"
     except Exception as exc:
+        keep_partial = job["stage"] == "download" and isinstance(exc, OSError)
         record["error"] = store.fail(
             job, exc, isinstance(exc, (ValueError, KeyError)), tries
         )
     finally:
         done.set()
         keeper.join()
-        temp.unlink(missing_ok=True)
+        if not keep_partial:
+            temp.unlink(missing_ok=True)
     log.info(encode(dict(time=time.time(), **record)))
     return record
 

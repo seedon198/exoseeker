@@ -1,0 +1,26 @@
+# Environment and license review
+
+Local wheel metadata inspected 2026-12-19. Exact versions, sources and hashes
+are in [uv.lock](../uv.lock). Dependency licenses and bundled native notices
+must accompany any redistribution as applicable. No project license or public
+release has been selected.
+
+| Direct dependency | Observed version | License metadata or bundled terms |
+| --- | --- | --- |
+| NumPy | 2.5.5 | BSD-3-Clause, 0BSD, MIT, Zlib, CC0-1.0 |
+| SciPy | 1.18.1 | BSD terms and bundled notices |
+| Astropy | 8.0.3 | BSD-3-Clause |
+| Matplotlib | 3.11.2 | Matplotlib license agreement |
+| requests | 2.34.2 | Apache-2.0 |
+| batman-package | 2.5.3 | GNU GPLv3, used in experiment only |
+| setuptools | 80.10.2 | MIT |
+| psutil | 7.2.2 | BSD-3-Clause |
+| FastAPI | 0.168.3 | MIT |
+| Uvicorn | 0.58.0 | BSD-3-Clause |
+| pytest, Ruff, HTTPX | 9.2.0, 0.17.8, 0.29.0 | MIT, MIT, BSD-3-Clause |
+
+Transitive metadata includes certifi MPL-2.0, packaging Apache-2.0 or
+BSD-2-Clause, Pillow MIT-CMU, typing_extensions PSF-2.0 and several MIT,
+BSD and Apache components. Review bundled wheel licenses and the GPL
+dependency before packaging or distribution. This review covers the local
+installation. No complete vulnerability audit or release clearance performed.

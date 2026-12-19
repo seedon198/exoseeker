@@ -47,6 +47,7 @@ def main():
                 metavar="1..365",
                 default=14,
             )
+    sub.add_parser("export").add_argument("destination", type=Path)
     sub.add_parser("backup").add_argument("destination", type=Path)
     sub.add_parser("restore").add_argument("snapshot", type=Path)
     sub.add_parser("retry").add_argument("job")
@@ -79,6 +80,11 @@ def main():
         s.event(action, "cli")
     elif action == "retry":
         s.retry(args.job)
+    elif action == "export":
+        from .export import export
+
+        for path in export(s, args.destination):
+            print(path)
     elif action == "backup":
         from .backup import backup
 

@@ -26,13 +26,16 @@ def status(store):
         stats = db.execute("""SELECT count(DISTINCT CASE WHEN stage='search' THEN tic END),
            sum(stage='preprocess'),max(updated) FROM jobs WHERE state='completed'""").fetchone()
         reports = []
-        for row in db.execute("""SELECT r.id,r.created,m.comparison,j.state FROM runs r JOIN jobs j USING(id)
+        for row in db.execute("""SELECT r.id,r.created,m.comparison,j.state,r.manifest FROM runs r JOIN jobs j USING(id)
            JOIN dependencies d ON d.child=j.id AND d.position=0
            JOIN results m ON m.job=d.parent ORDER BY r.created DESC"""):
             reports.append(
                 dict(
                     id=row["id"],
                     created=row["created"],
+                    sectors=[
+                        p["sector"] for p in json.loads(row["manifest"])["products"]
+                    ],
                     state=row["state"],
                     **json.loads(row["comparison"]),
                 )

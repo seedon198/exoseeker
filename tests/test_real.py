@@ -210,3 +210,56 @@ def test_sigkill_replay_and_increment(live, tmp_path, monkeypatch):
             db.execute("SELECT count(*) FROM jobs WHERE stage='compare'").fetchone()[0]
             == 3
         )
+
+
+def test_partial_stream_resume_and_redirect_guard(live, tmp_path, monkeypatch):
+    import requests
+    from requests import Response
+
+    work = Store(tmp_path / "paused")
+    pipeline.schedule(work, TIC, [2])
+    job = work.claim()
+    content = live.artifact(
+        next(iter(pipeline.CONTROLS[str(TIC)]["products"].values()))
+    ).read_bytes()
+
+    class Stream(Response):
+        def iter_content(self, *args):
+            if self.status_code == 200:
+                yield content[:65536]
+                raise requests.ConnectionError("disconnected mid-transfer")
+            yield content[65536:]
+
+    def get(self, url, **kwargs):
+        r = Stream()
+        r._content_consumed = True
+        if "Range" in kwargs["headers"]:
+            assert kwargs["headers"]["Range"] == "bytes=65536-"
+            r.status_code = 206
+            r.headers["Content-Range"] = (
+                f"bytes 65536-{len(content) - 1}/{len(content)}"
+            )
+        else:
+            r.status_code = 200
+        return r
+
+    monkeypatch.setattr(requests.Session, "get", get)
+    assert "error" in step(work, job, logging.getLogger("test"))
+    assert next(work.objects.glob("*.part")).stat().st_size == 65536
+    with work.db(True) as db:
+        db.execute("UPDATE jobs SET ready=0 WHERE state='retry_pending'")
+    assert step(work, work.claim(), logging.getLogger("test"))["outcome"] == "completed"
+    assert not list(work.objects.glob("*.part"))
+    assert not work.verify()
+
+    def redirect(*args, **kwargs):
+        r = Response()
+        r.status_code = 302
+        r._content_consumed = True
+        r.headers["Location"] = "http://127.0.0.1/internal"
+        return r
+
+    monkeypatch.setattr(requests.Session, "get", redirect)
+    name, digest = next(iter(pipeline.CONTROLS[str(TIC)]["products"].items()))
+    with pytest.raises(ValueError, match="redirect"):
+        pipeline.download(dict(name=name, sha256=digest), tmp_path / "test")

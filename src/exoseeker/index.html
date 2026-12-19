@@ -13,7 +13,7 @@ th,td{padding:13px 12px;border-bottom:1px solid #334658}th{color:#a8bece;font-si
 <p>Development controls only · Discovery disabled · No novelty assessment</p>
 <section id="stats"></section>
 <h2>Validation runs</h2>
-<div><table><thead><tr><th>Reference</th><th>Period (d)</th><th>Depth (%)</th><th>Width (h)</th><th>Sampled events</th><th>Comparison</th><th>Evidence</th></tr></thead><tbody id="runs"></tbody></table></div>
+<div><table><thead><tr><th>Reference</th><th>Sectors</th><th>Period (d)</th><th>Depth (%)</th><th>Width (h)</th><th>Sampled events</th><th>Comparison</th><th>Evidence</th></tr></thead><tbody id="runs"></tbody></table></div>
 <p id="stamp" role="status"></p>
 <details><summary>Job states, flags, reference values and events</summary><pre id="detail"></pre></details>
 <script>
@@ -30,7 +30,7 @@ append(append(el('stats'),'article',name),'strong',value)}
 el('runs').replaceChildren()
 for(const r of d.reports){
 const row=append(el('runs'),'tr',''),s=r.signal
-for(const x of [r.reference.name,s.period_d.toFixed(7),s.depth_percent.toFixed(4),s.duration_h.toFixed(2),s.sampled_events.length,r.outcome])append(row,'td',x)
+for(const x of [r.reference.name,r.sectors.join(' + '),s.period_d.toFixed(7),s.depth_percent.toFixed(4),s.duration_h.toFixed(2),s.sampled_events.length,r.outcome])append(row,'td',x)
 const last=append(row,'td','')
 if(r.state==='completed')append(last,'a','ZIP').href='/reports/'+r.id
 else last.textContent=r.state}

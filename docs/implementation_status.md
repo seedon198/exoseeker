@@ -32,3 +32,55 @@ and 402026209. Only five files matched the pinned public products. No broader
 target acquisition enabled. Initial suite with local real observations passed
 13 tests, including subprocess interruption and recovery. Service definitions
 are opt-in. No login services installed.
+
+## Measured results · 2026-12-19 UTC
+
+**Development only.** The [fixed references and checks](scientific_methods.md)
+are external inputs. Nothing here is a newly discovered planet. Each row is
+one search, with four distinct stars, five FITS products and 40 completed
+jobs. The two WASP-18 rows share Sector 2. These are dependent observations.
+
+| Control and sectors | Reference P (d) | Measured P (d) | Epoch BJD TDB | Box width (h) | Depth (%) | Windows | Search wall time (s) | Outcome |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| WASP-18 b, 2 | 0.94145223 | 0.94143509 | 2458354.458035 | 1.90 | 1.0074 | 28 | 1.73 | Recovered |
+| WASP-18 b, 2 + 3 | 0.94145223 | 0.94144949 | 2458354.458035 | 1.90 | 1.0059 | 48 | 10.09 | Recovered |
+| WASP-4 b, 2 | 1.33823187 | 1.33817988 | 2458355.185168 | 1.80 | 2.4209 | 18 | 2.64 | Recovered |
+| TIC 9054370, 2 | 3.18995946 | 1.59494315 | 2458355.535777 | 1.80 | 2.9441 | 16 | 2.18 | Half-period alias, odd/even mismatch, excluded as EB control |
+| TIC 8989778, 2 | 0.61279793 | 0.61324003 | 2458354.719858 | 2.30 | 14.5654 | 43 | 1.93 | Deep and secondary eclipse, excluded as EB control |
+
+The WASP-18 joint fit used 31,154 quality-selected points over 52.106 days.
+Its period differs by −0.24 seconds and its epoch by +4.77 minutes from
+the linear reference. The WASP-4 differences are −4.49 seconds and −1.09
+minutes. Box widths are about 14% and 17% shorter than reference durations
+2.21 h and 2.1576 h respectively. Two targeted positives and two catalog
+exclusions do not measure a survey false-positive rate. Inspect the reports
+under results/validation or regenerate them with the export command.
+
+## Acceptance ledger
+
+The last full local run of
+`EXOSEEKER_TEST_DATA=data .venv/bin/python -m pytest -q` passed **14 tests**
+in 21.03 s, with one Starlette warning about the test client's HTTPX adapter.
+Tests combine assertions across requirements. They do not establish 36 passes.
+Ruff lint and format checks passed. Real control validation was run directly,
+then repeated with no additional stage attempts. Two ZIP export passes reused
+the same files. Inspected the joint WASP-18 diagnostic plot.
+
+| Requested IDs | Evidence and boundary |
+| --- | --- |
+| 1–2 | Real recoveries and two catalogued EB controls above. Wider planet and impostor populations untested. |
+| 3–4 | Five injections on one host, two identical replays. One recovery per arm. No calibrated completeness, precision or false-alarm measurement. |
+| 5–6, 15–18 | Duplicate submission, store reopen, graph reuse, real Sector 3 addition and exact equality of reconstructed WASP-18 signal dictionaries passed. |
+| 7–14 | SIGKILL subprocess tests during local partial copy, after median calculation and during BLS. Simulated expiry by setting lease deadline to zero in test stores. Three abandoned attempts recovered, 16 successful stages for two runs. Stream exception simulated separately. Live MAST range 0–31 followed by 32–2004479 returned 206, assembled bytes matched the full SHA-256. No physical power cut tested. |
+| 19–22 | Revision and grid changes tested at graph level. Changed test reference snapshot reran comparison and report with no new search. No deployed second algorithm or automatic remote catalog refresh. |
+| 23–24 | **Open.** No multi-algorithm candidate aggregation. |
+| 25–26 | In an isolated restore, worker and UI started separately. Loopback status showed 40 completed jobs and five reports. Stopped UI, heartbeat advanced and CLI pause/resume changed worker state. Worker shut down gracefully. No actual login/reboot test. |
+| 27–30 | Injected inventory outage, interrupted stream, retries, excess disk reserve and pause tested. No physical network disconnection or actual disk exhaustion. |
+| 31–32 | Online backup, restore to new root, comparison equality, all report ZIPs and hashes verified. Damaged database copy rejected. Corrupt search artifact rebuilt alone on a temporary restore. No candidate or human review history exists to test yet. |
+| 33–35 | No AI clients or credentials required. Bit-identical trial JSON and equal recovered WASP-18 signals on local replay. Test inputs isolated, real downloads allowlisted by hash, injection files explicitly labeled. Other platforms and full cross-version reproduction remain untested. |
+| 36 | **Open.** Short process lifecycle checks only. No extended unattended soak. |
+
+The system is not cleared for production. No large search, submissions,
+external correspondence or public releases. Status and files live under
+the ignored data directory. [Next work](next_steps.md) and
+[open issues](known_issues.md) describe the release gates.

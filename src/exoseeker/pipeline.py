@@ -1,6 +1,8 @@
 """No open-ended target acquisition. Only checksum-pinned TESS controls are eligible."""
 
 import json
+import re
+import shutil
 import time
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -62,6 +64,12 @@ def download(config, path):
     name = config["name"]
     if not any(c["products"].get(name) == config["sha256"] for c in CONTROLS.values()):
         raise ValueError("Unapproved product")
+    offset = path.stat().st_size if path.exists() else 0
+    if offset and sha(path) == config["sha256"]:
+        return
+    headers = {"Accept-Encoding": "identity"}
+    if offset:
+        headers["Range"] = f"bytes={offset}-"
     url = BASE + name
     with requests.Session() as client:
         client.trust_env = False
@@ -70,23 +78,50 @@ def download(config, path):
             if parsed.scheme != "https" or parsed.netloc not in HOSTS:
                 raise ValueError("Unexpected archive redirect")
             with client.get(
-                url, allow_redirects=False, stream=True, timeout=(12, 35)
+                url,
+                headers=headers,
+                allow_redirects=False,
+                stream=True,
+                timeout=(12, 35),
             ) as reply:
                 if reply.is_redirect:
                     url = urljoin(url, reply.headers["location"])
                     continue
+                if offset and reply.status_code == 416:
+                    path.unlink(missing_ok=True)
+                    raise OSError("Expired range, retry from byte zero")
                 reply.raise_for_status()
-                if (
-                    reply.status_code != 200
-                    or int(reply.headers.get("Content-Length", "0")) > MAX_BYTES
-                ):
+                length = int(reply.headers.get("Content-Length", "0"))
+                if length > MAX_BYTES:
+                    raise ValueError("Product exceeds limit")
+                if reply.status_code == 206 and offset:
+                    span = re.fullmatch(
+                        r"bytes ([0-9]+)-([0-9]+)/([0-9]+)",
+                        reply.headers.get("Content-Range", ""),
+                    )
+                    if not span:
+                        raise ValueError("Missing Content-Range")
+                    start, end, total = map(int, span.groups())
+                    if (
+                        start != offset
+                        or end + 1 != total
+                        or total > MAX_BYTES
+                        or total <= offset
+                    ):
+                        raise ValueError("Inconsistent Content-Range")
+                elif reply.status_code == 200:
+                    offset = 0
+                else:
                     raise ValueError("Unexpected download response")
-                with path.open("wb") as f:
+                with path.open("ab" if offset else "wb") as f:
                     for chunk in reply.iter_content(65536):
                         if f.tell() + len(chunk) > MAX_BYTES:
                             raise ValueError("Product exceeds limit")
                         f.write(chunk)
                 if sha(path) != config["sha256"]:
+                    if offset:
+                        path.unlink()
+                        raise OSError("Range assembly mismatch, retry from byte zero")
                     raise ValueError("Archive content differs from pinned SHA-256")
                 return
     raise ValueError("Too many redirects")
@@ -119,6 +154,26 @@ def execute(store, job, temp):
 
     match job["stage"]:
         case "download":
+            # Keep a distinct partial per lease. A stale worker cannot append to
+            # its successor's file. Only reuse attempts for this exact fingerprint.
+            with store.db() as db:
+                tokens = db.execute(
+                    """SELECT owner FROM attempts WHERE job=? AND finished IS NOT NULL
+                    ORDER BY started DESC""",
+                    (job["id"],),
+                ).fetchall()
+            for (token,) in tokens:
+                if not re.fullmatch("[0-9a-f]{32}", token):
+                    continue
+                old = store.objects / (token + ".part")
+                if (
+                    old.is_file()
+                    and not old.is_symlink()
+                    and old.stat().st_size <= MAX_BYTES
+                ):
+                    if not temp.exists():
+                        shutil.copyfile(old, temp)
+                    old.unlink(missing_ok=True)
             download(cfg, temp)
         case "validate":
             temp.write_text(
