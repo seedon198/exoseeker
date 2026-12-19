@@ -76,3 +76,94 @@ windows does a failed repeat contradict a period. Noise, timing variations,
 gaps and grid spacing can defeat that assumption. Harmonic alternatives
 with no sampled recurrence remain indistinguishable. No precise period,
 posterior, confirmation or discovery can be inferred from one event.
+
+## Result · 2026-12-19 UTC
+
+**The published transit was the highest ranked dip.** Both flux series
+selected 2458830.76426837 BJD TDB, 1.34 minutes earlier than the fixed
+reference. The residual is smaller than one grid step and does not
+measure timing precision. Both returned a width of 22 h, shorter than
+the published first-to-fourth-contact duration by 2.096 h (8.70%).
+A rectangular box cannot characterize ingress, egress or limb darkening.
+Each flux series had 330, 654 and 323 retained cadences in the selected
+left flank, box and right flank.
+
+| Quantity | PDCSAP | SAP |
+| --- | ---: | ---: |
+| Quality-selected cadences / original | 16,518 / 18,052 | 16,518 / 18,052 |
+| Supported boxes / tested | 96,184 / 121,414 | 96,184 / 121,414 |
+| Overlapping boxes reaching the cut | 8,562 | 7,074 |
+| Retained distinct local maxima | 6 | 6 |
+| Ranks matching the reference | 1 | 1 |
+| Top relative box depth (%) | 0.41145 | 0.41447 |
+| Top formal score | 158.25 | 160.36 |
+| Second formal score | 20.87 | 16.28 |
+
+All 55 one-hour block omissions gave finite estimates, spanning
+0.40892–0.41551% for PDCSAP. Shared systematics, correlated noise,
+unresolved blends, baseline changes and gaps can affect both flux series.
+Each returned five additional triggers. Their causes are unknown. The
+single external event was recovered and no other event had a frozen
+positive label. Neither an astrophysical classification nor a measured
+false-positive rate follows from these extra triggers.
+
+The selected timestamps covered 24.7983 d with a largest inter-sample
+gap of 1.46665 d. Of 5,431 period-grid values, 1,637 (2.29167–13.65278 d)
+had at least one supported repeat and no supported repeat meeting the
+score and relative-depth requirements. The other 3,794 (13.65972–40 d)
+had no supported repeats. This test cannot distinguish a 15 d trial
+period from its 30 d multiple. Shorter periods below the first grid point
+and periods above 40 d were outside the test. The conditional set does
+not bound the true period without the stated assumptions.
+
+## Reproduction and provenance
+
+Use the locked installation and the commands below from the checkout.
+Only acquisition has network access by design. An existing file matching
+the pin is reused. Keep the generated `results/single` directory in an
+independent archive with this revision. It is isolated from the science
+database and the worker's automatic backups.
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+.venv/bin/python -m experiments.single.acquire
+.venv/bin/python -m experiments.single.search
+.venv/bin/python -m experiments.single.score
+.venv/bin/python -m experiments.single.report
+EXOSEEKER_TEST_DATA=data .venv/bin/python -m pytest -q tests/test_single.py -rs
+```
+
+1. Commit `032527e` fixed target, eligibility, filters, score, recurrence
+   rule and reference before the photometry transfer. [Acquisition](../experiments/single/acquire.py)
+   downloaded exactly 1,834,560 bytes at 18:22:30 UTC. The single-part
+   ETag matched the object MD5. Commit `d596c25` pinned the SHA-256
+   `c104ba8140e502711f6cce35a4832045609283d88498fe137e89f0ea5786b8ad`
+   before searching. Checksums protect against accidental corruption.
+   FITS identity, padded HDU checks and metadata verification passed.
+   The file reports release 73, producer spoc-5.0.96-20230729, camera 4,
+   CCD 4. An archive reprocessing can prevent retrieving the same bytes.
+2. Commit `f7886bf` fixed the [blind scan](../experiments/single/search.py)
+   and [scorer](../experiments/single/score.py) before execution. Each
+   writes a separate content-verified JSON. On macOS arm64, Python 3.12.13,
+   NumPy 2.5.5, SciPy 1.18.1 and Astropy 8.0.3, the detector process took
+   0.45 s wall time and reported a maximum resident set of 92,487,680 bytes.
+   The complete blind result file SHA-256 was
+   `469f6ad19ab166430d7a79b549868652a4658f2c4a09ac3e5be913f2ebe83659`.
+   The score file SHA-256 was
+   `c00f8b60da9a6aab575bb8133768c75afa459f0a425796731071ce13f301ccd8`.
+3. The [visual report](../experiments/single/report.py) exports all twelve
+   retained peaks as CSV, a three-panel PNG and an export manifest. The
+   local artifacts are `events-8603c30790846288.csv` and
+   `diagnostic-8603c30790846288.png`. The close-up shows observed flux
+   relative to the interpolated flank line. Twenty-minute means are
+   displayed only after scoring. The chart was inspected visually.
+4. All eight [targeted tests](../tests/test_single.py) passed with the
+   real-data case enabled. The offline replay reproduced every PDCSAP
+   and SAP detector output exactly. The first fixture-only run passed
+   seven tests and skipped the absent real control result.
+
+This test addresses one long, deep single event on a selected target.
+Further evaluation needs independent hosts with shorter and shallower
+events, injections across gap and boundary geometries, variable stars,
+binary impostors and instrumental controls. Keep this host in development.
+No calibrated significance, new candidate or survey performance is claimed.
