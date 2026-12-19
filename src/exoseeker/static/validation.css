@@ -34,3 +34,6 @@
 .study figcaption { margin:8px 0; color:var(--muted); text-align:center; font-size:12px }
 #multi-passes td, #multi-passes th { padding:10px 12px }
 @media(max-width:420px) { .study .metric-box strong {font-size:18px} }
+
+.backup-controls { margin-top:14px; gap:10px; flex-wrap:wrap }
+.backup-controls .fine { flex:1; min-width:140px; margin:0 }

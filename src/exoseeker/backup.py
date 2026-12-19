@@ -131,7 +131,7 @@ def restore(source, destination):
         with restored.db(True) as db:
             db.execute("UPDATE jobs SET expires=0 WHERE state='running'")
             db.execute(
-                "DELETE FROM settings WHERE key IN ('heartbeat','status','worker_pid','backup_attempt','backup_success','backup_retry','backup_failures','study_state','study_child')"
+                "DELETE FROM settings WHERE key IN ('heartbeat','status','worker_pid','backup_attempt','backup_success','backup_retry','backup_failures','backup_count','backup_cap','backup_request','study_state','study_child')"
             )
             has_pixels = db.execute("SELECT 1 FROM source_assets LIMIT 1").fetchone()
         if has_pixels:
@@ -144,3 +144,44 @@ def restore(source, destination):
         restored.event("restored", str(original))
         finish(temp, dest)
     return dest
+
+
+def schedule_status(settings):
+    last = float(settings.get("backup_success", 0))
+    request = float(settings.get("backup_request", 0))
+    retry = float(settings.get("backup_retry", 0))
+    return dict(
+        cap=int(settings.get("backup_cap", 0)),
+        count=int(settings.get("backup_count", 0)),
+        requested=request or None,
+        pending=request > last,
+        failures=int(settings.get("backup_failures", 0)),
+        retry=retry or None,
+        success=last or None,
+    )
+
+
+def request_backup(store):
+    """Coalesce duplicate dashboard requests. Only the worker can select a directory."""
+    with store.db(True) as db:
+        settings = dict(db.execute("SELECT key,value FROM settings"))
+        state = schedule_status(settings)
+        now = time.time()
+        if (
+            not state["cap"]
+            or not settings.get("worker_pid")
+            or now - float(settings.get("heartbeat", 0)) >= 120
+        ):
+            raise ValueError("No supervised backup worker")
+        if state["pending"]:
+            return state
+        if state["count"] >= state["cap"]:
+            raise ValueError("Snapshot cap reached")
+        db.execute(
+            "INSERT OR REPLACE INTO settings VALUES('backup_request',?)", (str(now),)
+        )
+        db.execute(
+            "INSERT INTO events(time,action,detail) VALUES(?,?,?)",
+            (now, "backup requested", "dashboard"),
+        )
+        return dict(state, pending=True, requested=now)

@@ -64,3 +64,32 @@ def test_worker_records_without_dashboard(tmp_path):
     assert not thread.is_alive()
     with store.db() as db:
         assert monitor.summary(db)["integrity"]["bad"] == 0
+
+
+def test_closed_windows_are_retained_including_an_outage(tmp_path):
+    import json
+
+    s = Store(tmp_path)
+    start = 1_800_000_000
+    monitor.sample(s, "first", "paused", start)
+    monitor.audit(s, start)
+    monitor.sample(s, "first", "available", start + monitor.INTERVAL)
+    monitor.sample(s, "second", "available", start + monitor.SPAN)
+    with s.db() as db:
+        archived = monitor.summary(db, start + monitor.SPAN)["previous"]
+    assert archived["start"] == start and archived["end"] == start + monitor.SPAN
+    assert archived["samples"] == 2 and archived["missing"] == 1438
+    assert archived["audits"] == 1 and archived["limited"] == 1
+    assert archived["instances"] == 1
+    monitor.sample(s, "third", "available", start + monitor.SPAN * 10)
+    with s.db() as db:
+        logs = [
+            json.loads(r[0])
+            for r in db.execute(
+                "SELECT detail FROM events WHERE action='monitoring window' ORDER BY id"
+            )
+        ]
+        assert [r["samples"] for r in logs] == [2, 1, 0]
+        assert logs[0] == archived
+        assert logs[2]["missing"] == 8 * 1440
+        assert db.execute("SELECT count(*) FROM observations_health").fetchone()[0] == 1

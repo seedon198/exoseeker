@@ -61,3 +61,34 @@ def test_recover_managed_writer_and_refuse_other_processes(tmp_path):
         finally:
             if child.poll() is None:
                 child.terminate()
+
+
+def test_dashboard_backups_only_queue_bounded_worker_requests(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from exoseeker.api import create_app
+
+    store = Store(tmp_path / "store")
+    directory = tmp_path / "snapshots"
+    headers = {"Origin": "http://127.0.0.1", "X-ExoSeeker": "review"}
+    with TestClient(create_app(store), base_url="http://127.0.0.1") as client:
+        assert client.post("/api/backup").status_code == 403
+        assert client.post("/api/backup", headers=headers).status_code == 409
+        store.set("backup_cap", "2")
+        store.set("worker_pid", str(os.getpid()))
+        store.set("heartbeat", str(time.time()))
+        assert worker.scheduled_backup(store, directory, 2, time.time() - 60, 0)
+        request = client.post("/api/backup", headers=headers).json()
+        assert request["pending"]
+        assert len(list(directory.iterdir())) == 1
+        assert request == client.post("/api/backup", headers=headers).json()
+        assert client.get("/api/status").json()["backups"] == request
+        assert worker.scheduled_backup(store, directory, 2, time.time(), 0)
+        assert len(list(directory.iterdir())) == 2
+        state = client.get("/api/status").json()["backups"]
+        assert state["count"] == 2 and not state["pending"] and not state["failures"]
+        assert client.post("/api/backup", headers=headers).status_code == 409
+        for snap in directory.iterdir():
+            restored = Store(backup.restore(snap, tmp_path / snap.name))
+            assert not restored.setting("backup_request")
+            assert not restored.setting("backup_cap")

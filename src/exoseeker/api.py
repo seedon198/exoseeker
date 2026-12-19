@@ -17,7 +17,8 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__, associations, experiment, monitor, validation
-from .store import sha
+from .backup import request_backup, schedule_status
+from .store import encode, sha
 from .supplement import checked_catalog
 
 ASSETS = Path(__file__).parent
@@ -240,6 +241,7 @@ def status(store):
         studies=studies,
         calibration=calibration,
         monitoring=health,
+        backups=schedule_status(settings),
         archive=cursors,
         events=events,
     )
@@ -363,6 +365,32 @@ def create_app(store):
                 (time.time(), action),
             )
         return dict(paused=action == "pause")
+
+    @app.post("/api/backup")
+    def schedule_backup():
+        try:
+            return request_backup(store)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/studies/calibration/{recipe}/final.json")
+    def results(recipe: str):
+        from .calibration_store import final_result
+
+        try:
+            with store.db() as db:
+                report = final_result(db, recipe)
+        except KeyError as exc:
+            raise HTTPException(404, "No completed study for this recipe") from exc
+        except (ValueError, TypeError, OSError) as exc:
+            raise HTTPException(503, "Calibration report failed verification") from exc
+        return Response(
+            encode(report),
+            media_type="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="calibration-{recipe[:12]}.json"'
+            },
+        )
 
     @app.get("/studies/{key}/plot.png")
     def control_plot(key: str):

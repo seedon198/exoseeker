@@ -115,7 +115,8 @@ def scheduled_backup(store, directory, cap, now, reserve_mb):
 
     last = float(store.setting("backup_success", "0"))
     finished = float(store.setting("study_finished", "0"))
-    if now - last < 86400 and finished <= last:
+    request = float(store.setting("backup_request", "0"))
+    if now - last < 86400 and max(finished, request) <= last:
         return True
     if now < float(store.setting("backup_retry", "0")):
         return True
@@ -123,7 +124,9 @@ def scheduled_backup(store, directory, cap, now, reserve_mb):
     store.set("backup_attempt", str(now))
     store.set("backup_retry", str(now + 300))
     try:
-        if sum(1 for _ in directory.glob("*/manifest.json")) >= cap:
+        count = sum(1 for _ in directory.glob("*/manifest.json"))
+        store.set("backup_count", str(count))
+        if count >= cap:
             raise RuntimeError(
                 "Snapshot cap reached. Archive verified backups before resuming."
             )
@@ -153,6 +156,7 @@ def scheduled_backup(store, directory, cap, now, reserve_mb):
                 ("backup_failures", "0"),
                 ("backup_retry", "0"),
                 ("backup_success", str(now)),
+                ("backup_count", str(count + 1)),
             ],
         )
     return True
@@ -190,6 +194,11 @@ def work_loop(
             store.event("calibration setup failure", str(exc)[:200])
     elif continuous:
         store.set("study_state", "not enabled")
+    store.set("backup_cap", str(snapshot_cap if backup_dir else 0))
+    if backup_dir:
+        store.set(
+            "backup_count", str(sum(1 for _ in backup_dir.glob("*/manifest.json")))
+        )
     store.set("worker_pid", str(os.getpid()))
     store.event("worker started", "continuous" if continuous else "drain")
     failed = False

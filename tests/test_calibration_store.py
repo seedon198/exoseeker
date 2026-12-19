@@ -337,3 +337,27 @@ def test_corrupt_history_is_rejected(example, tmp_path):
         backup(s, tmp_path / "copies")
     with pytest.raises(ValueError):
         cs.restore_files(s, tmp_path / "recovery")
+
+
+def test_final_report_http_requires_a_complete_verified_history(example):
+    from fastapi.testclient import TestClient
+
+    from exoseeker.api import create_app
+
+    store, out, _, heads = example
+    recipe = heads[0]["recipe"]
+    path = f"/studies/calibration/{recipe}/final.json"
+    with TestClient(create_app(store), base_url="http://127.0.0.1") as client:
+        write(out / "summary.json", heads[1])
+        cs.mirror(store, out)
+        assert client.get(path).status_code == 404
+        write(out / "summary.json", heads[-1])
+        cs.mirror(store, out)
+        result = client.get(path)
+        assert result.status_code == 200
+        assert result.content == (out / recipe / "final.json").read_bytes()
+        assert result.headers["content-disposition"].startswith("attachment")
+        with store.db(True) as db:
+            db.execute("DROP TRIGGER immutable_calibration_file")
+            db.execute("UPDATE calibration_files SET payload=x'ff' WHERE slot=1")
+        assert client.get(path).status_code == 503

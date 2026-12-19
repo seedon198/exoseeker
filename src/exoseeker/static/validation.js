@@ -23,6 +23,10 @@ function renderHealth(m) {
     ["Peak sampled worker memory",fmt(m.rss_peak/1048576,1," MiB")],
     ["Host network · down / up",network ? fmt(network.receive_bps/1024,1)+" / "+fmt(network.send_bps/1024,1," KiB/s") : "Awaiting adjacent samples"]
   ]);
+  if (m.previous) {
+    const p=m.previous;
+    add(body,"p","Last archived window · "+when(p.start)+" – "+when(p.end)+" UTC · "+pretty(p.samples)+" / "+pretty(p.expected)+" samples · "+pretty(p.missing)+" missing · "+pretty(p.audit_alerts)+" integrity alerts","fine");
+  }
   const trace=add(body,"div",null,"hour-trace");
   const last=Math.floor(Date.parse(m.as_of)/3600000);
   for (let hour=last-47;hour<=last;hour++) {
@@ -93,6 +97,8 @@ function showCalibration(d) {
     }
     add(panel,"p",pretty(r.completed)+" of "+pretty(r.total)+" paired checkpoints · "+when(Date.parse(r.updated)/1000)+" UTC","fine");
     if (r.stage==="complete") {
+      const report=add(panel,"a","Download verified calibration report","button");
+      report.href="/studies/calibration/"+r.recipe+"/final.json";
       add(panel,"p","Masking recovered "+pretty(r.masked)+" injections and subtraction recovered "+pretty(r.subtracted)+" of "+pretty(r.injections)+". Control triggers were "+r.triggers.masked+" and "+r.triggers.subtracted+" of "+r.evaluation+", respectively.");
     }
   }

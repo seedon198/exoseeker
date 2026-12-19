@@ -449,6 +449,16 @@ function system(d) {
     ["Latest archive check", when(d.last_sync)], ["Latest backup", when(d.last_backup)],
     ["Pipeline version", d.version], ["AI API requests", d.ai_requests]
   ]);
+  const b=d.backups;
+  const atCap=b.cap>0 && b.count>=b.cap;
+  $("request-backup").disabled= !b.cap || !d.workers || b.pending || atCap;
+  const backupStatus = !b.cap ? "No scheduled backup directory" :
+    (b.count+" of "+b.cap+" snapshots · "+
+     (atCap ? "Archive copies before the next backup" :
+     b.failures ? "Previous backup failed. Next retry after "+when(b.retry) :
+     b.pending ? "Queued for the worker" : "Scheduled daily"));
+  text("backup-state",backupStatus);
+  $("backup-state").classList.toggle("flag",atCap || b.failures>0);
   simpleTable("archive", ["TIC", "Last success", "Next check due", "Failures", "Error"],
     d.archive.map(r => [r.tic, when(r.success), when(r.due), r.failures, r.error]), "No archive checks recorded.");
   simpleTable("jobs", ["TIC", "Stage", "State", "Updated", "Job ID", "Error"],
@@ -921,6 +931,17 @@ $("toggle-worker").onclick = async () => {
     text("worker-feedback","Unable to verify the worker setting. Refresh to check the current state.");
   } finally {
     $("toggle-worker").disabled = systemPending = false;
+  }
+};
+
+$("request-backup").onclick = async () => {
+  $("request-backup").disabled=true;
+  try {
+    data.backups=await post("/api/backup");
+    render();
+    await refresh();
+  } catch {
+    text("backup-state","Request unverified. Refresh to check capacity and worker status.");
   }
 };
 

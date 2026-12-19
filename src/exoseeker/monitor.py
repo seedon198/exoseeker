@@ -1,5 +1,6 @@
 """Sample a running worker. Never count a missing interval as observed uptime."""
 
+import json
 import time
 from datetime import UTC, datetime
 
@@ -71,6 +72,7 @@ def sample(store, instance, state, now):
                 net.bytes_sent if net else None,
             ),
         )
+        archive_windows(db, slot, now)
         # Only disposable telemetry has an expiry. Never prune events, audits or science.
         db.execute(
             "DELETE FROM observations_health WHERE slot<=?",
@@ -127,7 +129,11 @@ def summary(db, now=None):
                 receive_bps=round((rx1 - rx) / (end - then)),
                 send_bps=round((tx1 - tx) / (end - then)),
             )
+    previous = db.execute(
+        "SELECT detail FROM events WHERE action='monitoring window' ORDER BY id DESC LIMIT 1"
+    ).fetchone()
     return dict(
+        previous=json.loads(previous[0]) if previous else None,
         first=first,
         last=last,
         as_of=datetime.fromtimestamp(now, UTC).isoformat(),
@@ -148,3 +154,57 @@ def summary(db, now=None):
         audit_alerts=alerts,
         hourly=[dict(r) for r in hours],
     )
+
+
+def archive_windows(db, slot, now):
+    """Keep closed 48-hour sampling windows before expiring detailed telemetry."""
+    width = SPAN // INTERVAL
+    row = db.execute("SELECT value FROM settings WHERE key='monitor_start'").fetchone()
+    start = (
+        int(row[0])
+        if row
+        else db.execute("SELECT min(slot) FROM observations_health").fetchone()[0]
+    )
+    if not row:
+        db.execute("INSERT INTO settings VALUES('monitor_start',?)", (str(start),))
+    if slot < start + width:
+        return
+    while start + width <= slot:
+        end = start + width
+        count, workers, issues, limited, peak = db.execute(
+            """SELECT count(*), count(DISTINCT instance),
+               count(*) FILTER (WHERE failed>0 OR expired>0),
+               count(*) FILTER (WHERE state!='available'),max(rss)
+               FROM observations_health WHERE slot>=? AND slot<?""",
+            (start, end),
+        ).fetchone()
+        if count == 0:
+            # Collapse long outages in one record. Never manufacture samples.
+            first = db.execute(
+                "SELECT min(slot) FROM observations_health WHERE slot>=?", (end,)
+            ).fetchone()[0]
+            end = start + width * ((min(slot, first or slot) - start) // width)
+        audits, alerts = db.execute(
+            "SELECT count(*),count(*) FILTER (WHERE bad>0) FROM integrity_runs WHERE checked>=? AND checked<?",
+            (start * INTERVAL, end * INTERVAL),
+        ).fetchone()
+        values = dict(
+            start=start * INTERVAL,
+            end=end * INTERVAL,
+            interval_s=INTERVAL,
+            expected=end - start,
+            samples=count,
+            missing=end - start - count,
+            instances=workers,
+            issues=issues,
+            limited=limited,
+            rss_peak=peak,
+            audits=audits,
+            audit_alerts=alerts,
+        )
+        db.execute(
+            "INSERT INTO events(time,action,detail) VALUES(?,?,?)",
+            (now, "monitoring window", encode(values)),
+        )
+        start = end
+    db.execute("UPDATE settings SET value=? WHERE key='monitor_start'", (str(start),))
