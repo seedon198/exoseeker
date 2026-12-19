@@ -61,3 +61,95 @@ the peak for review? This is one deliberately selected development case.
    window. This is a diagnostic for gaps and inconsistent dips with
    no impact on the association rule. Do not tune the search or
    assign a mechanism based on these windows.
+
+## Observed outcome on 2026-12-19 UTC
+
+**Unresolved.** The strongest peak was unflagged and failed to match
+the catalogued event or either tested harmonic. This case supplies
+no evidence that the vetter can reject an instrumental false alarm.
+The unmatched peak also remains unclassified.
+
+The protocol commit was `9fa5855`. A single transfer at 18:35:53 UTC
+matched the ETag and verified FITS checksums. The frozen
+[runner](../experiments/instrumental/run.py) and SHA-256 pin were
+committed in `2fe5a8d` before the blind pass completed at 18:37:06 UTC.
+The downloaded SPOC product has DATA_REL 73 and PROCVER
+`spoc-5.0.97-20230811`. The 2020 alert predates this processing version.
+Differences between historical and current reductions were not measured.
+
+| Quantity | Sector 18 result |
+|---|---|
+| Retained cadences | 14,842 of 17,554 over 23.52479 d |
+| Strongest peak | 0.75469845 d, epoch 2458791.32067743 BJD TDB |
+| In-box flux decrement | 0.1451% with formal white-noise standard error 0.0111 percentage points |
+| Box width | 5 h, at the upper search boundary |
+| White-noise depth SNR | 13.09, uncalibrated |
+| Sampled windows | 29, including a partial first window with nine points |
+| Catalog period | 3.62390901 ± 0.00274763 d |
+| Fundamental period error | −79.17% |
+| Fundamental endpoint residuals | +124.6 and +2,503.8 minutes |
+| Relative error at half and double | −58.35% and −89.59% |
+| Detector elapsed time | 0.665 s |
+
+The selected period lies close to the 0.75 d detrending scale. No
+causal inference follows from the proximity. A boundary-width peak
+and a first box extending beyond the first retained cadence call for
+particular caution. Searching many periods and durations on potentially
+correlated noise also limits interpretation of the formal uncertainty.
+
+### Coverage at the catalog ephemeris
+
+At the catalog width of 2.6568 h, the pipeline retained five of six
+expected windows. The missing window offers no evidence about the
+presence of a dip. Positive values below mean fainter than the trend.
+
+| Nominal center BTJD | Samples | Median depth (%) |
+|---:|---:|---:|
+| 1794.10336 | 80 | +0.0499 |
+| 1797.72727 | 80 | +0.0786 |
+| 1801.35117 | 0 | unavailable |
+| 1804.97508 | 80 | −0.2452 |
+| 1808.59899 | 80 | −0.1597 |
+| 1812.22290 | 80 | +0.1565 |
+
+These are nominal boxes with no adjustment for accumulated timing error
+or transit shape. They cannot distinguish pipeline changes, correlated
+noise, contamination or other explanations. The next validation design
+should include independently documented mechanisms, matched product
+versions and multiple hosts. Preserve this host for development only.
+
+### Reproduction
+
+Run in the locked checkout. The first command can retrieve only the
+pinned product if missing. The remaining commands operate offline.
+The blind command verifies and reuses an existing matching result.
+
+```sh
+export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+.venv/bin/python -m experiments.instrumental.run fetch
+.venv/bin/python -m experiments.instrumental.run blind
+.venv/bin/python -m experiments.instrumental.run score
+EXOSEEKER_TEST_DATA=data .venv/bin/python -m pytest -q tests/test_instrumental.py
+```
+
+Six fixture and configuration tests passed with the optional offline
+check skipped first. Enabling the local evidence check gave seven passes.
+It verifies the saved peak, restores the diagnostic calculation from
+the observation and checks that the score reproduces byte for byte.
+It does not invoke another BLS search. Reacquisition from an empty cache
+via the wrapper was not tested. The original transfer used the same
+pilot transfer routine before the local SHA-256 was known.
+
+The receipt, FITS and partial catalog snapshot are under
+`results/instrumental/`. Keep a separate copy for archival purposes.
+The score depends on the immutable extracted reference fields. The
+upstream CSV changes with time. File hashes below cover the exact bytes
+of this run, including timestamps in the blind record.
+
+| Artifact | SHA-256 |
+|---|---|
+| Product | `83133bf1a1ea2954d5327769ec0a38e7d850bc8cac535f831b468ddb2ad1f602` |
+| Recipe directory | `5ab62a7355dac9fead534c9295a9c7d09270e48ff87dba1aba5d74787e6c1b9f` |
+| result-387527558.json | `df34a58810cca6cdafa2747882d333d274fcce672865f6c48529c6dd03e29a3f` |
+| score.json | `feb2dce97b9d1a797f53ea1af2e56ed5c339ce497c6f8a35b0690e80516d1280` |
