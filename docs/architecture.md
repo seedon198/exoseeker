@@ -1,9 +1,12 @@
 # Architecture
 
-One local store, separate worker and interactive review processes. SQLite in WAL
-mode is the state authority. Files hold immutable scientific payloads. The
-worker uses a small validation manifest as the source inventory. A future
-archive reconciler should feed the same graph after release validation.
+One [local store](database_schema.md) serves separate worker and dashboard
+processes. SQLite in WAL mode holds job state, evidence links, reviews and
+verified experiment progress. Content-addressed files hold FITS products,
+scientific arrays, reports and archived study files. The [services](services.md)
+on this Mac use launchd. Closing the dashboard does not stop processing.
+The core worker uses a small [validation manifest](../src/exoseeker/controls.json)
+as its target inventory. Only named control observations are eligible.
 
     versioned product → download → FITS validation → sector preprocessing
                                                         ↓
@@ -19,20 +22,7 @@ claims. Bound repeated work to one stage per active job. Analysis scope is
 a set of product versions, never a permanent flag on a star. New sectors
 reuse upstream checkpoints. Reference changes enter downstream of the search.
 
-## Planned production boundary
-
-An inventory cursor per query and release will be advanced in the same
-transaction as newly discovered product versions. Reconcile old pages on a
-slower cadence. Schedule by campaign priority and age within storage, memory
-and archive budgets. Use separate leases for long frequency tiles if needed.
-For a changed upstream output require a new input identity before reuse.
-Versioned evidence and detections should link many-to-many to stable review
-identities via audited decisions. Ambiguous aliases remain separate. Catalog
-refresh and human review must not mutate detector outputs or block acquisition.
-Keep injected datasets in a separate experiment namespace. Do not promote
-any validation result into a discovery queue.
-
-## Implemented reconciliation
+## Reconciliation and monitoring
 
 The optional continuous worker also checks one complete MAST CAOM page per
 manifest host, default daily. It stores a content-keyed inventory, schedules
@@ -41,17 +31,71 @@ between scheduling and cursor update may replay the page. Job uniqueness
 makes this safe. API failures retain prior results. This limited monitor does
 not authorize the broader planned release pipeline.
 
+The [worker](../src/exoseeker/worker.py) holds an OS lock per local store.
+It checks pause and resource limits between stages. With the continuous
+worker, [health telemetry](../src/exoseeker/monitor.py) records at most one
+sample per two-minute UTC slot for 14 days. The 48-hour summary exposes
+gaps. Integrity audits run at startup and then every six hours while
+resources and pause state permit. [Snapshots](recovery.md) include
+committed experiment data and the object set of the SQLite snapshot.
+
 ## Review and experimental evidence
 
 The worker also computes event sampling and relative centroid motion as
 a separate descendant of the search and original products. Catalog checks
 run when due on idle cycles, independently of scientific stage identities.
-A single local worker holds an OS lock. The dashboard has no job executor.
-Its writes are limited to append-only notes and dispositions, and the
-pause preference. Loopback, host and same-origin checks restrict browser
+The dashboard has no job executor. It accepts append-only notes and
+dispositions, reasoned group edits, worker and calibration pause and
+resume requests, and requests for the worker to create a snapshot.
+Loopback, host and same-origin checks restrict browser
 access. Local processes on the machine are trusted.
 
 TLS, Gaia, physical fits and pixel diagnostics have independent reproduction
 commands. Imported records link by exact inputs. The original report is
 immutable. An export derives a new ZIP with a supplement and base hash.
 Review notes stay in the private store. Backups contain the private store.
+
+The [signal index](associations.md) runs at worker startup, after a
+completed report and on TLS import. Measurement fingerprints let identical
+measurements on the same inputs share multiple origins. Grouping requires
+compatible same-host events across the observed baseline. Ambiguous
+associations and harmonics remain separate for review. Merges and splits
+use a revision check and preserve prior assignments. A group represents
+agreement about a measured dip. It confers no candidate status.
+
+## Study isolation
+
+The [importer](../src/exoseeker/validation.py) archives completed
+[pilot](benchmark_pilot.md), [paired](paired_trials.md), [multiple-planet](multi.md)
+and [single-event](single.md) studies separately. The four development
+hosts in the main job graph retain their original counts. Each study has
+its own input and output manifest, report and ZIP export. Synthetic
+results cannot enter the signal index through this importer.
+
+With explicit configuration the worker supervises a single lower-priority
+[calibration process](../src/exoseeker/experiment.py). This offline child
+executes the trusted checkout with a restricted environment, one numerical
+thread and a separate writer lock. It reads three existing light curves
+for two development hosts. The [design](calibration.md) fixes 1,998
+calibration pairs, 2,000 evaluation pairs and 640 injection pairs. Each
+pair compares masking and subtraction. The child freezes thresholds before
+evaluation and records a baseline before the first injection.
+
+The child publishes each immutable checkpoint before advancing its
+summary. A supervisor poll verifies and commits the new prefix of ordered
+pairs to [SQLite](calibration_store.md). Dashboard counts and backups use
+that committed prefix. The working files can be ahead of the database
+between polls. The runner checks them on restart and rejects recipe
+changes. The supervisor applies bounded retries and quarantine, and can
+reconstruct missing acknowledged files from the store. An interrupted
+pair may need repeating along with in-memory preparation.
+
+## Remaining production boundary
+
+A broader search requires scientific validation, acceptance tests and
+owner approval of the feasibility report and a versioned campaign. Future
+work includes atomic cursor and release updates, reconciliation of older
+pages, priority and age scheduling under resource budgets, shorter search
+checkpoints for longer baselines and independent candidate verification.
+Preserve measured evidence, separate human review from acquisition and
+keep validation results outside any discovery queue.

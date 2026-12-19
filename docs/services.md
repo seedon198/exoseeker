@@ -1,37 +1,99 @@
-# Optional background services
+# Background services
 
-These user services are for **bounded validation work only**. The worker processes queued controls, waits when idle and attempts backups while unpaused and within resource limits. It does not poll for unknown stars or launch discovery. The separate local review dashboard listens on [127.0.0.1:8765](http://127.0.0.1:8765/). Both use the same local data directory. Do not forward that port, particularly on a shared machine.
+## Current Mac deployment
 
-## Preview first
+Two macOS user LaunchAgents were installed and loaded at 18:18 UTC on
+2026-12-19. The worker handles **bounded TESS validation** and supervises
+the [offline calibration](calibration.md). The [dashboard](http://127.0.0.1:8766/)
+runs separately on IPv4 loopback. Both resolve this checkout's `data/`
+directory. The worker stores snapshots in `backups/` on the same Mac.
+Keep an independent copy on another volume. No survey is enabled.
 
-Use a normal account. Run from a stable local checkout. On macOS, prefer a location such as `~/src/exoseeker`. This development checkout under Documents may be inaccessible to a background agent, even when terminal commands work. [Apple's file access controls](https://support.apple.com/guide/security/secddd1d86a6/web) also cover Desktop, Downloads, iCloud Drive and network volumes. Avoid granting broad disk access. After moving code, rebuild the virtual environment at its final path and regenerate services. Keep existing science data and backups intact.
-
-```sh
-uv sync --locked --no-editable --reinstall-package exoseeker
-data="$HOME/.local/share/exoseeker/data"
-backups="$HOME/.local/share/exoseeker/backups"
-.venv/bin/python scripts/service.py worker --root "$data" --backup-dir "$backups"
-.venv/bin/python scripts/service.py dashboard --root "$data"
-```
-
-Choose the actual data directory holding your existing `state.sqlite` to resume work. The examples above point to a new location unless already in use. Keep the live SQLite database on local storage. Use a separate, reliable backup directory. The same-disk example does not protect against disk failure. Copy verified snapshots to independent storage, monitor free space and review backup accumulation. Automatic retention is pending.
-
-The helper prints the proposed file to stdout and diagnostics to stderr. Native previews run `plutil -lint` or [`systemd-analyze --user verify`](https://www.freedesktop.org/software/systemd/man/258/systemd-analyze.html) on a temporary file. Use `--manager systemd` or `--manager launchd` to preview another OS without native verification. A passing syntax check cannot test privacy permissions, backup mounts, port availability or process startup.
-
-## Install only when ready
-
-Stop any existing worker using this database before activation. Use `.venv/bin/exoseeker stop` for a pair launched with the start command. Use the same shell variables as above. Dashboard installation is optional. The helper refuses to replace existing files. It writes owner-only files with absolute, resolved paths and runs no activation command. **Installing a macOS agent makes it eligible to start at a subsequent login.**
+From the checkout, check these services without launching anything.
 
 ```sh
-.venv/bin/python scripts/service.py worker --root "$data" --backup-dir "$backups" --install
-.venv/bin/python scripts/service.py dashboard --root "$data" --install
+domain="gui/$(id -u)"
+launchctl print "$domain/local.exoseeker.worker"
+launchctl print "$domain/local.exoseeker.dashboard"
+.venv/bin/exoseeker status
+.venv/bin/exoseeker soak
 ```
 
-The services execute `.venv/bin/exoseeker --root "$data" worker --backup-dir "$backups"` and `.venv/bin/exoseeker --root "$data" dashboard` independently. There is no shell or package installation at runtime. Both request automatic restart, a 60-second throttle or restart delay, and a 180-second stop timeout. Use the manager's stop command for shutdown. Sending a process signal alone can trigger an automatic restart. After interruption, inspect worker status, expired leases and checkpoints.
+For a deliberate graceful stop, run `.venv/bin/exoseeker stop`. Wait for
+the worker to release its lock before upgrading. To load the installed
+pair again, use the exact dashboard port and backup destination.
 
-### macOS launchd
+```sh
+.venv/bin/exoseeker start --port 8766 --backup-dir "$PWD/backups"
+```
 
-[User agents](https://support.apple.com/guide/terminal/apdc6c1077b-5d5d-4d35-9c19-60f2397b2369/mac) run in the GUI login session. Terminal and browser closure are independent of that session. After reboot the user must sign in. No service runs during sleep or while powered off. See the installed `man launchctl` and `man launchd.plist` for the native lifecycle.
+The [CLI](../src/exoseeker/login.py) recognizes matching, owner-controlled
+definitions for both roles under `~/Library/LaunchAgents/`. It checks the
+executable, store path, labels and supported arguments. A single matching
+definition requires explicit `launchctl` management. A matching pair uses
+`bootstrap` or `bootout`. Start checks the worker PID and fresh heartbeat
+and waits for a dashboard listener. Start does not change installed options.
+Stop unloads both jobs for this session. The definitions remain eligible
+at a later login. For a persistent pause of processing, see [operations](operations.md).
+
+[User LaunchAgents](https://support.apple.com/guide/terminal/apdc6c1077b-5d5d-4d35-9c19-60f2397b2369/mac)
+belong to the GUI login session. After reboot the user must sign in.
+Terminal and browser closure leave the services running. Sleep suspends
+work. Shutdown stops it. Consult `man launchctl` and `man launchd.plist`
+for native lifecycle details. For a deliberate stop use the manager or the
+matching CLI. A bare process signal may cause automatic restart.
+
+## Provision a new machine
+
+Skip this procedure on an already installed system. Start with the
+[locked installation](installation.md) or [restore a snapshot](recovery.md).
+Choose a stable checkout, a normal account and a local SQLite store.
+On macOS, prefer a path such as `~/src/exoseeker`. This Mac's checkout
+under Documents worked during the measured session. [Apple's file access
+controls](https://support.apple.com/guide/security/secddd1d86a6/web) may
+limit background access to Documents, Desktop, Downloads, iCloud Drive or
+network volumes. Avoid granting broad disk access. Resolve permissions and
+mounts before deployment.
+
+The following previews reproduce this deployment's choices. Set `data`
+to the actual directory holding the restored `state.sqlite` if different.
+Choose a reliable backup volume outside the store. Omit `--calibration`
+for a worker without the synthetic experiment. The experiment requires
+the exact trusted code, three verified FITS objects and a dedicated
+`results/calibration/` under the checkout. Never share that directory
+between unrelated stores.
+
+```sh
+data="$PWD/data"
+backups="$PWD/backups"
+.venv/bin/python scripts/service.py worker --root "$data" --backup-dir "$backups" --calibration
+.venv/bin/python scripts/service.py dashboard --root "$data" --port 8766
+```
+
+The [helper](../scripts/service.py) prints definitions to stdout and
+diagnostics to stderr. Native previews run `plutil -lint` or
+[`systemd-analyze --user verify`](https://www.freedesktop.org/software/systemd/man/258/systemd-analyze.html)
+on temporary files. Use `--manager systemd` or `--manager launchd` for a
+cross-platform preview without native verification. Successful rendering
+alone says nothing about mounted volumes or actual service access.
+
+Stop foreground workers or detached sessions before activation. To install,
+repeat the chosen preview commands with `--install` appended. The helper
+creates owner-only definitions and refuses to replace existing files.
+It never runs activation commands. Installation on macOS makes a job
+eligible to load at a subsequent login. After installing both roles, use
+the matching `start` command above with the chosen port, backup directory
+and store. Use `--root "$data"` before `start` when selecting another store.
+
+Both managers execute the installed console program directly, with absolute
+paths and the checkout as working directory. The helper translates
+`--calibration` into `worker --calibration-project <absolute checkout>`.
+Both roles request automatic restart, a 60-second throttle or restart
+delay and a 180-second stop timeout. After a path change rebuild the
+environment in its new location. Preserve previous definitions outside
+the manager's search path before installing replacements.
+
+### Native macOS control of one role
 
 ```sh
 domain="gui/$(id -u)"
@@ -42,11 +104,22 @@ launchctl bootstrap "$domain" "$plist"
 launchctl print "$domain/$label"
 ```
 
-Repeat with `role=dashboard` to activate that service too, recalculating `label` and `plist`. For the currently selected role, stop with `launchctl bootout "$domain/$label"`. To keep it off across subsequent logins, also run `launchctl disable "$domain/$label"`. Re-enable with `launchctl enable "$domain/$label"` before bootstrapping again. If startup fails, inspect the last exit code, macOS background-item settings, access to the resolved paths and the foreground command with the service stopped.
+Use `role=dashboard` and recompute the label and path for the other
+service. Run `launchctl bootout "$domain/$label"` to unload the selected
+role. To keep it off at future logins, also use `launchctl disable
+"$domain/$label"`. Re-enable with `launchctl enable "$domain/$label"`
+before bootstrapping. If startup fails, inspect the last exit code, privacy
+settings, port availability, resolved paths and foreground command with
+the service stopped.
 
 ### Linux systemd user manager
 
-The unit path is under [`$XDG_CONFIG_HOME/systemd/user`](https://www.freedesktop.org/software/systemd/man/247/systemd.unit.html), defaulting to `~/.config/systemd/user`. The helper rejects Linux paths containing double quotes, backslashes, percent or dollar signs to avoid ambiguous unit expansion.
+Use systemctl for installed Linux units. The ExoSeeker CLI's detached
+launcher does not manage systemd. The helper writes under
+[`$XDG_CONFIG_HOME/systemd/user`](https://www.freedesktop.org/software/systemd/man/247/systemd.unit.html),
+defaulting to `~/.config/systemd/user`. It rejects Linux paths containing
+double quotes, backslashes, percent or dollar signs to avoid ambiguous
+unit expansion.
 
 ```sh
 role=worker
@@ -58,10 +131,23 @@ journalctl --user -u "$unit" -n 50
 loginctl show-user "$(id -un)" -p Linger
 ```
 
-Repeat with `role=dashboard` if desired. Stop with `systemctl --user stop "$unit"`, start with `systemctl --user start "$unit"`, or disable future starts and stop with `systemctl --user disable --now "$unit"`. With [lingering](https://www.freedesktop.org/software/systemd/man/249/loginctl.html) enabled the user manager can start at boot and survive logout. Otherwise plan for login-dependent operation. The helper does not change this host-wide account setting. Ensure the home directory and backup volume are mounted when the manager starts.
+Repeat with `role=dashboard` if installed. Use `systemctl --user stop
+"$unit"` or `systemctl --user start "$unit"` for a single role, or
+`systemctl --user disable --now "$unit"` to disable future starts and stop
+it now. With [lingering](https://www.freedesktop.org/software/systemd/man/249/loginctl.html)
+enabled the user manager can start at boot and survive logout. Otherwise
+plan for login-dependent operation. The helper leaves this host-wide
+account setting unchanged.
 
-## Operational checks and test scope
+## Verification scope
 
-Check `"$data/worker.log"` for stage outcomes. With the dashboard running, `curl --fail http://127.0.0.1:8765/api/status` should show a fresh worker state and persisted job counts. To validate lifecycle on a deployment machine, record the state before and after closing the dashboard and terminal, restarting the worker during a control run, and rebooting. Verify the same database, checkpoint reuse and a restorable backup. For upgrades, stop services first and preserve previous definitions outside the manager's search directory before installing revised definitions.
-
-On 2026-12-19 UTC, macOS 26.7.2 previewed both roles and `plutil` accepted both files. Both Linux units rendered and passed local argument and section assertions, including paths with spaces. Five malformed inputs were rejected. A temporary scratch-file test verified 0600 permissions and refusal to overwrite. The first assertion used an unresolved macOS temporary path and passed after comparing canonical paths. Linux native verification, real installation, manager activation, login/logout, reboot and extended unattended service tests remain unverified. No background service was installed or enabled by these checks.
+On macOS 26.7.2 both definitions passed syntax checks. Two repeated
+starts reused the running PIDs. A separate temporary launchd worker
+restarted after SIGTERM. Both installed jobs were observed running via
+`launchctl print` during the same login. Linux units passed rendering and
+argument checks including paths with spaces. A scratch installation
+test verified mode 0600 and rejection of existing files. A path assertion
+initially used an unresolved temporary path and passed after comparing
+canonical paths. Native Linux activation, macOS logout/login, reboot,
+physical power loss and multi-day stability remain unverified.
+See the [acceptance record](implementation_status.md).

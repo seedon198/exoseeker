@@ -1,79 +1,195 @@
 # Operating the validation system
 
-Use the installed binary from [installation](installation.md). Place
-`--root /absolute/path` before the command to select a store. Default is
-./data. Use one worker per store on one trusted machine. Running two
-supervisors against one root could duplicate polling and confuse status.
-Never run two versions of the pipeline against the same live database.
+The current Mac uses two [launchd user services](services.md). The
+[dashboard](http://127.0.0.1:8766/) and worker run independently. The
+worker supervises the bounded, offline [calibration](calibration.md).
+Closing the browser or terminal leaves the jobs running while the host is
+awake and the user remains logged in. Discovery beyond validation inputs
+remains disabled.
+
+## Daily checks
+
+From the checkout use the installed executable. The default store is
+`./data`. Put `--root /absolute/path` before the command for another store.
+The CLI and dashboard open SQLite with migrations enabled. Use the
+matching installation and a single worker per store.
+
+```sh
+.venv/bin/exoseeker status
+.venv/bin/exoseeker soak
+.venv/bin/exoseeker verify
+```
+
+* Inspect worker availability, outstanding jobs, the latest archive
+  synchronization, events and backup time. Status reports a stale
+  heartbeat at 120 s. A long stage or host sleep can create a gap.
+  Check `data/worker.log` for stage outcomes and `data/calibration.log`
+  for child progress. Monitor `calibration.state` and the verified
+  `calibration.report.completed` count independently of search jobs.
+* The four searched stars, five preprocessed observations, control
+  reports and [signal groups](associations.md) have different meanings.
+  The [held-out pilot](benchmark_pilot.md), [paired trials](paired_trials.md)
+  and active calibration are tracked separately. A synthetic recovery
+  never creates an astronomical detection.
+* The soak summary covers 48 hours, up to 1,440 two-minute UTC slots.
+  Samples are taken between worker stages and retained for 14 days.
+  Closed 48-hour intervals are summarized in `monitoring window` events.
+  Long gaps with no samples can share one event. The `previous` field
+  gives the latest archived interval, if one exists.
+  Inspect missing slots, instance count, throttling, failures, expired
+  leases and integrity alerts. Host network rates include other processes.
+  Worker RSS excludes the separate calibration child. A complete chart
+  cannot establish uninterrupted uptime or satisfy the entire acceptance
+  requirement. The worker audits integrity at startup and every six hours
+  when unpaused and within limits. The explicit verify command reports
+  issues without scheduling repairs.
+
+## Pause, stop and resume
+
+| Intent | Command or action |
+| --- | --- |
+| Pause processing between stages | `.venv/bin/exoseeker pause` or System in the dashboard. This also suspends scheduled archive requests, scheduled backups and supervised calibration. |
+| Resume normal processing | `.venv/bin/exoseeker resume`. A separate calibration pause remains in force. |
+| Pause just the calibration | Use the study control in the dashboard. The active pair may finish first. Worker scheduling and backups continue. |
+| Gracefully unload both matching Mac services | `.venv/bin/exoseeker stop`. Wait for termination before upgrading. |
+| Load the installed pair on this Mac | `.venv/bin/exoseeker start --port 8766 --backup-dir "$PWD/backups"`. The installed worker's calibration option remains in effect. |
+| Inspect a stopped worker's records | Use the CLI status command with the same store path. |
+| Stop a foreground worker | Use Ctrl-C or SIGTERM. Shutdown takes effect between stages. |
+| Manage installed Linux services | Follow the [systemctl procedure](services.md#linux-systemd-user-manager). |
+
+Pause preferences persist across restarts. For an emergency experiment
+stop, create an empty `PAUSE` file inside the checkout's
+`results/calibration/` directory. The runner checks for it at pair
+boundaries. Preserve the flag while investigating. To resume, move it
+aside and clear any dashboard study pause and global worker pause.
+A worker failure can leave a child running. The experiment's writer lock
+prevents simultaneous writers. The revised supervisor checks recorded PID,
+birth time, owner, working directory and full arguments before reusing a
+surviving child. See [deployment scope](#deployment-scope).
+
+## Calibration supervision
+
+The installed worker runs with `--calibration-project` pointing to this
+trusted checkout. It may execute code there. Protect the checkout and
+environment from untrusted writes. Use a dedicated output tree per store.
+The runner reads three existing light curves and publishes one immutable
+checkpoint per pair under `results/calibration/`. The worker imports
+verified progress into [SQLite](calibration_store.md) at polls. Dashboard
+progress can lag the latest file. Only a completed experiment has a final
+report. The dashboard's verified report download rechecks the entire
+stored trial history before returning JSON. No manual approval is needed
+between these prespecified stages.
+
+A resource or lock deferral waits five minutes. Other failures back off
+exponentially and quarantine after four failures without sufficient
+verified progress. The supervisor checks for ten minutes without progress
+while processing. Before `.venv/bin/exoseeker calibration-retry`, inspect
+the logs, worker events, disk space, recipe, installed dependencies and
+[restore options](recovery.md). The command releases a quarantine only.
+It never replaces a checkpoint or relaxes integrity checks. A calibration
+problem does not erase scientific jobs or pause ordinary human review.
+
+## Command reference
 
 | Command after .venv/bin/exoseeker | Effect |
 | --- | --- |
-| migrate | Initialize or upgrade SQLite. All store opens run pending migrations. Back up before software upgrades. |
-| validate | Enqueue the five development runs, execute ready work, exit. Repeats check hashes and skip valid work. |
-| worker --backup-dir /absolute/backups | Run independently, check MAST for the four allowed TICs when idle and attempt daily snapshots. |
-| drain | Execute ready work without requesting new inventories. Future retries wait for another run. |
-| pause / resume | Persist the desired state. Finish the active stage before stopping new claims. |
-| status / files | Print JSON status or object paths with host and stage. Times are UTC Unix seconds. |
-| verify | Check SQLite and completed object hashes without scheduling repairs. |
-| retry JOB_ID | Make one quarantined, failed or deferred job ready after diagnosing the cause. |
-| start --backup-dir /absolute/backups | Start a detached local dashboard and validation worker. Repeating with identical options reuses running processes. |
-| stop | Stop the processes started by this store's start command. Other services are left alone. |
-| dashboard | Run only the interactive dashboard on IPv4 loopback port 8765 in the foreground. |
-| catalogs | Refresh five control catalogs now. Keep incomplete checks and prior results. |
-| attach-tls / attach-fit / attach-gaia / attach-pixels FILE ... | Import a local experiment's JSON against the matching control inputs. Import Gaia before its pixel diagnostic. |
-| export results/validation | Write verified, content-named ZIP copies. Refuse conflicting files. |
+| migrate | Initialize or upgrade the selected SQLite store. Back up before upgrades. |
+| validate | Schedule the five development runs and execute ready work once. Check existing hashes and reuse valid work. Use with the continuous worker stopped. |
+| drain | Execute ready work once with the continuous worker stopped. Future retries wait for another run. |
+| worker --backup-dir /absolute/backups | Foreground continuous worker with pinned CAOM synchronization and scheduled snapshots. Add `--calibration-project /absolute/checkout` only for the authorized experiment and existing input files. |
+| dashboard --port 8766 | Foreground IPv4 loopback API and web UI. The CLI default is 8765. |
+| files | List completed jobs' object paths, TIC and stage. |
+| retry JOB_ID | Make a failed, quarantined or deferred job ready after diagnosing the cause. |
+| catalogs | Refresh the five catalogs for completed controls. Preserve prior and incomplete checks. |
+| associate | Index completed BLS and attached TLS evidence without searching again. Keep manual grouping history. |
+| attach-tls / attach-fit / attach-gaia / attach-pixels FILE ... | Import local experiment JSON. Import the matching Gaia evidence before pixel diagnostics. |
+| attach-validation STUDY | Archive a completed pilot, paired, multi or single study. See [import instructions](#archive-a-completed-study). |
+| export results/validation | Write hash-named control ZIPs with supplements. Private notes stay out of these exports. |
+| calibration-export NEW_DIRECTORY | Verify and reconstruct the latest mirrored calibration in an unused directory. |
 | backup DIRECTORY / restore SNAPSHOT | See [recovery](recovery.md). |
 
-This checkout uses `.venv/bin/exoseeker start --port 8766 --backup-dir "$PWD/backups"`
-because 8765 is also used by another service. Visit [the active local
-address](http://127.0.0.1:8766/). A running pair must be stopped before its
-options change. Never use an unrelated HTTP server to serve the store.
+Without installed matching macOS services, `start` launches a detached
+worker and dashboard and `stop` manages only those recorded sessions.
+The detached pair omits calibration supervision and automatic login
+startup. Check `data/worker.session.log` and `data/dashboard.session.log`
+for startup failures. Repeating a detached start with identical options
+reuses the pair. Stop it before changing options. For detached sessions
+only, `start --no-sync` suppresses scheduled inventory and catalog requests.
+Already queued downloads may still use the network.
 
-Use Ctrl-C or SIGTERM for foreground graceful shutdown. Use the manager for
-a background worker, following [services](services.md). The worker checks
-for shutdown between stages. Sleeping computers do no processing. The start
-command creates new sessions without terminal I/O. It survives terminal
-and browser closure. It does not install a login service, provide crash
-supervision or enable discovery. Use one launch method at a time. Startup
-diagnostics are in data/worker.session.log and data/dashboard.session.log.
-Session records are disposable process metadata. Keep them local to this
-machine. Store state and scientific history are independent of those files.
+## Archive a completed study
 
-A paused worker can still be stopped. Pause persists across restarts. Use
-resume when ready. Use start --no-sync to suppress scheduled inventory
-and catalog requests. Already queued downloads can still access the archive.
-For manual experiments use the linked guides in the [README](../README.md).
+Use the commands for the available studies from the repository root.
+Each command reads local files under `results/<study>/` and `config/` and
+returns a study ID and file count. Use `--results /path/to/results` for
+the parent directory of a study and `--config /path/to/config` for its
+configuration directory. The commands do not launch experiments or
+contact archives. Use a schema 9 installation for the last two imports.
 
-## Limits and troubleshooting
+```sh
+.venv/bin/exoseeker attach-validation pilot
+.venv/bin/exoseeker attach-validation paired
+.venv/bin/exoseeker attach-validation multi
+.venv/bin/exoseeker attach-validation single
+.venv/bin/exoseeker verify
+```
 
-* Default single serial queue, one download at a time. 8 MiB maximum per
-  scheduled light curve. The optional [pixel diagnostic](pixels.md) has its
-  own fixed 57,038,400-byte product limit. One second after a download attempt, two seconds after inventory
-  reads. Requests use HTTPS certificate validation and ignore ambient
-  credentials and proxies. Only MAST and listed STScI public S3 hosts are
-  allowed for product responses. A new redirect host needs review.
-* --poll 15 sets idle seconds (1–60). --sync-hours 24 sets the control
-  reconciliation interval (1–168 hours, zero disables). A single CAOM page
-  per host is accepted only when complete within 500 rows and 1 MiB.
-  Metadata changes are recorded. Unpinned releases remain ineligible.
-  --catalog-days 7 checks the five control catalogs when idle after reports
-  exist. Zero disables catalog scheduling. Setting --sync-hours 0 disables
-  both kinds of scheduled requests. Catalog assessments never change BLS.
-  Inventory polling failures back off from five minutes to the configured interval.
-  A successful query without a matching product will not schedule it.
-* --reserve-mb 1024 (minimum 100 MiB) and --memory-percent 95 guard new work.
-  They inspect free disk and host RAM before stages. There is no mid-stage
-  process memory guarantee. Leave space for logs and SQLite even if paused.
-  --tries 4 (1–10) bounds consecutive errors. Bad input can quarantine
-  immediately. Retriable errors back off from 10 seconds, doubling up to
-  one hour. Inspect status, events and rotating data/worker.log first.
-  A quarantined parent blocks its own descendants only. Check for changed
-  upstream bytes before retrying. Never edit a historical checksum in place.
-* --snapshot-cap 14 (1–365) suspends new scheduled snapshots at the cap and
-  records an event. Archive snapshots to independent storage before moving
-  them out of the backup directory. Manual snapshots are uncapped. A first
-  scheduled backup may precede ingestion. Back up after validation too.
-* Data, logs, backups and result exports are ignored by Git. Restrict file
-  permissions. Dashboard has no user authentication and is suitable only
-  on a trusted single-user computer. No external proxy or public bind.
-  AI requests are zero by construction, with no AI client in the pipeline.
+The [pilot](benchmark_pilot.md) and [paired](paired_trials.md) imports
+check the prespecified protocols, input identities and report contents.
+The paired import also needs the three original light curves in the
+selected store. For [TOI-270](multi.md) and [TOI-2180 b](single.md) the
+importer requires the exact [file checksums](../src/exoseeker/system_pins.json),
+including original FITS products, configurations, measurements and plots.
+It assembles the single-event report from the verified blind measurement,
+score, configuration and reference while preserving the originals. Rebuilt
+plots or reports can differ at the byte level. If a pin fails, locate the
+original files and investigate the mismatch. Keep the published pins.
+
+Repeated imports of identical manifests reuse the same study record.
+The dashboard offers the archived study ZIPs separately from control
+reports. Attached files enter the next snapshot. Unattached files need
+separate archival. No study import changes the signal groups or launches
+a discovery campaign.
+
+## Resource limits and failures
+
+* The core worker handles one job at a time. A scheduled light curve
+  has an 8 MiB limit. The optional [pixel check](pixels.md) separately
+  pins a 57,038,400-byte product. Allow a second after each download
+  attempt and two seconds after inventory reads. Archive clients check
+  HTTPS certificates and bound responses. Unpinned releases remain
+  ineligible. Never edit historical checksums to bypass a failure.
+* `--poll 15` controls idle seconds (1–60). `--sync-hours 24` controls
+  CAOM reconciliation (1–168 h). One complete page per host must fit
+  within 500 records and 1 MiB. Failures back off from five minutes to
+  the configured interval. `--catalog-days 7` schedules catalog checks
+  when idle after reports exist. Zero disables catalog polling.
+  `--sync-hours 0` disables both scheduled network checks.
+* `--reserve-mb 1024` (minimum 100) and `--memory-percent 95` gate new
+  stages. The [experiment budget](calibration.md) applies separately.
+  These checks run at boundaries. Allow extra headroom for active jobs,
+  SQLite WAL, logs and snapshots. `--tries 4` (1–10) limits consecutive
+  failures. Retriable jobs start with a ten-second delay and exponential
+  backoff. Bad inputs may quarantine immediately. Only dependent
+  descendants are blocked.
+* Scheduled backups are due daily and after calibration completion.
+  `--snapshot-cap 14` (1–365) suspends scheduled copies at the cap.
+  Protect and archive verified copies independently. No automatic deletion
+  of science data or snapshots takes place. The dashboard's **Request
+  backup** queues work under the same limits. The CLI's immediate
+  `backup DIRECTORY` command has no snapshot count limit.
+  See [backup policy](recovery.md#scheduled-backups).
+* Keep the dashboard on a trusted single-user host. Do not expose the
+  server publicly, proxy it externally or serve the data directory.
+  The local application has no user authentication or AI client.
+
+## Deployment scope
+
+The initial 18:18 UTC launchd installation on 2026-12-19 predates the additional
+[supervisor recovery](../src/exoseeker/experiment.py) and [scheduled
+retry safeguards](../src/exoseeker/worker.py) and schema 9. Those changes
+apply after a controlled rebuild and restart with that code. Check the
+[deployment record](implementation_status.md) for the latest completed
+maintenance. A commit alone does not update an installed non-editable
+package. Never synchronize an environment under an active worker. See the
+[upgrade sequence](installation.md).

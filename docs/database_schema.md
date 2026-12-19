@@ -3,8 +3,11 @@
 Schema 1 is [schema.sql](../src/exoseeker/schema.sql), schema 2 is
 [002.sql](../src/exoseeker/002.sql). Subsequent migrations add
 [reviews and catalog checks](../src/exoseeker/003.sql), [diagnostics](../src/exoseeker/004.sql)
-and [raw source assets](../src/exoseeker/005.sql). Migrations run under immediate write
-transactions with SQLite user_version. Newer unknown schemas fail closed.
+and [raw source assets](../src/exoseeker/005.sql). Schemas 6 through 9
+cover signal association, health, archived studies and calibration below.
+[Store initialization](../src/exoseeker/store.py) applies each migration
+in its own immediate write transaction with SQLite `user_version`.
+Newer unknown schemas fail closed. Back up before upgrading.
 Foreign keys are enabled per connection. WAL with synchronous FULL and
 short write transactions supports concurrent local reads.
 
@@ -22,6 +25,63 @@ short write transactions supports concurrent local reads.
 | run_diagnostics | Independent coverage and centroid jobs associated with each original run. |
 | source_assets | Full digest, size and public product name for raw pixel data required by attached analyses. |
 | events / settings | Timestamped operational history and current pause, heartbeat, backup and worker state. |
+
+## Signal groups · schema 6
+
+[006.sql](../src/exoseeker/006.sql) implements the
+[association rule and audit trail](associations.md) for control detections.
+
+| Relation | Identity and meaning |
+| --- | --- |
+| signal_detections | Measurement fingerprint, TIC, BLS or TLS, combined curve digest and recorded measurement. |
+| signal_origins | Each run and source digest points to one detection. Several origins may share an identical detection. |
+| signal_pairs | Ordered pair of same-host detection IDs, comparison kind and measured agreement or disagreement. |
+| signal_groups | Persistent group ID and TIC. Retired IDs remain traceable. |
+| signal_actions | Ordered seed, associate, merge and split events with source, destination, rule, reason and UTC timestamp. |
+| signal_membership / signal_current | Each action identifies the affected detections. The view projects the last move per detection. |
+
+Triggers reject updates and deletions of actions and membership rows. A
+new membership row must have the latest action, the destination's TIC and
+the expected source group. Run-level reviews remain attached to the run.
+Preserve this history during migration. Reindexing from scratch in a
+different arrival order can assign different group IDs.
+
+## Health and archived studies · schemas 7 and 9
+
+[007.sql](../src/exoseeker/007.sql) adds four tables.
+
+| Relation | Identity and meaning |
+| --- | --- |
+| observations_health | At most one sample per UTC two-minute slot. Instance, queue counts, state, process RSS, disk space, system CPU, memory and network counters. The worker retains closed window summaries in events and prunes detailed telemetry after 14 days. |
+| integrity_runs | Dated checks with issue count and up to 30 issue descriptions. Kept independently of the health sample window. |
+| validation_records | SHA-256 of the canonical study manifest, study type, import time, manifest and report JSON. |
+| validation_files | Per record and file name, SHA-256 and byte count of the object in the store. Multiple records can reference the same bytes. |
+
+[009.sql](../src/exoseeker/009.sql) extends `pilot` and `paired` with
+`multi` and `single`. A transaction copies both tables, replaces the pair
+and rebuilds the history index. Existing record IDs, filenames, checksums
+and links survive the change. No study is automatically imported. The
+[importer](../src/exoseeker/validation.py) checks the two additional
+controls against [original file hashes](../src/exoseeker/system_pins.json).
+See [import instructions](operations.md#archive-a-completed-study).
+
+## Synthetic calibration · schema 8
+
+[008.sql](../src/exoseeker/008.sql) keeps [calibration progress](calibration_store.md)
+separate from scientific jobs, detections and reviews.
+
+| Relation | Identity and meaning |
+| --- | --- |
+| calibration_heads | Recipe SHA-256, monotonically increasing pair count from 0 to 4,638, current summary digest and summary bytes up to 128 KiB. |
+| calibration_files | Immutable bytes and digest per recipe and slot. Slots −4, −3, −2 and −1 hold the recipe, frozen thresholds, baseline and final report. Slots 0 through 4,637 hold indexed pairs. Metadata is limited to 128 KiB per file and pairs to 32 KiB each. |
+| calibration_log | Append-only UTC import time, summary digest and ordered prefix digest for each observed recipe and count. A poll can import several pairs at once. |
+
+The mirror verifies the SHA-256 over the concatenated binary trial
+digests in index order. One transaction commits files, head and log.
+The latest summary can advance only after verification. The mirror allows
+up to four recipe heads and 128 MiB total file payload per store.
+
+## Checkpoint contract
 
 Times are UTC Unix seconds apart from scientific times explicitly expressed
 as BTJD or BJD TDB. TIC is the control host key. FITS headers are JSON at
@@ -43,9 +103,9 @@ revision and compatible executor before enqueueing.
 
 Before opening a candidate queue, migrate to explicit targets and identifier
 history with coordinate epochs, product release and checksum history, campaign
-versions and eligibility sets, search detections, benchmark splits, catalog
-snapshots and associations. Keep stable candidate IDs separate from detection
-IDs. Use immutable evidence links, timestamped review and note events,
-audited many-to-many merge/split records and a separate publication gate.
-Do not infer these entities from control reports. Database backups currently
-have event history and per-snapshot manifests.
+versions and eligibility sets, benchmark splits and provenance for
+production detections and catalog associations. Keep stable candidate IDs
+separate from detection IDs. The development signal groups do not establish
+candidate status. Preserve evidence links, reviews and audited merge and
+split records. Require a separate publication decision. Database backups
+retain event history and per-snapshot manifests.

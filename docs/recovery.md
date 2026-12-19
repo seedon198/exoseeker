@@ -1,8 +1,11 @@
 # Recovery runbook
 
-For a process crash or loss of power start the same worker and root.
-Startup checks SQLite integrity, foreign keys and all completed object
-hashes. An unfinished claim is eligible again on expiry (90 s from the last
+For a process crash or loss of power, check the [service manager](services.md)
+and resume the same worker and root if needed. The current Mac requires
+the user to sign in after reboot. Startup checks SQLite integrity,
+foreign keys, completed object hashes, catalog and study attachments,
+signal associations and any calibration mirror. An unfinished claim is
+eligible again on expiry (90 s from the last
 renewal, normally renewed every 30 s). Stale tokens cannot commit. A failed
 download can reuse an earlier partial for that exact job after checking
 the server's byte range. HTTP 200 restarts it. The finished SHA-256 must
@@ -10,12 +13,47 @@ match the pin, including after a resume. Other stages restart as one unit.
 The restart bound for search is currently one host and sector set.
 There is no claim of instruction-level continuation.
 
+## Scheduled backups
+
+The continuous worker needs `--backup-dir` outside the store. The Mac
+deployment uses this checkout's `backups/`. Keep verified independent
+copies on another volume. The worker attempts a scheduled snapshot when
+unpaused, within resource limits and due. The [current scheduler](../src/exoseeker/worker.py)
+uses 24 hours since the last scheduled success, a more recent calibration
+completion or a pending dashboard request. A CLI backup updates the visible
+backup time independently.
+See [deployment scope](operations.md#deployment-scope) for upgrade timing.
+
+* **Request backup** in System records a request for the running worker's
+  configured directory. Duplicate pending requests coalesce. A request
+  can wait for resume, resources or retry backoff. Verify publication
+  from the backup timestamp and event history. The dashboard count
+  reflects the worker's latest check and can lag external file moves.
+* The scheduler counts immediate child directories containing
+  `manifest.json`, including CLI snapshots. At the default cap of
+  14, automatic copies stop and a failure is logged. Archive verified
+  snapshots outside the destination to free slots. There is no automatic
+  pruning. CLI backups have no count limit.
+* The scheduler estimates space from the database page count and object
+  sizes. It checks the destination for this estimate plus the configured
+  reserve (default 1,024 MiB). Allow additional headroom for growth and
+  temporary files. Check external volumes are mounted before use.
+* It stores a five-minute retry delay before copying. Failed attempts
+  retry after 5, 10, 20, 40 and then 60 minutes, subject to worker
+  availability. Check events for `backup failure`. A gap in recent
+  snapshots requires investigation even if the worker is healthy.
+
 ## Snapshot and restore
 
 Use trusted local filesystems. Keep an independent off-machine copy, the Git
-revision, uv.lock and any experiment JSON. A backup uses SQLite's online
-backup API, then copies the immutable objects referenced by that snapshot,
-checks database consistency and every digest and publishes a new directory.
+revision, `uv.lock`, configuration, service options and unattached experiment
+files. A [backup](../src/exoseeker/backup.py) uses SQLite's online backup
+API, copies immutable objects referenced by that snapshot, verifies the
+database, research attachments and object digests, flushes staged files
+and publishes a new directory by rename. The manifest contains the
+database SHA-256, object hashes and environment. The live backup event
+and timestamp are written after publication. A restored backup may
+therefore show the previous backup time.
 SHA-256 checks detect accidental changes. They do not authenticate an untrusted
 snapshot. Never restore one from a stranger.
 
@@ -25,32 +63,67 @@ snapshot. Never restore one from a stranger.
 .venv/bin/exoseeker --root /path/to/recovered restore /Volumes/Research/exoseeker-backups/SNAPSHOT
 .venv/bin/exoseeker --root /path/to/recovered verify
 .venv/bin/exoseeker --root /path/to/recovered status
+.venv/bin/exoseeker --root /path/to/recovered calibration-export /path/to/unused-export
 ```
 
-Stop old workers before switching roots. The restore creates a new store,
-expires inherited running leases and retains a pause if present. Check
-report counts and sample evidence hashes. Test drain on the restored root,
-then repoint the service. Keep the original until the replacement is
-independently verified. If migrating to another host, reinstall the same
-revision and dependency lock, rebuild service definitions and confirm paths,
-permissions, clock and mounted storage. Never copy just state.sqlite from a
-running system.
+The restore requires an unused destination. It verifies the snapshot and
+staged copy, applies pending migrations, expires inherited running leases,
+clears transient worker state and retains pause preferences. It rebuilds
+the pixel cache from an attached source object when available. Check
+report counts and hashes, study IDs, notes, dispositions and signal
+groups. The optional calibration export checks and reconstructs the latest
+mirrored checkpoint files into a separate unused directory. A store with
+no calibration mirror returns null.
 
-* Missing or damaged object — inspect verify, then run drain. If a rebuild
+Stop the old services before switching roots. Keep the original until the
+replacement is independently verified. If migrating to another host,
+reinstall the same revision and dependency lock, rebuild service definitions
+and confirm paths, permissions, clock and mounted storage. Never copy just
+`state.sqlite` from a running system.
+
+## Experiment recovery
+
+* Attached study objects, source assets, supplements, calibration records,
+  catalog snapshots, review and group history travel with the snapshot.
+  The [calibration mirror](calibration_store.md) stores verified files up
+  to the latest observed count. The working `results/calibration/` tree
+  can contain newer pairs. Preserve it when available.
+* With the original environment and inputs, the supervisor can reconstruct
+  acknowledged checkpoints in a fresh working directory and continue
+  from there. It checks existing summaries before reconstruction and
+  refuses conflicting files. Preserve conflicting directories for
+  comparison with an independent export. Never share the same output
+  tree between two workers. If unmirrored files are lost, any work beyond
+  the restored count may need repeating.
+* The worker cannot regenerate a missing independent study, supplement
+  or verified pixel asset through the core job graph. Restore original
+  bytes from a trusted snapshot. A file-based `PAUSE` in the experiment
+  directory is external to SQLite. Recreate it before starting services
+  if that stop is still required.
+
+## Failure scenarios
+
+* Missing or damaged job object — inspect verify, then allow the worker's
+  integrity audit to requeue that stage. For a stopped worker use
+  `.venv/bin/exoseeker drain` against the intended root. If a rebuild
   would change a historical digest, recover the original from a backup.
   Reprocessed or withdrawn archive bytes cannot be silently substituted.
 * Corrupt database, failed disk, reinstall or accidental deletion — preserve
   the damaged directory including WAL and SHM, stop writes, restore the last
   verified snapshot on a healthy volume. Without an independent copy there
   may be permanent loss. A backup on the same disk cannot cover disk loss.
-* Logs, temporary partials, exported copies, external source code and
-  standalone experiment results are outside the database backup. Archive
-  the latter two separately. No automated deletion of historical evidence.
+* Logs, partials, session files, exported copies, source code and
+  unattached results are outside this backup. Archive diagnostic logs
+  separately when needed. Recreate service definitions and locks through
+  normal installation and startup.
 
-Schema 5 snapshots include attached experiment payloads, catalog snapshots,
-review history and the original verified target pixel object. Restoring
-recreates the pixel cache for the experiment. Session PIDs, lock files
-and live heartbeat state are not transferable. Unattached results, including
-injection trials, require separate archival. For missing supplements or a
-changed source asset, restore from a verified snapshot. The worker cannot
-reconstruct these independent experiments from its processing graph.
+## Recovery checks · 2026-12-19 UTC
+
+The live snapshot `backups/20261219T181844Z-c1e9d941` was restored to an
+isolated store with the attached evidence and 24 calibration pairs.
+The 25 reconstructed files for the recipe and trials matched the
+originals. A separate software rehearsal with mock measurements exercised
+all 4,638 indices and snapshot restores at counts 1,998, 3,999 and 4,638.
+Final replay added no pairs. This rehearsal tested checkpoint handling
+only. It supplies no measured scientific outcomes, power-loss test or
+independent storage guarantee.
