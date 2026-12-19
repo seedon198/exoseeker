@@ -12,7 +12,7 @@ release has been selected.
 | Astropy | 8.0.3 | BSD-3-Clause |
 | Matplotlib | 3.11.2 | Matplotlib license agreement |
 | requests | 2.34.2 | Apache-2.0 |
-| batman-package | 2.5.3 | GNU GPLv3, used in experiment only |
+| batman-package | 2.5.3 | GNU GPLv3, injections and development fits |
 | setuptools | 80.10.2 | MIT |
 | psutil | 7.2.2 | BSD-3-Clause |
 | FastAPI | 0.168.3 | MIT |

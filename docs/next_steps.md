@@ -27,9 +27,12 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
 
 First reproduce the [acceptance ledger](implementation_status.md) with the
 locked install and existing store. Avoid a fresh download if hashes match.
-Review the [window diagnostic](../experiments/README.md) and test minimum
-central coverage criteria. Compare known-signal modeling with masking on
-development hosts only. Preserve the original failed coverage results.
+Review the [paired subtraction result](mask_comparison.md), [model
+sensitivity](fits.md), [conflicting labels](catalogs.md) and [pixel
+limitations](pixels.md). Predefine a common observable-event rule and
+blind timing and period cuts. Keep the five original failures or successes
+as development evidence. Test binary and variability controls with known
+labels hidden from the search. Preserve the one-host experiment separately.
 Before increasing the target count, pre-register host splits, expand the
 impostor taxonomy and quantify the resource budget and required sample size.
 Define the held-out evaluation once, separate from this exploratory work.

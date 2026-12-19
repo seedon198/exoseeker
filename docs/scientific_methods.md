@@ -94,3 +94,21 @@ is permitted. The [experiment](../experiments/README.md) injects integrated
 models into actual PDCSAP before local detrending. It cannot measure extraction
 or SPOC preprocessing losses. The [target protocol](../research/target_selection_strategy.md)
 requires independent calibration and untouched evaluation hosts.
+
+## Development diagnostics
+
+For each sampled BLS center and fitted width D, the [coverage job](../src/exoseeker/diagnostics.py)
+requires at least three good photometric samples in each of the central
+±0.25 D and the two flanks 0.65–1.15 D from center. For relative photocenter
+offsets require three finite MOM_CENTR1/2 pairs per interval too. Subtract
+the line interpolated between flank coordinate medians at the central
+median time. Report sector medians and median absolute deviations in
+millipixels. Missing coordinates remain unknown. This check leaves the
+original searches and selection rule unchanged.
+
+Separate experiments evaluate [TLS](tls.md), [alternative filtering](detrending.md),
+[physical fits](fits.md), [known-signal subtraction](mask_comparison.md),
+[Gaia neighbors](gaia.md) and [pixel difference images](pixels.md).
+See [catalog checks](catalogs.md) for association rules. These tests share
+the development observations. They cannot establish a false-alarm rate or
+independent confirmation.

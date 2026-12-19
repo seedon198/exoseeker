@@ -46,3 +46,11 @@ running system.
 * Logs, temporary partials, exported copies, external source code and
   standalone experiment results are outside the database backup. Archive
   the latter two separately. No automated deletion of historical evidence.
+
+Schema 5 snapshots include attached experiment payloads, catalog snapshots,
+review history and the original verified target pixel object. Restoring
+recreates the pixel cache for the experiment. Session PIDs, lock files
+and live heartbeat state are not transferable. Unattached results, including
+injection trials, require separate archival. For missing supplements or a
+changed source asset, restore from a verified snapshot. The worker cannot
+reconstruct these independent experiments from its processing graph.

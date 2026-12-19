@@ -25,13 +25,27 @@ From this checkout with uv installed, use
 uv sync --locked --no-editable --reinstall-package exoseeker
 .venv/bin/exoseeker validate
 .venv/bin/exoseeker export results/validation
-.venv/bin/exoseeker dashboard
+.venv/bin/exoseeker start --port 8766 --backup-dir "$PWD/backups"
 ```
 
-Open [127.0.0.1:8765](http://127.0.0.1:8765/). The worker is separate.
-Use [background services](docs/services.md) for persistent validation.
-Read [dependencies](docs/dependencies.md) before redistribution.
+Open [ExoSeeker Observatory](http://127.0.0.1:8766/). The [dashboard](docs/dashboard.md)
+and validation worker run as separate local processes on POSIX hosts.
+Use `.venv/bin/exoseeker status` to inspect them and `.venv/bin/exoseeker stop`
+to stop the pair. Stop before upgrading or running another worker. For login
+startup see [services](docs/services.md). Make an independent backup on
+another disk. Read [dependencies](docs/dependencies.md) before redistribution.
 
-Two known planets recovered. Two catalogued eclipsing binaries excluded.
-Only one of five [development injections](experiments/README.md) met the
-full recovery rule in each arm. Scientific performance remains uncalibrated.
+## What the controls show
+
+Two known planets recovered. Both catalogued eclipsing binaries also had
+strong signals. [BLS and TLS](docs/tls.md) agreed even on a half-period
+alias. [Five catalog checks](docs/catalogs.md) found conflicting labels for
+WASP-18. No control is an unreported candidate. No survey rate is calibrated.
+
+* Inspect [physical fits](docs/fits.md), [alternative detrending](docs/detrending.md),
+  [Gaia fields](docs/gaia.md) and the [pixel follow-up](docs/pixels.md).
+  The guides explain how to generate and attach optional evidence. The worker
+  checks catalog snapshots separately from the BLS search.
+* Compare the [original injections](experiments/README.md) and [paired masking
+  experiment](docs/mask_comparison.md). Five injections into one host are
+  development data. Keep the held-out population separate.

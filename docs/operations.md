@@ -16,19 +16,39 @@ Never run two versions of the pipeline against the same live database.
 | status / files | Print JSON status or object paths with host and stage. Times are UTC Unix seconds. |
 | verify | Check SQLite and completed object hashes without scheduling repairs. |
 | retry JOB_ID | Make one quarantined, failed or deferred job ready after diagnosing the cause. |
-| dashboard | Start a read-only process on IPv4 loopback port 8765. |
+| start --backup-dir /absolute/backups | Start a detached local dashboard and validation worker. Repeating with identical options reuses running processes. |
+| stop | Stop the processes started by this store's start command. Other services are left alone. |
+| dashboard | Run only the interactive dashboard on IPv4 loopback port 8765 in the foreground. |
+| catalogs | Refresh five control catalogs now. Keep incomplete checks and prior results. |
+| attach-tls / attach-fit / attach-gaia / attach-pixels FILE ... | Import a local experiment's JSON against the matching control inputs. Import Gaia before its pixel diagnostic. |
 | export results/validation | Write verified, content-named ZIP copies. Refuse conflicting files. |
 | backup DIRECTORY / restore SNAPSHOT | See [recovery](recovery.md). |
 
+This checkout uses `.venv/bin/exoseeker start --port 8766 --backup-dir "$PWD/backups"`
+because 8765 is also used by another service. Visit [the active local
+address](http://127.0.0.1:8766/). A running pair must be stopped before its
+options change. Never use an unrelated HTTP server to serve the store.
+
 Use Ctrl-C or SIGTERM for foreground graceful shutdown. Use the manager for
 a background worker, following [services](services.md). The worker checks
-for shutdown between stages. Sleeping computers do no processing. No discovery
-service, scheduled task, login item or public endpoint was enabled on setup.
+for shutdown between stages. Sleeping computers do no processing. The start
+command creates new sessions without terminal I/O. It survives terminal
+and browser closure. It does not install a login service, provide crash
+supervision or enable discovery. Use one launch method at a time. Startup
+diagnostics are in data/worker.session.log and data/dashboard.session.log.
+Session records are disposable process metadata. Keep them local to this
+machine. Store state and scientific history are independent of those files.
+
+A paused worker can still be stopped. Pause persists across restarts. Use
+resume when ready. Use start --no-sync to suppress scheduled inventory
+and catalog requests. Already queued downloads can still access the archive.
+For manual experiments use the linked guides in the [README](../README.md).
 
 ## Limits and troubleshooting
 
 * Default single serial queue, one download at a time. 8 MiB maximum per
-  product. One second after a download attempt, two seconds after inventory
+  scheduled light curve. The optional [pixel diagnostic](pixels.md) has its
+  own fixed 57,038,400-byte product limit. One second after a download attempt, two seconds after inventory
   reads. Requests use HTTPS certificate validation and ignore ambient
   credentials and proxies. Only MAST and listed STScI public S3 hosts are
   allowed for product responses. A new redirect host needs review.
@@ -36,7 +56,10 @@ service, scheduled task, login item or public endpoint was enabled on setup.
   reconciliation interval (1–168 hours, zero disables). A single CAOM page
   per host is accepted only when complete within 500 rows and 1 MiB.
   Metadata changes are recorded. Unpinned releases remain ineligible.
-  Polling failures back off from five minutes to the configured interval.
+  --catalog-days 7 checks the five control catalogs when idle after reports
+  exist. Zero disables catalog scheduling. Setting --sync-hours 0 disables
+  both kinds of scheduled requests. Catalog assessments never change BLS.
+  Inventory polling failures back off from five minutes to the configured interval.
   A successful query without a matching product will not schedule it.
 * --reserve-mb 1024 (minimum 100 MiB) and --memory-percent 95 guard new work.
   They inspect free disk and host RAM before stages. There is no mid-stage

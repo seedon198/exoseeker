@@ -1,7 +1,9 @@
 # Store and checkpoint contract
 
 Schema 1 is [schema.sql](../src/exoseeker/schema.sql), schema 2 is
-[002.sql](../src/exoseeker/002.sql). Migrations run under immediate write
+[002.sql](../src/exoseeker/002.sql). Subsequent migrations add
+[reviews and catalog checks](../src/exoseeker/003.sql), [diagnostics](../src/exoseeker/004.sql)
+and [raw source assets](../src/exoseeker/005.sql). Migrations run under immediate write
 transactions with SQLite user_version. Newer unknown schemas fail closed.
 Foreign keys are enabled per connection. WAL with synchronous FULL and
 short write transactions supports concurrent local reads.
@@ -14,6 +16,11 @@ short write transactions supports concurrent local reads.
 | runs | Report job ID, TIC, development sample, product list and reference snapshot. Each run preserves its manifest. |
 | results | Immutable comparison JSON for a comparison job, including the recovered signal, observed window counts, flags, reference and errors. |
 | inventory / cursors | Immutable CAOM row sets keyed by TIC and content hash, latest snapshot, last successful check, next due time and error per TIC. |
+| reviews | An append-only sequence per run. Notes preserve the prior disposition. SQL triggers block deletion or updates. |
+| catalog_snapshots / catalog_checks | Source metadata, access time, selected rows, failures and dated run-level assessments. Each refresh retains its own history. |
+| analysis_evidence / evidence_links | SHA-256 of the exact attached JSON bytes, algorithm and import time, linked to one or more runs with the agreement assessment. |
+| run_diagnostics | Independent coverage and centroid jobs associated with each original run. |
+| source_assets | Full digest, size and public product name for raw pixel data required by attached analyses. |
 | events / settings | Timestamped operational history and current pause, heartbeat, backup and worker state. |
 
 Times are UTC Unix seconds apart from scientific times explicitly expressed

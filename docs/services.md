@@ -1,13 +1,13 @@
 # Optional background services
 
-These user services are for **bounded validation work only**. The worker processes queued controls, waits when idle and attempts backups while unpaused and within resource limits. It does not poll for unknown stars or launch discovery. The separate read-only dashboard listens on [127.0.0.1:8765](http://127.0.0.1:8765/). Both use the same local data directory. Do not forward that port, particularly on a shared machine.
+These user services are for **bounded validation work only**. The worker processes queued controls, waits when idle and attempts backups while unpaused and within resource limits. It does not poll for unknown stars or launch discovery. The separate local review dashboard listens on [127.0.0.1:8765](http://127.0.0.1:8765/). Both use the same local data directory. Do not forward that port, particularly on a shared machine.
 
 ## Preview first
 
 Use a normal account. Run from a stable local checkout. On macOS, prefer a location such as `~/src/exoseeker`. This development checkout under Documents may be inaccessible to a background agent, even when terminal commands work. [Apple's file access controls](https://support.apple.com/guide/security/secddd1d86a6/web) also cover Desktop, Downloads, iCloud Drive and network volumes. Avoid granting broad disk access. After moving code, rebuild the virtual environment at its final path and regenerate services. Keep existing science data and backups intact.
 
 ```sh
-uv sync --locked --no-editable
+uv sync --locked --no-editable --reinstall-package exoseeker
 data="$HOME/.local/share/exoseeker/data"
 backups="$HOME/.local/share/exoseeker/backups"
 .venv/bin/python scripts/service.py worker --root "$data" --backup-dir "$backups"
@@ -20,7 +20,7 @@ The helper prints the proposed file to stdout and diagnostics to stderr. Native 
 
 ## Install only when ready
 
-Stop any foreground worker using this database before activation. Use the same shell variables as above. Dashboard installation is optional. The helper refuses to replace existing files. It writes owner-only files with absolute, resolved paths and runs no activation command. **Installing a macOS agent makes it eligible to start at a subsequent login.**
+Stop any existing worker using this database before activation. Use `.venv/bin/exoseeker stop` for a pair launched with the start command. Use the same shell variables as above. Dashboard installation is optional. The helper refuses to replace existing files. It writes owner-only files with absolute, resolved paths and runs no activation command. **Installing a macOS agent makes it eligible to start at a subsequent login.**
 
 ```sh
 .venv/bin/python scripts/service.py worker --root "$data" --backup-dir "$backups" --install

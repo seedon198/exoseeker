@@ -1,0 +1,95 @@
+# ExoSeeker Observatory dashboard
+
+Use the [locked installation](installation.md). The start command in the
+[README](../README.md) already serves the dashboard. For a standalone view run
+`.venv/bin/exoseeker dashboard` and open [the local dashboard](http://127.0.0.1:8765/).
+For another store, put `--root /absolute/directory` before `dashboard`.
+Keep the server on loopback on a trusted single-user machine. Closing this
+view has no effect on an independently started worker.
+
+## Working with validation results
+
+* **Overview** shows pinned TESS control runs. The same star can appear in
+  several runs. The observation counter counts completed preprocessing jobs.
+  Search the table by target name, TIC or run ID, filter by human review state,
+  or select a column header to sort. Click a target to inspect its signal or
+  select **Review** for the full record.
+* **Signal explorer** plots phase-folded flux, normalized flux in time order,
+  quality-selected SPOC PDCSAP flux in electrons per second, BLS power or
+  individual sampled events. The folded view uses hours relative to the
+  nearest predicted center, in a window of ±2.3 measured widths limited
+  to half a period. The box overlay uses the measured width and depth at
+  a normalized baseline of one. The displayed periodogram retains block
+  maxima. The ZIP contains the full coarse grid. Hover near points for
+  values, drag horizontally to zoom and reset with Escape or the reset
+  button. Export the visible plot as PNG or download the scientific ZIP.
+* **Model** and **Residuals** appear on runs with an attached
+  [physical fit](fits.md). The fit uses a separate local normalization.
+  The review shows conditional intervals from resampling events.
+  The [TIC 9054370 pixel check](pixels.md) adds two maps of missing light
+  with projected Gaia positions. Inspect both phases. A bright pixel can
+  include unresolved flux from several stars.
+* **Review** compares the BLS result with the pinned reference. TLS warnings,
+  catalog associations, coverage, centroid offsets and nearby Gaia sources
+  appear when present. Read the limitations next to each check. A recovered
+  control and a conflicting catalog association can coexist. The history
+  belongs to this specific run. Rejections and standalone notes require text.
+  Choosing **Unreviewed** reopens the record. Each saved action appends a
+  history entry. Research notes stay out of the scientific ZIP. Treat backups
+  as private because they include the database. Unsaved drafts last only for
+  this page session.
+* **System** shows persisted queue and inventory status alongside machine
+  measurements. Pause and resume set a preference for the independent worker
+  between stages. A stopped worker still needs to be launched separately.
+  See [service setup](services.md). Status refreshes every 15 seconds while
+  the tab is visible. Times shown as calendar dates use UTC. The theme
+  preference is stored in the browser.
+
+## Optional browser smoke test
+
+The browser check requires an existing, trusted ExoSeeker snapshot of the
+five completed validation runs. Use the directory containing manifest.json
+and state.sqlite. See [recovery](recovery.md) for the snapshot format.
+The check accepts a snapshot path only. It cannot target a running dashboard.
+It restores into a fresh private temporary directory, verifies the copied
+objects, serves the current source tree on an ephemeral IPv4 loopback port
+and uses a fresh headless browser profile. The script starts no worker.
+The temporary store, downloads and child server are cleaned up on success
+and ordinary test failure. A forced process kill may leave temporary files.
+
+Node.js 20 or newer, npm, an installed Chromium-based Chrome browser and
+the project .venv are needed for this test only. Keep the optional Playwright
+dependency outside the project and the deployment. From the checkout,
+install it once in an isolated directory and supply a snapshot path.
+
+```sh
+browser_tools="$(mktemp -d)"
+npm install --prefix "$browser_tools" --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+export NODE_PATH="$browser_tools/node_modules"
+export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+node scripts/check_dashboard.cjs /absolute/path/to/SNAPSHOT
+```
+
+Use the actual Chrome executable on your OS. Reuse the same NODE_PATH for
+further checks. The script requires no archive connection. It blocks page
+requests outside the temporary origin and local browser blobs.
+
+The test checks all five periods against the API, all plot modes, zoom,
+PNG export, TIC search, review validation and persistence, inert rendering
+of markup in a note, ZIP integrity and note exclusion, both worker settings,
+the theme toggle and page width at 375 px. It checks TLS, catalog and Gaia
+content when present in the snapshot. It checks the settings in SQLite
+without running discovery. It cannot certify scientific accuracy, actual
+worker response, other browser engines or physical mobile touch behavior.
+
+On 2026-12-19 UTC the script passed on macOS with Node 26.13.1,
+playwright-core 1.66.1 and local Chrome using both the 17:14:53 and
+17:27:33 UTC control snapshots. Browser checks on a separately restored store also verified
+the newer TLS warning and five nearby Gaia rows for each control run.
+
+The 17:50:42 UTC snapshot also passed with both physical fits and the
+TIC 9054370 pixel data. The test exercised the model and residual modes
+and checked both difference-image canvases for rendered content. Live
+visual checks used 1366 px desktop and 390 px mobile viewports. This
+checkout uses [port 8766](http://127.0.0.1:8766/) because another HTTP
+service shares 8765. The program default remains 8765.

@@ -33,3 +33,34 @@
 * Do not change cuts after viewing injections. Two accurate joint peaks
   failed coverage and weaker signals competed with a residual harmonic.
   Keep these failures in the record and test masking separately.
+
+## Validation review release 0.2.0
+
+* Keep the live BLS identity unchanged. Supplementary TLS results,
+  BATMAN fits, Gaia fields, source snapshots and diagnostic jobs attach
+  to known runs. This preserves the old plots and evidence hashes. A
+  changed software version alone must not trigger another transit search.
+* A period in TESS-EBs also matched the known WASP-18 planet control.
+  Present conflicting labels and check phase overlap before any exclusion.
+  Never convert pipeline agreement into a planet probability. Both BLS
+  and TLS returned the same half-period binary alias.
+* The paired masking result confounds coverage and recovery. A shared
+  template also attenuated depth in four of five shared-sample comparisons.
+  Retain the original cuts. The template is exploratory and distinct from
+  the proposed physical-model trial. Limb darkening sensitivity exceeded
+  the bootstrap spread in both planet fits. Report the conditioning.
+* Permit one 57,038,400-byte pinned target pixel product for the closest
+  Gaia neighbor case. Raw data belong in verified snapshots. Original
+  hardlinks shared an inode with the mutable named cache. Separate copies,
+  verify length and SHA-256 and recreate the cache independently at restore.
+* A staged install reused an older schema from a cached wheel. Include
+  packaged source paths in uv cache keys, force a non-editable reinstall
+  and compare built assets before switching. The browser now has local
+  review and pause controls. Keep it on IPv4 loopback with a separate
+  validation worker. No login items installed. Port 8765 was also in use
+  by a separate HTTP service. Use 8766 for this checkout.
+* Earlier test snapshots logged temporary paths in live backup events.
+  Preserve those historical records. Current integration tests suppress
+  operational logging for scratch copies. A subsequent verified worker
+  backup supersedes the temporary latest-backup time. Use independent
+  storage in production.

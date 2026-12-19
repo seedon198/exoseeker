@@ -11,6 +11,10 @@ uv sync --locked --no-editable --reinstall-package exoseeker
 .venv/bin/exoseeker export results/validation
 ```
 
+For an upgrade, stop the local pair with `.venv/bin/exoseeker stop` or stop
+the managed services before running these commands. Preserve a verified
+snapshot made with the previous version.
+
 The first command installs the project and locked dependencies. Repeat after
 code changes with workers stopped. On this Mac hidden .pth files made editable
 imports unreliable. Plain uv run can silently replace the installed package.
@@ -29,12 +33,12 @@ Check the scientific outcomes separately.
 .venv/bin/python -m pytest -q
 EXOSEEKER_TEST_DATA=data .venv/bin/python -m pytest -q
 .venv/bin/ruff check .
-.venv/bin/exoseeker dashboard
+.venv/bin/exoseeker dashboard --port 8766
 ```
 
 The first test command skips checks requiring local data. The second expects
 a completed canonical validation store and uses temporary copies for fault
 injection. No archive access in the tests. The last command starts the
-[read-only UI](http://127.0.0.1:8765/). See [operations](operations.md)
+[local review UI](dashboard.md) in the foreground. See [operations](operations.md)
 and [services](services.md) for the independent worker. No login item is
 installed by package installation.

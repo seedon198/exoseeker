@@ -5,17 +5,22 @@
   changes are detected on reacquisition only. There is no general survey
   cursor, release promotion, target prioritizer or campaign manager.
 * One strongest BLS peak, one median detrend and one quality policy. Long
-  periods, single events, multiple companions, TLS, TTVs and circumbinary
+  periods, single events, multiple companions, TTVs and circumbinary
   systems are outside the validated domain. The [trial record](../experiments/README.md)
   shows a residual harmonic and mask sensitivity. A star with no catalogued
   planet cannot be labeled a negative. No calibrated thresholds or yield.
-* Reference matching uses selected rows. Broader catalogs have access probes
-  only. ADS required authorization and the Triple-9 VizieR probe returned
-  HTTP 404. See [coverage](../research/catalog_coverage.md). No centroid,
-  neighbor, pixel, false-positive probability or priority assessment yet.
-* Read-only control UI. No candidate ledger, merge/split audit, scientific
-  notes, follow-up workflow, review actions or UI management controls.
-  No automatic promotion to candidates. No remote authentication or support.
+* [TLS](tls.md), [detrending](detrending.md), [model fits](fits.md) and
+  [template subtraction](mask_comparison.md) are separate control experiments.
+  Error bars are conditional. No independent validation of binary rejection,
+  automated source identification or astrophysical false-positive probability.
+* [Five-source checks](catalogs.md) use selected TICs. Host aliases,
+  literature, false-positive lists and independent searches are incomplete.
+  ADS required authorization in the probe. [Gaia](gaia.md) identifications
+  are provisional. One [pixel follow-up](pixels.md) leaves blending unresolved.
+* Review and notes attach to validation runs. No candidate population,
+  merge/split audit, calibrated ranking, remote authentication or automatic
+  follow-up. Use only on a trusted local account. Preserve experiment files
+  separately if they have not been attached.
 * One worker recommended. Memory and disk checks are between jobs. No CPU,
   byte-rate, total archive or host-wide quota enforcement. A hung process
   or unresponsive kernel needs a supervisor. Directory sync uses POSIX

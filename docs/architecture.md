@@ -1,6 +1,6 @@
 # Architecture
 
-One local store, separate worker and read-only UI processes. SQLite in WAL
+One local store, separate worker and interactive review processes. SQLite in WAL
 mode is the state authority. Files hold immutable scientific payloads. The
 worker uses a small validation manifest as the source inventory. A future
 archive reconciler should feed the same graph after release validation.
@@ -40,3 +40,18 @@ only exact approved public product names and then advances the cursor. A crash
 between scheduling and cursor update may replay the page. Job uniqueness
 makes this safe. API failures retain prior results. This limited monitor does
 not authorize the broader planned release pipeline.
+
+## Review and experimental evidence
+
+The worker also computes event sampling and relative centroid motion as
+a separate descendant of the search and original products. Catalog checks
+run when due on idle cycles, independently of scientific stage identities.
+A single local worker holds an OS lock. The dashboard has no job executor.
+Its writes are limited to append-only notes and dispositions, and the
+pause preference. Loopback, host and same-origin checks restrict browser
+access. Local processes on the machine are trusted.
+
+TLS, Gaia, physical fits and pixel diagnostics have independent reproduction
+commands. Imported records link by exact inputs. The original report is
+immutable. An export derives a new ZIP with a supplement and base hash.
+Review notes stay in the private store. Backups contain the private store.

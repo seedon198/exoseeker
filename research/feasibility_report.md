@@ -71,3 +71,14 @@ PY
 2. Demonstrate positive and false-positive controls, injection completeness, matched false-alarm performance and parameter accuracy across the proposed regime. Require a defensible follow-up burden and explicit scientific reason to proceed.
 3. Pass the operational acceptance tests including interruption, restore and extended unattended evaluation. Define resource caps and stop conditions.
 4. Present updated evidence, failures, uncertainties and a specific campaign configuration to the owner for explicit approval of **both** feasibility and campaign. Neither a positive control nor a benchmarking result grants permission for discovery. External contact, publication and large downloads remain separate decisions.
+
+## Development evidence added 2026-12-19 UTC
+
+The [paired control experiment](../docs/mask_comparison.md) is exploratory.
+It uses a phase template on one previously inspected host, with only five
+injections. Two changes to the recovery outcome arose from window coverage.
+This cannot settle hypothesis B. The [physical fits](../docs/fits.md)
+give a starting point for another subtraction test. The [catalog conflict](../docs/catalogs.md)
+and [pixel control](../docs/pixels.md) require explicit tests of mistaken
+vetoes and unresolved blends. None of the three prospective hypotheses
+has been adjudicated. The recommendation remains bounded validation.

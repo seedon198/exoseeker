@@ -58,7 +58,7 @@ under results/validation or regenerate them with the export command.
 
 ## Acceptance ledger
 
-The last full local run of
+The initial acceptance run of
 `EXOSEEKER_TEST_DATA=data .venv/bin/python -m pytest -q` passed **14 tests**
 in 21.03 s, with one Starlette warning about the test client's HTTPX adapter.
 Tests combine assertions across requirements. They do not establish 36 passes.
@@ -72,11 +72,11 @@ the same files. Inspected the joint WASP-18 diagnostic plot.
 | 3–4 | Five injections on one host, two identical replays. One recovery per arm. No calibrated completeness, precision or false-alarm measurement. |
 | 5–6, 15–18 | Duplicate submission, store reopen, graph reuse, real Sector 3 addition and exact equality of reconstructed WASP-18 signal dictionaries passed. |
 | 7–14 | SIGKILL subprocess tests during local partial copy, after median calculation and during BLS. Simulated expiry by setting lease deadline to zero in test stores. Three abandoned attempts recovered, 16 successful stages for two runs. Stream exception simulated separately. Live MAST range 0–31 followed by 32–2004479 returned 206, assembled bytes matched the full SHA-256. No physical power cut tested. |
-| 19–22 | Revision and grid changes tested at graph level. Changed test reference snapshot reran comparison and report with no new search. No deployed second algorithm or automatic remote catalog refresh. |
-| 23–24 | **Open.** No multi-algorithm candidate aggregation. |
+| 19–22 | Revision and grid changes tested at graph level. Changed test reference snapshot reran comparison and report with no new search. The second build adds a TLS comparison and scheduled remote catalog refresh. The schedule has not run for a full week. |
+| 23–24 | BLS and TLS evidence aggregated on five matched validation runs. Unique candidate IDs and split/merge operations remain open. |
 | 25–26 | In an isolated restore, worker and UI started separately. Loopback status showed 40 completed jobs and five reports. Stopped UI, heartbeat advanced and CLI pause/resume changed worker state. Worker shut down gracefully. No actual login/reboot test. |
 | 27–30 | Injected inventory outage, interrupted stream, retries, excess disk reserve and pause tested. No physical network disconnection or actual disk exhaustion. |
-| 31–32 | Online backup, restore to new root, comparison equality, all report ZIPs and hashes verified. Damaged database copy rejected. Corrupt search artifact rebuilt alone on a temporary restore. No candidate or human review history exists to test yet. |
+| 31–32 | Online backup, restore to new root, comparison equality, all report ZIPs and hashes verified. Damaged database copy rejected. Corrupt search artifact rebuilt alone on a temporary restore. The second build separately tested restored review history. No real candidates exist. |
 | 33–35 | No AI clients or credentials required. Bit-identical trial JSON and equal recovered WASP-18 signals on local replay. Test inputs isolated, real downloads allowlisted by hash, injection files explicitly labeled. Other platforms and full cross-version reproduction remain untested. |
 | 36 | **Open.** Short process lifecycle checks only. No extended unattended soak. |
 
@@ -116,3 +116,41 @@ layouts, five signal views, PNG download, zoom, light/dark themes, review
 actions, validation and history. Review records are separate from scientific
 reports and excluded from downloaded ZIPs. The first integrated run passed
 29 tests in 37.66 seconds. More checks are tracked below.
+
+## Validation release 0.2.0 · 2026-12-19 UTC
+
+The store contains 45 completed stage jobs on four stars and five TESS
+light curves. Thirteen linked JSON payloads provide 14 associations across
+five runs. These comprise five TLS results, four Gaia fields, two physical
+fits and two stages of the TIC 9054370 aperture investigation. Schema 5
+also keeps the original target pixel file in the immutable object set.
+No detections were promoted to a candidate population.
+
+| Measurement | Development result | Scope |
+| --- | --- | --- |
+| [Coverage](scientific_methods.md) | WASP-18 sector 2 had 27/28 supported windows, sectors 2+3 had 46/48. WASP-4 had 18/18. TIC 8989778 and TIC 9054370 had 42/43 and 16/16. | Three or more samples each in center and both shoulders. |
+| [Physical fits](fits.md) | WASP-18 b period 0.94145243 d, duration 2.1914 h. WASP-4 b period 1.33823307 d, duration 2.1690 h. | Two selected systems. 256 resamples each. Conditional errors omit important model uncertainty. |
+| [Alternative filters](detrending.md) | Ten BLS searches. Quadratic detrending decreased the two planet controls' fitted box depths by about 7–8%. | Shared observations. No reliable absolute attenuation estimate. |
+| [Paired injections](mask_comparison.md) | Joint search recovered 4/5 after phase template subtraction and 1/5 after masking. Two changes were due to coverage. Three paired reports reproduced the same outcomes. | Post hoc, one host. Neither completeness nor an improved false-positive rate has been demonstrated. |
+| [Pixel analysis](pixels.md) | 16 actual difference images. Both phase stacks peak at (6, 6). One neighbor projects into (6, 7). | Unresolved blends remain possible. This is an EB development control. |
+
+The full local command `EXOSEEKER_TEST_DATA=data .venv/bin/python -m pytest -q -rs`
+passed **58 tests in 17.02 s** with one Starlette HTTPX deprecation warning.
+Ruff lint and format, both uv lock checks, JavaScript syntax and diff checks
+passed. Installed package contents matched 26 staged source and asset files.
+The [browser check](dashboard.md) passed on a restored private snapshot,
+including all seven plot modes on the joint control, pixel canvases, note
+persistence, ZIP privacy, settings and responsive views. Test writes used
+temporary stores. A corrupted catalog summary on a copy correctly blocked
+export. Earlier scratch backups had updated the operational backup time.
+A regression test now checks that scratch snapshots leave that record alone.
+
+Starting twice used the same two processes. A temporary pair passed
+start/stop, failed-start rollback and unrelated-PID protection. The older
+foreground dashboard was replaced with a detached loopback dashboard
+on 8766 and one detached validation worker. The prior port was occupied
+by a separate server. The worker made a verified snapshot at 17:50:42 UTC.
+Both services persisted past the launching shell. No login item or boot
+service was enabled. The backup directory is on this Mac. No evidence of
+survival of hardware loss or multi-day uptime. Acceptance 36 remains open.
+See [operations](operations.md) and [remaining gates](next_steps.md).
