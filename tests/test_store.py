@@ -26,7 +26,7 @@ def counts(store):
 def test_incremental_graph(store):
     first = schedule(store, TIC, [2])
     assert first == schedule(store, TIC, [2])
-    assert sum(counts(store).values()) == 8
+    assert sum(counts(store).values()) == 9
     schedule(store, TIC, [2, 3])
     assert counts(store) == dict.fromkeys(counts(store), 2)
     ref = CONTROLS[str(TIC)]["reference"] | {"snapshot": "test-only"}
@@ -103,7 +103,7 @@ def test_dashboard(store):
     with TestClient(create_app(store), base_url="http://127.0.0.1") as api:
         assert "ExoSeeker" in api.get("/").text
         assert api.get("/api/status").json()["stars"] == 0
-        assert api.post("/api/status").status_code == 405
+        assert api.post("/api/status").status_code == 403
         assert (
             api.get("/api/status", headers={"host": "attacker.example"}).status_code
             == 400

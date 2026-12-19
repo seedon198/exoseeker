@@ -10,7 +10,7 @@ from urllib.parse import urljoin, urlparse
 import numpy as np
 import requests
 
-from . import science
+from . import diagnostics, science
 from .store import encode, identity, sha
 
 CONTROLS = json.loads(Path(__file__).with_name("controls.json").read_text())
@@ -30,6 +30,7 @@ def schedule(store, tic, sectors=None, grid=None, reference=None):
     configs = []
     validated = []
     processed = []
+    original = []
     with store.db(True) as db:
 
         def add(stage, cfg, *parents):
@@ -43,6 +44,7 @@ def schedule(store, tic, sectors=None, grid=None, reference=None):
             configs.append(config)
             raw = add("download", config)
             val = add("validate", {"sector": sector}, raw)
+            original.append(raw)
             validated.append(val)
             processed.append(add("preprocess", science.PREP, raw, val))
         if not configs or (sectors and {c["sector"] for c in configs} != set(sectors)):
@@ -57,6 +59,8 @@ def schedule(store, tic, sectors=None, grid=None, reference=None):
             "INSERT OR IGNORE INTO runs VALUES(?,?,?)",
             (report, encode(manifest), time.time()),
         )
+        extra = add("diagnostics", diagnostics.CONFIG, signal, *original)
+        db.execute("INSERT OR IGNORE INTO run_diagnostics VALUES(?,?)", (report, extra))
     return report
 
 
@@ -194,6 +198,8 @@ def execute(store, job, temp):
             temp.write_text(
                 encode(science.compare(read(0), cfg["reference"], cfg["limits"]))
             )
+        case "diagnostics":
+            temp.write_text(encode(diagnostics.diagnose(paths[1:], read(0), cfg)))
         case "report":
             from .report import bundle
 

@@ -92,3 +92,18 @@ on the uninjected control found only 30 of 1,197 retained in-box samples
 in the central halves of the winning boxes. Removing two orbital-frequency
 terms changed the highest peak. This is evidence of sensitivity to masking
 and model choice. The original trial outcomes stand.
+
+## Second build · 2026-12-19 UTC
+
+A pre-migration online snapshot was taken. Schemas 3 and 4 add append-only
+review events, catalog snapshots, cross-checks, evidence links and independent
+diagnostic jobs. All 40 prior jobs and five original report identities were
+retained. Only five new centroid and coverage checks ran. See [catalog
+protocol](catalogs.md), [Gaia fields](gaia.md), [TLS comparison](tls.md) and
+[alternative filtering](detrending.md). No wider campaign was enabled.
+
+Five catalog sources returned data. Both WASP-18 runs have conflicting PS/TOI
+and TESS-EBs labels. Both planet controls and both eclipsing binaries also
+passed the BLS/TLS timing consistency diagnostic. A shared period does not
+distinguish these classes. All four Gaia DR3 neighborhoods are attached
+using their exact Sector 2 product pins. The live store has no test reviews.

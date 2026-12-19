@@ -186,7 +186,7 @@ def test_sigkill_replay_and_increment(live, tmp_path, monkeypatch):
             db.execute(
                 "SELECT count(*) FROM attempts WHERE outcome='completed'"
             ).fetchone()[0]
-            == 16
+            == 18
         )
         assert (
             db.execute("SELECT count(*) FROM jobs WHERE stage='preprocess'").fetchone()[

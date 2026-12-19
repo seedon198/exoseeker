@@ -1,8 +1,10 @@
+import fcntl
 import json
 import logging
 import shutil
 import threading
 import time
+from contextlib import contextmanager
 from logging.handlers import RotatingFileHandler
 
 import psutil
@@ -65,7 +67,35 @@ def step(store, job, log, tries=4):
     return record
 
 
-def run(
+@contextmanager
+def worker_lock(store):
+    # One scheduler per local store. The OS releases the lock even on SIGKILL.
+    with (store.root / "worker.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError("A worker is already active for this store") from exc
+        yield
+
+
+def catalog_due(store, now, days):
+    if not days:
+        return False
+    with store.db() as db:
+        last = db.execute("SELECT max(checked) FROM catalog_checks").fetchone()[0] or 0
+        has_reports = db.execute(
+            "SELECT 1 FROM jobs WHERE stage='report' AND state='completed' LIMIT 1"
+        ).fetchone()
+    previous = max(last, float(store.setting("catalog_attempt", "0")))
+    return bool(has_reports) and now >= previous + days * 86400
+
+
+def run(store, stop, **options):
+    with worker_lock(store):
+        return work_loop(store, stop, **options)
+
+
+def work_loop(
     store,
     stop,
     continuous=False,
@@ -76,6 +106,7 @@ def run(
     backup_dir=None,
     sync_hours=24,
     snapshot_cap=14,
+    catalog_days=7,
 ):
     log = logging_setup(store)
     store.verify(repair=True)
@@ -123,6 +154,16 @@ def run(
 
                     if sync_one(store, sync_hours * 3600):
                         stop.wait(2)
+                        continue
+                    if catalog_due(store, now, catalog_days):
+                        from .catalogs import refresh
+
+                        store.set("catalog_attempt", str(now))
+                        store.set("status", "catalog refresh")
+                        try:
+                            refresh(store)
+                        except Exception as exc:
+                            store.event("catalog failure", str(exc).split("?")[0][:300])
                         continue
             if not continuous:
                 if reason:

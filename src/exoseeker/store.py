@@ -63,12 +63,16 @@ class Store:
         with self.db() as db:
             db.execute("PRAGMA journal_mode=WAL")
             v = db.execute("PRAGMA user_version").fetchone()[0]
-            if v == 0:
-                db.executescript(SCHEMA.read_text())
-            if v <= 1:
-                db.executescript(SCHEMA.with_name("002.sql").read_text())
-            elif v != 2:
+            migrations = [
+                SCHEMA,
+                SCHEMA.with_name("002.sql"),
+                SCHEMA.with_name("003.sql"),
+                SCHEMA.with_name("004.sql"),
+            ]
+            if v < 0 or v > len(migrations):
                 raise RuntimeError(f"Unsupported schema {v}")
+            for path in migrations[v:]:
+                db.executescript(path.read_text())
 
     @contextmanager
     def db(self, write=False):
