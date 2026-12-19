@@ -1,0 +1,38 @@
+[
+  {
+    "tic": 9054370,
+    "sector": 29,
+    "product": "tess2020238165205-s0029-0000000009054370-0193-s_lc.fits",
+    "obsid": 27898903,
+    "release_mjd": 59158,
+    "sha256": "00ee552bf5f862d47ada8fb41c4c3364e5211065806bb440558cbe472434c9f0",
+    "bytes": 1915200
+  },
+  {
+    "tic": 100100827,
+    "sector": 29,
+    "product": "tess2020238165205-s0029-0000000100100827-0193-s_lc.fits",
+    "obsid": 27903016,
+    "release_mjd": 59158,
+    "sha256": "c89434e50db863e589c9321cf29c93e449ef1526f1a9db19552446b721fd0949",
+    "bytes": 1915200
+  },
+  {
+    "tic": 100100827,
+    "sector": 30,
+    "product": "tess2020266004630-s0030-0000000100100827-0195-s_lc.fits",
+    "obsid": 27975070,
+    "release_mjd": 59173,
+    "sha256": "9700ddc79f8cd2e7527b50c4f0268c2597d00eda73f9b785d7a93909cf02ad26",
+    "bytes": 1998720
+  },
+  {
+    "tic": 402026209,
+    "sector": 28,
+    "product": "tess2020212050318-s0028-0000000402026209-0190-s_lc.fits",
+    "obsid": 27822320,
+    "release_mjd": 59121,
+    "sha256": "38d6cc7826e61450ddb7c1f9330d398c6910a11d2647fc6bf529aea0ea731fc4",
+    "bytes": 1848960
+  }
+]
