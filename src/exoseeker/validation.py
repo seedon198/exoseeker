@@ -21,6 +21,7 @@ REPORT = {
     "pilot": "report.json",
     "multi": "report.json",
     "single": "report.json",
+    "prospective": "report.json",
 }
 
 
@@ -269,6 +270,10 @@ def validate_record(db, key):
         identity(manifest) != key
         or manifest != dict(study=study, files=files)
         or not any(f["name"] == REPORT[study] and f["digest"] == tag for f in files)
+        or (
+            study == "prospective"
+            and {f["name"]: f["digest"] for f in files} != SYSTEM_PINS[study]
+        )
     ):
         raise ValueError("Invalid study manifest")
     return files, json.loads(report)
