@@ -1,0 +1,17 @@
+{
+  "schema": "exoseeker.single_reference.v1",
+  "access_date_utc": "2026-12-19",
+  "target": "TOI-2180 b",
+  "tic": 298663873,
+  "sector": 19,
+  "paper": "Dalba et al., The Astronomical Journal 163, 61, February 2022",
+  "doi": "https://doi.org/10.3847/1538-3881/ac415b",
+  "archive": "https://exoplanetarchive.ipac.caltech.edu/overview/TOI-2180%20b",
+  "row": "Dalba et al. 2022 discovery solution, first column in planetary parameters",
+  "midpoint_bjd_tdb": 2458830.7652,
+  "midpoint_error_d": 0.0010,
+  "duration_h": 24.096,
+  "duration_error_h": [-0.074, 0.077],
+  "test_timing_h": 2,
+  "test_duration_fraction": 0.35
+}
