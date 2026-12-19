@@ -62,9 +62,9 @@ from statistics import NormalDist
 
 z = NormalDist().inv_cdf
 for q in (0.20, 0.50):
-    print(ceil((q - 0.10**2) * (z(1 - 0.05 / 6) + z(0.80))**2 / 0.05**2))
+    print(ceil((q - 0.10**2) * (z(1 - 0.05 / 6) + z(0.80)) ** 2 / 0.05**2))
 for q in (0.01, 0.02):
-    print(ceil(q * (z(0.975) + z(0.90))**2 / 0.005**2))
+    print(ceil(q * (z(0.975) + z(0.90)) ** 2 / 0.005**2))
 print(ceil(log(0.05) / log(0.95)))
 ```
 

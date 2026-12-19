@@ -17,7 +17,25 @@ Review the [feasibility assessment](research/feasibility_report.md) and
 * [Catalog coverage](research/catalog_coverage.md) · [opportunities](research/research_gaps.md)
   · [selection protocol](research/target_selection_strategy.md)
 
-## Run the controls
+## Current local deployment
+
+On this Mac the worker and [dashboard](http://127.0.0.1:8766/) run as
+separate [login services](docs/services.md). Open [Studies](http://127.0.0.1:8766/#studies)
+for completed controls and the checkpointed two-host calibration.
+[System](http://127.0.0.1:8766/#system) shows sampling gaps, audits,
+synchronization and backup status. A closed browser is fine. Logged-out,
+sleeping and powered-off machines do no scheduled work.
+
+Check a running installation from this directory without modifying its
+environment. Use a matching release for the database schema.
+
+```sh
+.venv/bin/exoseeker status
+.venv/bin/exoseeker soak
+.venv/bin/exoseeker verify
+```
+
+## Run the controls in a fresh checkout
 
 From this checkout with uv installed, use
 
@@ -37,7 +55,7 @@ another disk. Read [dependencies](docs/dependencies.md) before redistribution.
 
 ## What the controls show
 
-Two known planets recovered. Both catalogued eclipsing binaries also had
+The original four-host queue recovered two known planets. Both catalogued eclipsing binaries also had
 strong signals. [BLS and TLS](docs/tls.md) agreed even on a half-period
 alias. [Five catalog checks](docs/catalogs.md) found conflicting labels for
 WASP-18. No control is an unreported candidate. No survey rate is calibrated.
@@ -48,4 +66,12 @@ WASP-18. No control is an unreported candidate. No survey rate is calibrated.
   checks catalog snapshots separately from the BLS search.
 * Compare the [original injections](experiments/README.md) and [paired masking
   experiment](docs/mask_comparison.md). Five injections into one host are
-  development data. Keep the held-out population separate.
+  development data. See the larger [paired trial](docs/paired_trials.md)
+  and [conditional calibration](docs/calibration.md) for follow-up.
+* Read the [12-host pilot](docs/benchmark_pilot.md) and its [two binary
+  exceptions](docs/pilot_diagnostics.md). All six planet ephemerides matched.
+  Four of six binaries matched and were flagged. Keep the two other outcomes
+  in the denominator. These targets have now been inspected.
+* Inspect the [three-pass TOI-270](docs/multi.md) and [single-event TOI-2180 b](docs/single.md)
+  recoveries. These selected systems test their algorithms on specific
+  inputs. No survey performance, candidate status or novelty follows.

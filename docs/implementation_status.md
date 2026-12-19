@@ -227,3 +227,52 @@ SQL, JSON, CSS, JS, SVG and HTML bytes with the checkout. The original
   Worker sampling began at 18:18:01 UTC. The 48-hour window, scheduled
   catalog interval, external storage recovery, resource-limit stress and
   multi-day unattended acceptance remain open. No wide search or publication.
+
+## Schema 9 and recovery rehearsal · 2026-12-19 UTC
+
+The original acceptance table is a historical baseline. The following
+evidence supplements it.
+
+* **Science (1–4, 23–24).** The isolated [TOI-270 test](multi.md)
+  recovered c, d and b in successive passes over Sectors 3–5. The
+  [TOI-2180 b test](single.md) recovered a single 22-hour dip centered
+  1.34 minutes early on a 10-minute grid. Five further PDCSAP peaks and
+  five further SAP peaks remain unresolved. The two series share pixels.
+  No period was assigned. The [pilot error analysis](pilot_diagnostics.md)
+  reproduced both discordant binary peaks. Expanding the allowed width
+  did not resolve the physical interpretation. The original metrics stand.
+  Ten original measurements remain grouped into four control signals.
+  Stable group IDs and audited splits and merges now have tests. Discovery
+  candidates, classification probabilities and survey error rates remain open.
+* **Upgrade and restart (5–8, 15–16, 25–26, 31–35).** Verified the
+  rehearsal migration from schema 8 with 443 pairs, 139 study file links
+  and 46 job attempts intact. At 18:31:32 UTC the managed worker closed
+  gracefully with 454 checkpoints on disk and in SQLite. Reinstalled the
+  locked non-editable package, migrated, attached two archives with 14 and
+  10 files respectively and verified all objects. At 18:31:35 both
+  LaunchAgents were serving again. Calibration advanced beyond 454 with
+  the original recipe. No original job reran. Package label 0.2.0, runtime
+  revision `257bdc5`, all 41 installed code, schema, configuration and UI
+  assets compared byte for byte.
+* **Backups and recovery.** The scheduled 18:31:35 snapshot
+  `backups/20261219T183135Z-e5043741` passed an isolated restore. The
+  summary matched the saved boundary. All 454 reconstructed trial files and
+  the recipe matched the producer's originals. The new
+  [crash rehearsal](../scripts/check_calibration_restart.py) separately
+  restored that snapshot, killed only its scratch supervisor after 455,
+  and verified the replacement adopted the same writer. Observed 457
+  trials after adoption, 458 after orderly closure and all 46 original
+  job attempts unchanged. No live worker was killed.
+* **Tests.** With the five real-data environment variables documented in
+  [installation](installation.md), the release suite passed 147 tests in
+  27.39 seconds with a Starlette HTTPX deprecation warning. Chrome
+  exercised both new figures and five tabs on a fresh restore. Read-only
+  live checks found no page errors or overflow at 320, 390, 740, 850,
+  940 and 1366 px. A synthetic unit test verified the final calibration
+  download rejects incomplete and corrupt histories. Real completion
+  remains pending.
+* **Continuity (36).** The worker retains 14 days of detailed telemetry
+  and logs aggregate closed 48-hour windows, including gaps. The current
+  window began at 18:18 UTC. No extended stability pass or unattended
+  reboot is claimed. The development calibration is enabled only on the
+  two previously identified development hosts. This does not enable a survey.

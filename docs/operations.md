@@ -187,8 +187,8 @@ a discovery campaign.
 
 The initial 18:18 UTC launchd installation on 2026-12-19 predates the additional
 [supervisor recovery](../src/exoseeker/experiment.py) and [scheduled
-retry safeguards](../src/exoseeker/worker.py) and schema 9. Those changes
-apply after a controlled rebuild and restart with that code. Check the
+retry safeguards](../src/exoseeker/worker.py) and schema 9. The rebuild, migration and restart completed
+at 18:31:35 UTC. The supervised calibration resumed from trial 454. Check the
 [deployment record](implementation_status.md) for the latest completed
 maintenance. A commit alone does not update an installed non-editable
 package. Never synchronize an environment under an active worker. See the

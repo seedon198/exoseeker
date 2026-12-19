@@ -93,3 +93,27 @@ and checked both difference-image canvases for rendered content. Live
 visual checks used 1366 px desktop and 390 px mobile viewports. This
 checkout uses [port 8766](http://127.0.0.1:8766/) because another HTTP
 service shares 8765. The program default remains 8765.
+
+## Grouped controls and studies
+
+The [Signals tab](http://127.0.0.1:8766/#signals) groups BLS and TLS
+measurements with shared transit windows. Read the [review guide](signal_review.md)
+before splitting or merging. The group priority explains why the signal
+needs attention. The controls are already known objects.
+
+[Studies](http://127.0.0.1:8766/#studies) shows a separate calibration
+progress counter with pause and resume. Counts advance after a verified
+database commit. The worker may finish its current pair before pausing.
+A verified final JSON is available after all pairs finish. The pilot and
+earlier paired injections retain separate ZIP downloads, denominators
+and caveats. The TOI-270 and TOI-2180 b studies include archived figures.
+Select a figure to view it at full size. The original FITS bytes, protocols
+and measurements are included in those two downloads. These studies do
+not increment the original control job counters.
+
+[System](http://127.0.0.1:8766/#system) shows the last 48 hours of worker
+samples, recent integrity checks and the last closed sampling window once
+available. Two-minute samples may miss shorter outages. **Request backup**
+queues a verified snapshot on the worker. Monitor completion, retry time
+and the snapshot cap. See [recovery](recovery.md). The dashboard never
+selects arbitrary server paths or runs the detector.

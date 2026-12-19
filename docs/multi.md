@@ -110,8 +110,9 @@ parent fails closed. For a deliberate clean replay pass a fresh
 `--output DIRECTORY` to both commands. Compare signals and masks across
 fresh runs because runtime and timestamps will change.
 
-Preserve the ignored `results/multi` directory separately from the
-operational database. It includes the original `ps.csv`, TAP URL, CAOM
+Keep the ignored `results/multi` directory or its [verified study
+archive](operations.md). The original files have also been attached to
+the local store and included in the 18:31:35 UTC snapshot. It includes the original `ps.csv`, TAP URL, CAOM
 inventory and FITS files. A fresh download reacquires only the three
 FITS products. Tests using `EXOSEEKER_MULTI` require the prior metadata
 snapshots for independent label verification. The metadata queries are

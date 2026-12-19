@@ -106,3 +106,27 @@
   how often arms disagree. Estimate that range and simulate the joint
   decision rule on independent host groups before proposing a population
   or compute budget. These calculations authorize no discovery run.
+
+## Service and validation boundaries · 2026-12-19 UTC
+
+* Use per-user launchd supervision for the current Mac. Test supervisor
+  recovery on a private clone so that killing the test process cannot stop
+  the installed worker. Adopt a running calibration writer only if PID,
+  creation time, user, command and working directory agree. Its writer
+  lock remains authoritative. Retry failed snapshots separately from the
+  daily success interval. The web UI queues requests without access to a
+  user-provided path.
+* Include study inputs, protocols, all independent measurements and rendered
+  figures in immutable manifests. A checksum failure blocks that export.
+  The system studies are pinned to specific archived files, including
+  timestamps. A rerun needs independent provenance. Keep synthetic
+  experiments and validation signals separate.
+* Preserve all original pilot scores. The [two post hoc checks](pilot_diagnostics.md)
+  show why a wider box can satisfy a duration-dependent rule despite worse
+  event timing. Future protocols should specify independent timing
+  tolerances before inspecting outcomes. For [TOI-2180 b](single.md)
+  report an event and conditional recurrence tests. Never assign a
+  period from the external reference to the blind search.
+* Record 48-hour windows of two-minute samples. Keep summary counts even
+  after the raw sampling history expires. An empty slot is missing evidence.
+  A complete set of samples cannot establish continuous availability.

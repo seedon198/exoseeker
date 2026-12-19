@@ -5,7 +5,10 @@ target trigger budget after the [earlier experiment](paired_trials.md)
 found unequal trigger counts. All underlying observations already informed
 development. No new observations, pilot hosts, prospective science validation,
 publishable detection thresholds or candidate decisions enter this run.
-All synthetic and transformed records stay outside the live science store.
+Synthetic and transformed records live under a separate experiment path.
+The worker mirrors verified progress into dedicated calibration tables in
+the same database as the operational queue. They never become detections,
+signal groups or reviews. See [checkpoint storage](calibration_store.md).
 
 ## Design
 

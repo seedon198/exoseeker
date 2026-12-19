@@ -25,15 +25,31 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
 
 ## Next session
 
-First reproduce the [acceptance ledger](implementation_status.md) with the
-locked install and existing store. Avoid a fresh download if hashes match.
-Review the [paired subtraction result](mask_comparison.md), [model
-sensitivity](fits.md), [conflicting labels](catalogs.md) and [pixel
-limitations](pixels.md). Predefine a common observable-event rule and
-blind timing and period cuts. Keep the five original failures or successes
-as development evidence. Test binary and variability controls with known
-labels hidden from the search. Preserve the one-host experiment separately.
-Before increasing the target count, pre-register host splits, expand the
-impostor taxonomy and quantify the resource budget and required sample size.
-Define the held-out evaluation once, separate from this exploratory work.
-Address [open issues](known_issues.md) before any launch decision.
+1. Inspect the [deployment log](implementation_status.md), `git status`,
+   `.venv/bin/exoseeker status`, `.venv/bin/exoseeker verify` and
+   `.venv/bin/exoseeker soak`. Check [System](http://127.0.0.1:8766/#system)
+   for backup capacity, audit alerts, gaps, retry state and recent events.
+   Never reinstall packages under the running worker. A restored copy
+   selected with `--root` is the test environment. Preserve a separate
+   copy of the git history and verified backups on independent storage.
+2. Check the [4,638 paired trials](calibration.md) without starting a second
+   producer. After completion download the verified report from
+   [Studies](http://127.0.0.1:8766/#studies). Verify the final snapshot
+   independently and compare trigger intervals by host before interpreting
+   recovery, common-event sensitivity and aliases. Preserve failures. Even
+   a complete run cannot validate real-star false-alarm rates.
+3. Inspect the first full sampling window beginning in the 18:18 UTC slot
+   on 2026-12-19. Review health, events, backup verification, CPU and storage
+   behavior, continued archive polling and service restarts together. Missing
+   samples count as gaps. A service restart was deliberate during maintenance.
+   Further physical reboot and outage tests require a safe maintenance plan.
+4. Treat the [pilot](benchmark_pilot.md) as spent. Keep both
+   [binary errors](pilot_diagnostics.md) in the original results. The
+   [iterative](multi.md) and [single-event](single.md) hosts are selected
+   development controls. Design new held-out populations and independently
+   verify labels. Address [open issues](known_issues.md), [conflicting
+   catalog evidence](catalogs.md) and [unresolved blending](pixels.md).
+5. Before any search campaign, complete the [feasibility review](../research/feasibility_report.md),
+   freeze a campaign specification and resource limits, meet scientific and
+   operational gates, and obtain explicit owner approval. Never treat
+   overnight autonomy or a passing test suite as permission to launch.
