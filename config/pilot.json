@@ -1,0 +1,218 @@
+{
+  "schema": "exoseeker.pilot.protocol.v1",
+  "sample": "held-out pilot",
+  "accessed_utc": "2026-12-19",
+  "science_sha256": "1605a0a5a7888f0da8c1a5135a30d6b7fdb5825afc71857c8f411ca52c35c8cf",
+  "prep": {
+    "window_d": 0.75,
+    "gap_d": 0.2,
+    "quality": 0,
+    "flux": "PDCSAP_FLUX"
+  },
+  "grid": {
+    "low_d": 0.5,
+    "high_d": 8.0,
+    "hours": [
+      1,
+      1.5,
+      2,
+      2.5,
+      3,
+      4,
+      5
+    ],
+    "frequency_factor": 2,
+    "oversample": 10
+  },
+  "period_relative": 0.002,
+  "planet_epoch_minutes": 20,
+  "eb_epoch_widths": 1,
+  "eb_period_ratios": [
+    0.5,
+    1.0,
+    2.0
+  ],
+  "minimum_events": 3,
+  "development_tics": [
+    8989778,
+    9054370,
+    100100827,
+    402026209
+  ],
+  "cases": [
+    {
+      "tic": 9209932,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000009209932-0121-s_lc.fits",
+      "kind": "EB",
+      "name": "TIC 9209932 signal 1",
+      "period_d": 3.5225328745456954,
+      "epoch_bjd_tdb": 2458354.7129679825,
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "date": "2021-09-16 17:39:17.253942"
+    },
+    {
+      "tic": 9727392,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000009727392-0121-s_lc.fits",
+      "kind": "EB",
+      "name": "TIC 9727392 signal 1",
+      "period_d": 4.534567929703335,
+      "epoch_bjd_tdb": 2458355.324723233,
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "date": "2021-09-16 17:40:20.330532"
+    },
+    {
+      "tic": 25078924,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000025078924-0121-s_lc.fits",
+      "kind": "EB",
+      "name": "TIC 25078924 signal 1",
+      "period_d": 0.904382677425188,
+      "epoch_bjd_tdb": 2458325.9614258097,
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "date": "2021-09-16 17:36:25.130303"
+    },
+    {
+      "tic": 30313682,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000030313682-0121-s_lc.fits",
+      "kind": "EB",
+      "name": "TIC 30313682 signal 1",
+      "period_d": 5.727367397661838,
+      "epoch_bjd_tdb": 2458329.896939948,
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "date": "2021-09-16 17:36:20.338299"
+    },
+    {
+      "tic": 31796120,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000031796120-0121-s_lc.fits",
+      "kind": "EB",
+      "name": "TIC 31796120 signal 1",
+      "period_d": 1.9941898549146564,
+      "epoch_bjd_tdb": 2458326.906755181,
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "date": "2021-09-16 17:39:22.470624"
+    },
+    {
+      "tic": 31850842,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000031850842-0121-s_lc.fits",
+      "kind": "EB",
+      "name": "TIC 31850842 signal 1",
+      "period_d": 2.3198144244503456,
+      "epoch_bjd_tdb": 2458326.448059373,
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "date": "2021-09-16 17:39:14.862146"
+    },
+    {
+      "tic": 120896927,
+      "sector": 3,
+      "product": "tess2018263035959-s0003-0000000120896927-0123-s_lc.fits",
+      "kind": "planet",
+      "name": "HD 15337 b",
+      "period_d": 4.75642,
+      "epoch_bjd_tdb": 2458411.46202,
+      "source": "https://ui.adsabs.harvard.edu/abs/2019A&A...627A..43D/abstract",
+      "date": "2019-10-02",
+      "gaia": "Gaia DR3 5068777809824976256"
+    },
+    {
+      "tic": 149603524,
+      "sector": 1,
+      "product": "tess2018206045859-s0001-0000000149603524-0120-s_lc.fits",
+      "kind": "planet",
+      "name": "WASP-62 b",
+      "period_d": 4.41193897,
+      "epoch_bjd_tdb": 2455855.39272,
+      "source": "https://ui.adsabs.harvard.edu/abs/2020AJ....159..137G/abstract",
+      "date": "2024-07-12",
+      "gaia": "Gaia DR3 4756649415309914240"
+    },
+    {
+      "tic": 184240683,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000184240683-0121-s_lc.fits",
+      "kind": "planet",
+      "name": "WASP-5 b",
+      "period_d": 1.628429971,
+      "epoch_bjd_tdb": 2456228.778748,
+      "source": "https://ui.adsabs.harvard.edu/abs/2023ApJS..265....4K/abstract",
+      "date": "2024-03-04",
+      "gaia": "Gaia DR3 6533307957785865856"
+    },
+    {
+      "tic": 204376737,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000204376737-0121-s_lc.fits",
+      "kind": "planet",
+      "name": "WASP-6 b",
+      "period_d": 3.36100215,
+      "epoch_bjd_tdb": 2455883.696962,
+      "source": "https://ui.adsabs.harvard.edu/abs/2023ApJS..265....4K/abstract",
+      "date": "2024-03-04",
+      "gaia": "Gaia DR3 2385171398768647552"
+    },
+    {
+      "tic": 266980320,
+      "sector": 1,
+      "product": "tess2018206045859-s0001-0000000266980320-0120-s_lc.fits",
+      "kind": "planet",
+      "name": "HD 219666 b",
+      "period_d": 6.034468,
+      "epoch_bjd_tdb": 2459083.5107,
+      "source": "https://ui.adsabs.harvard.edu/abs/2025AJ....169..286M/abstract",
+      "date": "2025-06-04",
+      "gaia": "Gaia DR3 6492940453524576128"
+    },
+    {
+      "tic": 307210830,
+      "sector": 2,
+      "product": "tess2018234235059-s0002-0000000307210830-0121-s_lc.fits",
+      "kind": "planet",
+      "name": "L 98-59 c",
+      "period_d": 3.6906716,
+      "epoch_bjd_tdb": 2458902.42094,
+      "source": "https://ui.adsabs.harvard.edu/abs/2023ApJS..265....4K/abstract",
+      "date": "2024-03-04",
+      "gaia": "Gaia DR3 5271055243163629056"
+    }
+  ],
+  "catalogs": {
+    "eb.csv": {
+      "sha256": "97e81f6c01716a431379ab6bd37d1182b611a485107110e0eba830f817ba7a8f",
+      "url": "https://archive.stsci.edu/hlsps/tess-ebs/hlsp_tess-ebs_tess_lcf-ffi_s0001-s0026_tess_v1.0_cat.csv"
+    },
+    "ebcheck_PS.csv": {
+      "sha256": "600b403bb671b4547abd60374e05e6531676cd7852cae21c198ef1bd85031244",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+501+tic_id%2Cpl_name%2Cgaia_dr3_id%2Cdefault_flag%2Cpl_tsystemref%2Cpl_trandur%2Cpl_orbper%2Cpl_orbpererr1%2Cpl_orbpererr2%2Cpl_orbperlim%2Cpl_tranmid%2Cpl_tranmiderr1%2Cpl_tranmiderr2%2Cpl_tranmidlim%2Crowupdate%2Cpl_refname+from+ps+where+tic_id+in+%28%27TIC+9209932%27%2C%27TIC+9727392%27%2C%27TIC+25078924%27%2C%27TIC+25155310%27%2C%27TIC+30313682%27%2C%27TIC+31796120%27%29&format=csv"
+    },
+    "ebcheck_TOI.csv": {
+      "sha256": "bf3cac6c509f4c7381ace6e5cb43406b8bc6f647f7b6a32986576491586d960e",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+501+tid%2Ctoi%2Ctfopwg_disp%2Cpl_trandurh%2Cpl_orbper%2Cpl_orbpererr1%2Cpl_orbpererr2%2Cpl_orbperlim%2Cpl_tranmid%2Cpl_tranmiderr1%2Cpl_tranmiderr2%2Cpl_tranmidlim%2Crowupdate+from+toi+where+tid+in+%289209932%2C9727392%2C25078924%2C25155310%2C30313682%2C31796120%29&format=csv"
+    },
+    "ebextra_PS.csv": {
+      "sha256": "8e060945a60fad45a1a838ec61ddae61cd58ebf6b46199dbd13b8cc8c373fe51",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+501+tic_id%2Cpl_name%2Cgaia_dr3_id%2Cdefault_flag%2Cpl_tsystemref%2Cpl_trandur%2Cpl_orbper%2Cpl_orbpererr1%2Cpl_orbpererr2%2Cpl_orbperlim%2Cpl_tranmid%2Cpl_tranmiderr1%2Cpl_tranmiderr2%2Cpl_tranmidlim%2Crowupdate%2Cpl_refname+from+ps+where+tic_id+in+%28%27TIC+31850842%27%2C%27TIC+32000625%27%2C%27TIC+32150630%27%29&format=csv"
+    },
+    "ps.csv": {
+      "sha256": "f611743983bf08051cacaf59435ddb40b11817fc4b4349e08042da08e4eebd50",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+500+tic_id%2Cpl_name%2Cgaia_dr3_id%2Cpl_tsystemref%2Cpl_orbper%2Cpl_tranmid%2Cpl_trandur%2Cpl_trandep%2Cpl_rade%2Cpl_refname%2Crowupdate%2Cdefault_flag+from+ps+where+pl_name+in+%28%27WASP-5+b%27%2C%27WASP-6+b%27%2C%27WASP-62+b%27%2C%27WASP-19+b%27%2C%27WASP-43+b%27%2C%27HD+15337+b%27%2C%27HD+219666+b%27%2C%27L+98-59+c%27%2C%27GJ+357+b%27%2C%27pi.+Men+c%27%29&format=csv"
+    }
+  },
+  "sector_manifests": {
+    "1": {
+      "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+      "sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+    },
+    "2": {
+      "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+      "sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+    },
+    "3": {
+      "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_3_lc.sh",
+      "sha256": "fbfbcec3e58e7125ae66db0fe157a26950b1d638d8f9524a01d0c8596ce5167e"
+    }
+  }
+}
