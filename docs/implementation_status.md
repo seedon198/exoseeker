@@ -293,3 +293,44 @@ evidence supplements it.
   calibration and evaluation lists are empty. The strict freeze check
   correctly refuses the draft. Unresolved aliases and blended sources
   still require human investigation.
+
+## Portable recovery and final regression · 2026-12-19 UTC
+
+* The [recovery kit](recovery.md#private-migration-kit) at
+  `backups/kit-20261219T183135Z` occupies about 156 MiB. It covers the
+  454-pair snapshot with source history through `33a7d08` and the standalone
+  studies available at packaging, including the variable and instrumental
+  controls. Its 416 inventory entries and manifest were verified. Manifest
+  SHA-256 is `2b43055bf6e7a0da8a440f926fa179567b3f40303b293e83afe90185b4f78d75`.
+  It is local to this Mac. No external backup drive was present.
+* The first packaging rehearsal refused a numbered copy named `export 2.py`
+  in the installed package. This and an additional later copy were identical
+  to the tracked source. The verifier records numbered aliases only with an
+  equal original hash. Divergent and unrecognized files fail the source
+  test. No installed files were removed by this check.
+* A separate checkout cloned from the packaged Git bundle installed with
+  `uv sync --offline --locked --no-editable` using this machine's existing
+  cache. Restored a fresh store, verified all objects and reconstructed
+  calibration files. Recovered 45 completed jobs, four attached studies
+  and the checkpoint at 454. With that isolated copy as the working
+  directory, the following command passed **186 tests in 58.50 s** with
+  no skips, two batman test-source escape warnings and one Starlette
+  HTTPX deprecation warning.
+
+```sh
+EXOSEEKER_TEST_DATA=data EXOSEEKER_PILOT=results/pilot \
+EXOSEEKER_PAIRED=results/paired EXOSEEKER_MULTI=results/multi \
+EXOSEEKER_SINGLE=results/single EXOSEEKER_VARIABLE=results/variable \
+.venv/bin/python -m pytest -q -rs
+```
+
+* A 390 px Chrome session requested another snapshot on a disposable
+  restored worker with network synchronization disabled. A first assertion
+  timed out after 12 seconds while System still showed the request queued.
+  Both database events showed completion. On a fresh copy a check allowing
+  the 15-second refresh interval observed two snapshots and verified both.
+  This illustrates that the display can lag completion by one refresh.
+* Both dependency locks, Ruff lint and format checks passed. Release gates
+  remain open. No extended soak result or real completed calibration is
+  inferred from the test suite. The installed services remained active
+  throughout the isolated restoration.

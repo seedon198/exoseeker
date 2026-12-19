@@ -117,3 +117,8 @@ available. Two-minute samples may miss shorter outages. **Request backup**
 queues a verified snapshot on the worker. Monitor completion, retry time
 and the snapshot cap. See [recovery](recovery.md). The dashboard never
 selects arbitrary server paths or runs the detector.
+
+The backup indicator updates on the next successful status refresh.
+In a 390 px Chrome test on a restored worker the worker wrote and
+verified a requested snapshot while the display still read queued.
+The following automatic 15-second update displayed the second snapshot.

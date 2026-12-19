@@ -142,11 +142,14 @@ a malicious replacement. Store the manifest digest separately. Keep the
 kit private, as it includes Git history, evaluations and notes. Never upload
 it to a public repository.
 
+The verified local kit is `backups/kit-20261219T183135Z`. To check it,
+use `.venv/bin/python scripts/recovery_kit.py backups/kit-20261219T183135Z`.
+To build a separate copy, use a fresh destination and a verified snapshot.
 The following example uses the tested snapshot. Choose a later verified
-snapshot to capture later progress. Use a new destination for every kit.
+snapshot to capture later progress.
 
 ```sh
-kit="$PWD/backups/kit-20261219T183135Z"
+kit="$PWD/backups/kit-$(date -u +%Y%m%dT%H%M%SZ)"
 .venv/bin/python scripts/recovery_kit.py "$kit" --snapshot backups/20261219T183135Z-e5043741
 .venv/bin/python scripts/recovery_kit.py "$kit"
 ```

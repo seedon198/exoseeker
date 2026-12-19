@@ -1,7 +1,7 @@
 # Known issues and unresolved questions
 
 * The authorized scope is development controls. CAOM metadata is reconciled
-  for four hosts. Only the five exact pins can run. Same-name upstream byte
+  for four hosts. Only the five exact pins can run in the worker queue. Same-name upstream byte
   changes are detected on reacquisition only. There is no general survey
   cursor, release promotion, target prioritizer or campaign manager.
 * The main queue uses one strongest BLS peak, a median detrend and one
@@ -39,5 +39,9 @@
   cleanup of unique evidence, old orphaned objects or checkpoint history.
   Current startup hashes all complete files. Benchmark scaling before expansion.
 * Dependency lock reflects one tested Mac. Review wheel licenses and updates,
-  address the HTTPX deprecation warning, and run a dependency security audit
-  before wider deployment. Avoid concurrent environment changes.
+  address the HTTPX deprecation and batman tests' syntax warnings, and run
+  a dependency security audit before wider deployment. Avoid concurrent
+  environment changes. Numbered copies of `export.py` appeared inside the
+  local environment. Their contents matched the original, but their cause
+  is unknown. Keep virtual environments in a local unsynchronized directory
+  on future installations. The recovery kit rejects divergent copies.

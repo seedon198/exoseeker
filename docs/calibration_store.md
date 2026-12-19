@@ -79,3 +79,14 @@ after an injected transaction failure, file conflicts, symlinks, size
 limits, digest errors and rejection of a corrupted backup. This is
 software evidence only. It does not establish calibration results,
 full-duration stability or a survey false-positive rate.
+
+## Completed study export
+
+The dashboard requests the final JSON only after the last verified
+checkpoint. The [reader](../src/exoseeker/calibration_store.py) audits
+the ordered trial hashes and counters and checks the results digest and
+cell totals in one read transaction. Missing reports and damaged reports
+are refused. Separate tests cover complete and incomplete artificial
+fixtures and byte-for-byte HTTP download. A restored 454-pair checkpoint
+was also tested directly. These are software checks. See the
+[deployment log](implementation_status.md) for actual progress.
