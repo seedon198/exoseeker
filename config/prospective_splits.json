@@ -1,0 +1,132 @@
+{
+  "schema": "exoseeker.validation_splits.v1",
+  "state": "frozen",
+  "seed": 20261219,
+  "history_sha256": "4258e7c8ff0b240aa58ef3dcf179157385e96d3a7320f8e16a5a859eaf930fba",
+  "protocol_sha256": "b705548ce29084aa8f1d604b5607c49acc3fa12ff9eadec65b380c8956847b79",
+  "development": [],
+  "calibration": [
+    {
+      "tics": [
+        278866211
+      ],
+      "aliases": [
+        "TOI-189.01"
+      ],
+      "gaia_dr3": []
+    },
+    {
+      "tics": [
+        349790953
+      ],
+      "aliases": [
+        "TOI-632.01"
+      ],
+      "gaia_dr3": []
+    },
+    {
+      "tics": [
+        38846515
+      ],
+      "aliases": [
+        "WASP-100 b"
+      ],
+      "gaia_dr3": [
+        "4675352109659600000"
+      ]
+    },
+    {
+      "tics": [
+        413248763
+      ],
+      "aliases": [
+        "GJ 357 b"
+      ],
+      "gaia_dr3": [
+        "5664814198431308288"
+      ]
+    }
+  ],
+  "evaluation": [
+    {
+      "tics": [
+        183979262
+      ],
+      "aliases": [
+        "TOI-183.01"
+      ],
+      "gaia_dr3": []
+    },
+    {
+      "tics": [
+        260609205
+      ],
+      "aliases": [
+        "TOI-219.01"
+      ],
+      "gaia_dr3": []
+    },
+    {
+      "tics": [
+        300871545
+      ],
+      "aliases": [
+        "TOI-184.01"
+      ],
+      "gaia_dr3": []
+    },
+    {
+      "tics": [
+        350445771
+      ],
+      "aliases": [
+        "TOI-258.01"
+      ],
+      "gaia_dr3": []
+    },
+    {
+      "tics": [
+        22529346
+      ],
+      "aliases": [
+        "WASP-121 b"
+      ],
+      "gaia_dr3": [
+        "5565050255701441664"
+      ]
+    },
+    {
+      "tics": [
+        28230919
+      ],
+      "aliases": [
+        "HAT-P-11 b"
+      ],
+      "gaia_dr3": [
+        "2086512227851023872"
+      ]
+    },
+    {
+      "tics": [
+        35516889
+      ],
+      "aliases": [
+        "WASP-19 b"
+      ],
+      "gaia_dr3": [
+        "5411736896952029568"
+      ]
+    },
+    {
+      "tics": [
+        36734222
+      ],
+      "aliases": [
+        "WASP-43 b"
+      ],
+      "gaia_dr3": [
+        "3767805209112436736"
+      ]
+    }
+  ]
+}

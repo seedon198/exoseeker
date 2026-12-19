@@ -1,0 +1,278 @@
+{
+  "schema": "exoseeker.prospective.design.v1",
+  "accessed_utc": "2026-12-19",
+  "question": "At least one additional matched binary warning and zero additional matched planet warnings on evaluation hosts",
+  "selection_seed": 20261219,
+  "per_class_calibration": 2,
+  "endpoint_minutes": {
+    "planet": 20,
+    "EB": 60
+  },
+  "period_relative": 0.002,
+  "min_events": 3,
+  "eb_aliases": [
+    0.5,
+    1,
+    2
+  ],
+  "diagnostic": {
+    "min_supported": 4,
+    "min_per_region": 8,
+    "positive_fraction": 0.8,
+    "minimum_contrast": 3.0,
+    "ratio_floor": 0.03
+  },
+  "max_fits_bytes": 31457280,
+  "max_per_product": 2621440,
+  "threads": 1,
+  "catalogs": {
+    "eb.csv": {
+      "url": "https://archive.stsci.edu/hlsps/tess-ebs/hlsp_tess-ebs_tess_lcf-ffi_s0001-s0026_tess_v1.0_cat.csv",
+      "sha256": "97e81f6c01716a431379ab6bd37d1182b611a485107110e0eba830f817ba7a8f"
+    },
+    "fp.csv": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+3000+tid%2Ctoi%2Ctfopwg_disp%2Cpl_orbper%2Cpl_tranmid%2Crowupdate+from+toi+where+tfopwg_disp%3D%27FP%27+and+pl_orbper+between+0.8+and+6&format=csv",
+      "sha256": "bb52b27b8cceeb3883cc135dcc0773fcb30c7cf451e84e8f5d54b9957a6a6b4b"
+    },
+    "ps.csv": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+500+tic_id%2Cpl_name%2Cgaia_dr3_id%2Cra%2Cdec%2Cpl_tsystemref%2Cpl_orbper%2Cpl_tranmid%2Cpl_trandur%2Cpl_trandep%2Cpl_rade%2Cpl_refname%2Crowupdate%2Cdefault_flag+from+ps+where+pl_name+in+%28%27WASP-19+b%27%2C%27WASP-43+b%27%2C%27GJ+357+b%27%2C%27pi.+Men+c%27%2C%27WASP-121+b%27%2C%27HAT-P-11+b%27%29&format=csv",
+      "sha256": "647cac1fc573a2c8c6fab4e944e79c9da4b84c44f2fdc49541c302985a4f62d4"
+    },
+    "check.csv": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+top+500+tic_id%2Cpl_name%2Cgaia_dr3_id%2Cra%2Cdec%2Cpl_tsystemref%2Cpl_orbper%2Cpl_tranmid%2Cpl_trandur%2Cpl_trandep%2Cpl_rade%2Cpl_refname%2Crowupdate%2Cdefault_flag+from+ps+where+pl_name%3D%27WASP-100+b%27+or+tic_id+in+%28%27TIC+349790953%27%2C+%27TIC+300871545%27%2C+%27TIC+350445771%27%2C+%27TIC+278866211%27%2C+%27TIC+260609205%27%2C+%27TIC+183979262%27%29&format=csv",
+      "sha256": "dc91a8927a1fa9efb380b237a978122cbc56e7d53ab3f113d428a4404bde261e"
+    }
+  },
+  "caom": {
+    "url": "https://mast.stsci.edu/api/v0/invoke",
+    "query_sha256": "eb08ab71a3003926e125ea7eb8d3d7603bbd8ae3ba6d1b2670529bbcbbb9490a",
+    "response_sha256": "531a09d9c1c43c0a99ee9c4da06112a1772b92cf4d6643683e90075a05a77f2e"
+  },
+  "pilot_sha256": "19e59213b8b438d804ca07954041836706f25c684914ee5148164a5b8a951884",
+  "pilot_runner_sha256": "86d4e8e6c2741d520b98e70bcb58f2ef92c9c14d6aa5d1a09afa476e7af52bda",
+  "lock_sha256": "3e6ad3dce1d99d1727845cebe85582a4a9af04c68850869868f770b05ca1d81c",
+  "cases": [
+    {
+      "tic": 22529346,
+      "kind": "planet",
+      "name": "WASP-121 b",
+      "period_d": 1.274924762,
+      "epoch_bjd_tdb": 2458661.563783,
+      "ra": 107.6002312,
+      "dec": -39.0972705,
+      "date": "2024-03-04",
+      "source": "https://ui.adsabs.harvard.edu/abs/2023ApJS..265....4K/abstract",
+      "gaia_dr3": "5565050255701441664",
+      "sector": 7,
+      "obsid": 62319327,
+      "product": "tess2019006130736-s0007-0000000022529346-0131-s_lc.fits"
+    },
+    {
+      "tic": 28230919,
+      "kind": "planet",
+      "name": "HAT-P-11 b",
+      "period_d": 4.88780228,
+      "epoch_bjd_tdb": 2456218.866182,
+      "ra": 297.7101763,
+      "dec": 48.0818635,
+      "date": "2026-07-02",
+      "source": "https://ui.adsabs.harvard.edu/abs/2019AJ....158..244C/abstract",
+      "gaia_dr3": "2086512227851023872",
+      "sector": 14,
+      "obsid": 27441191,
+      "product": "tess2019198215352-s0014-0000000028230919-0150-s_lc.fits"
+    },
+    {
+      "tic": 35516889,
+      "kind": "planet",
+      "name": "WASP-19 b",
+      "period_d": 0.7888396,
+      "epoch_bjd_tdb": 2454775.33745,
+      "ra": 148.4167672,
+      "dec": -45.6591078,
+      "date": "2026-01-08",
+      "source": "https://ui.adsabs.harvard.edu/abs/2013MNRAS.436....2M/abstract",
+      "gaia_dr3": "5411736896952029568",
+      "sector": 9,
+      "obsid": 62892306,
+      "product": "tess2019058134432-s0009-0000000035516889-0139-s_lc.fits"
+    },
+    {
+      "tic": 36734222,
+      "kind": "planet",
+      "name": "WASP-43 b",
+      "period_d": 0.81347407,
+      "epoch_bjd_tdb": 2456897.13201,
+      "ra": 154.9081869,
+      "dec": -9.8064431,
+      "date": "2025-06-02",
+      "source": "https://ui.adsabs.harvard.edu/abs/2023AJ....165..107M/abstract",
+      "gaia_dr3": "3767805209112436736",
+      "sector": 9,
+      "obsid": 62892339,
+      "product": "tess2019058134432-s0009-0000000036734222-0139-s_lc.fits"
+    },
+    {
+      "tic": 38846515,
+      "kind": "planet",
+      "name": "WASP-100 b",
+      "period_d": 2.84938224,
+      "epoch_bjd_tdb": 2458853.880674,
+      "ra": 68.9598159,
+      "dec": -64.027039,
+      "date": "2024-03-04",
+      "source": "https://ui.adsabs.harvard.edu/abs/2023ApJS..265....4K/abstract",
+      "gaia_dr3": "4675352109659600000",
+      "sector": 1,
+      "obsid": 60840578,
+      "product": "tess2018206045859-s0001-0000000038846515-0120-s_lc.fits"
+    },
+    {
+      "tic": 183979262,
+      "kind": "EB",
+      "name": "TOI-183.01",
+      "period_d": 3.4308010862590153,
+      "epoch_bjd_tdb": 2458326.1048879875,
+      "ra": 21.6491825405389,
+      "dec": -72.7489643001488,
+      "date": "2021-09-16 17:40:16.813917",
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "toi": {
+        "tid": "183979262",
+        "toi": "183.01",
+        "tfopwg_disp": "FP",
+        "pl_orbper": "3.4308072",
+        "pl_tranmid": "2460878.6245300",
+        "rowupdate": "2026-09-04 16:00:02"
+      },
+      "sector": 1,
+      "obsid": 60831644,
+      "product": "tess2018206045859-s0001-0000000183979262-0120-s_lc.fits"
+    },
+    {
+      "tic": 260609205,
+      "kind": "EB",
+      "name": "TOI-219.01",
+      "period_d": 4.4617534131416585,
+      "epoch_bjd_tdb": 2458328.7563986904,
+      "ra": 97.4539312032295,
+      "dec": -57.2548406463697,
+      "date": "2021-09-16 17:38:57.210567",
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "toi": {
+        "tid": "260609205",
+        "toi": "219.01",
+        "tfopwg_disp": "FP",
+        "pl_orbper": "4.4617755",
+        "pl_tranmid": "2460184.8522360",
+        "rowupdate": "2023-12-20 10:08:02"
+      },
+      "sector": 1,
+      "obsid": 60839238,
+      "product": "tess2018206045859-s0001-0000000260609205-0120-s_lc.fits"
+    },
+    {
+      "tic": 278866211,
+      "kind": "EB",
+      "name": "TOI-189.01",
+      "period_d": 2.194051673803366,
+      "epoch_bjd_tdb": 2458600.493245104,
+      "ra": 100.807894276432,
+      "dec": -55.2445538958194,
+      "date": "2021-09-16 17:36:55.283987",
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "toi": {
+        "tid": "278866211",
+        "toi": "189.01",
+        "tfopwg_disp": "FP",
+        "pl_orbper": "2.1940618",
+        "pl_tranmid": "2460903.1866930",
+        "rowupdate": "2026-09-04 16:00:02"
+      },
+      "sector": 1,
+      "obsid": 60833436,
+      "product": "tess2018206045859-s0001-0000000278866211-0120-s_lc.fits"
+    },
+    {
+      "tic": 300871545,
+      "kind": "EB",
+      "name": "TOI-184.01",
+      "period_d": 4.8170762379825165,
+      "epoch_bjd_tdb": 2458327.375880531,
+      "ra": 117.657590260861,
+      "dec": -70.5336038980861,
+      "date": "2021-09-16 17:36:27.304889",
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "toi": {
+        "tid": "300871545",
+        "toi": "184.01",
+        "tfopwg_disp": "FP",
+        "pl_orbper": "4.8170687",
+        "pl_tranmid": "2460880.4229400",
+        "rowupdate": "2026-09-04 16:00:02"
+      },
+      "sector": 1,
+      "obsid": 60839669,
+      "product": "tess2018206045859-s0001-0000000300871545-0120-s_lc.fits"
+    },
+    {
+      "tic": 349790953,
+      "kind": "EB",
+      "name": "TOI-632.01",
+      "period_d": 1.552082086502462,
+      "epoch_bjd_tdb": 2458571.180338,
+      "ra": 113.454794999265,
+      "dec": -61.2924817343411,
+      "date": "2021-09-16 17:36:26.063690",
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "toi": {
+        "tid": "349790953",
+        "toi": "632.01",
+        "tfopwg_disp": "FP",
+        "pl_orbper": "1.5521101",
+        "pl_tranmid": "2459387.5795730",
+        "rowupdate": "2021-10-29 12:59:15"
+      },
+      "sector": 1,
+      "obsid": 60832184,
+      "product": "tess2018206045859-s0001-0000000349790953-0120-s_lc.fits"
+    },
+    {
+      "tic": 350445771,
+      "kind": "EB",
+      "name": "TOI-258.01",
+      "period_d": 3.1904288406231562,
+      "epoch_bjd_tdb": 2458601.1231940747,
+      "ra": 85.4674842822155,
+      "dec": -56.7405377506048,
+      "date": "2021-09-16 17:36:43.232774",
+      "source": "https://doi.org/10.17909/t9-9gm4-fx30",
+      "toi": {
+        "tid": "350445771",
+        "toi": "258.01",
+        "tfopwg_disp": "FP",
+        "pl_orbper": "3.1901569",
+        "pl_tranmid": "2458326.8042710",
+        "rowupdate": "2023-11-01 10:08:02"
+      },
+      "sector": 1,
+      "obsid": 60829906,
+      "product": "tess2018206045859-s0001-0000000350445771-0120-s_lc.fits"
+    },
+    {
+      "tic": 413248763,
+      "kind": "planet",
+      "name": "GJ 357 b",
+      "period_d": 3.930623,
+      "epoch_bjd_tdb": 2458824.588,
+      "ra": 144.0074644,
+      "dec": -21.6650634,
+      "date": "2024-03-04",
+      "source": "https://ui.adsabs.harvard.edu/abs/2023ApJS..265....4K/abstract",
+      "gaia_dr3": "5664814198431308288",
+      "sector": 8,
+      "obsid": 62467568,
+      "product": "tess2019032160000-s0008-0000000413248763-0136-s_lc.fits"
+    }
+  ]
+}
