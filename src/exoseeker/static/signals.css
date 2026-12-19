@@ -1,0 +1,71 @@
+#signals-panel { margin-bottom: 18px; overflow-wrap: anywhere }
+.sg-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.8fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 18px;
+}
+.sg-grid .flex { gap: 8px; flex-wrap: wrap }
+.sg-sidebar { display: grid; gap: 12px }
+.sg-code { display: block; font: 12px/1.6 var(--mono); color: var(--muted); overflow-wrap: anywhere }
+.sg-sidebar .sg-item {
+  display: grid; gap: 4px;
+  text-align: left; justify-content: stretch; font-weight: 400;
+  padding: 14px; min-width: 0;
+}
+.sg-item .flex { width: 100%; font-size: 14px }
+.sg-item[aria-pressed="true"] { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 6%, transparent) }
+.sg-item[aria-pressed="true"]:disabled { opacity: 1 }
+.badge.sg-high { color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, transparent) }
+.badge.sg-medium { color: var(--aqua); background: color-mix(in srgb, var(--aqua) 10%, transparent) }
+.sg-routine { color: var(--muted) }
+.sg-heading { justify-content: flex-start }
+.sg-heading h2 { font-size: 21px; letter-spacing: -.5px }
+.sg-heading + .sg-code { margin-top: 4px }
+.sg-pane > .good { margin-top: 12px }
+.sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 13px }
+.sg-row .tag { color: var(--text); margin: 0; background: var(--raised) }
+.sg-evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+.sg-detection {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+}
+.sg-BLS { color: var(--aqua) }
+.sg-TLS { color: var(--violet) }
+.sg-detection dl { margin: 7px 0 }
+.sg-detection dd { font: 12px/1.55 var(--mono) }
+.sg-detection dt { font-size: 12px }
+.sg-detection a { display: inline-block; font-size: 13px; font-weight: 550; margin: 10px 14px 0 0 }
+.sg-detection summary { color: var(--muted); font-size: 12px }
+.sg-detection details p, .sg-compare p { font-size: 12px; margin-top: 5px }
+.sg-history, .sg-compare, .sg-editor { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px }
+.sg-history summary, .sg-compare summary { font-weight: 550; font-size: 13px }
+.sg-history .feed summary { color: var(--muted); font-size: 12px; margin-top: 5px }
+.sg-compare > div { margin-top: 12px; font-size: 13px }
+.sg-compare .sg-link { font-size: 12px; border: 0; color: var(--mint); padding: 0; text-align: left }
+.sg-editor .fine { margin-top: 8px }
+.sg-editor label { color: var(--text) }
+.sg-editor .sg-choice { display: flex; align-items: center; gap: 12px; margin-top: 10px; cursor: pointer }
+.sg-choice input { width: 17px; height: 17px; padding: 0; min-height: 0; margin: 0; accent-color: var(--mint); flex-shrink: 0 }
+.sg-editor textarea, .sg-editor select { display: block; margin-top: 8px; min-width: 0; max-width: 100%; font-weight: 400 }
+.sg-editor .warning:empty { display: none }
+@media (max-width: 850px) {
+  .sg-grid { grid-template-columns: 100%; gap: 12px }
+  .sg-sidebar { grid-template-columns: repeat(auto-fit,minmax(min(238px,100%),1fr)); gap: 8px }
+  .sg-sidebar > h2, .sg-sidebar > p { grid-column: 1/-1 }
+  .sg-sidebar .sg-item { padding: 10px; gap: 2px }
+  .sg-sidebar .sg-item:not([aria-pressed="true"]):disabled { display: none }
+}
+@media (max-width: 540px) {
+  .sg-evidence { margin-top: 14px }
+  .sg-row button { flex: auto; padding: 9px }
+  .sg-choice { min-height: 38px }
+}
