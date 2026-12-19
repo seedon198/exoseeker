@@ -64,3 +64,45 @@
   operational logging for scratch copies. A subsequent verified worker
   backup supersedes the temporary latest-backup time. Use independent
   storage in production.
+
+## Independent controls and paired validation · 2026-12-19 UTC
+
+* Keep the original four control stars distinct from the [12-host
+  pilot](benchmark_pilot.md), the [TOI-270 experiment](multi.md) and
+  synthetic draws. Restrict new retrieval to separately named products
+  in frozen experiments. The worker's scientific target list stays
+  bounded. Retire inspected hosts from independent evaluation of future
+  changes. Resolve aliases and neighboring apertures before designing
+  larger splits.
+* Freeze the pilot sample and scoring before photometry (`0789256`).
+  Exclude TIC 25155310 from the binary stratum because the PS ephemeris
+  identifies WASP-126 b at the same period. Archive the exclusion and
+  incomplete TOI cross-check on its replacement. Keep measurement blind
+  to the remaining labels. TIC 9727392 escaped the flags despite its
+  TOI false-positive label. TIC 25078924 was unresolved. Treat neither
+  case as a successful binary rejection. All six planet ephemerides
+  matched, with a descriptive lower 95% Wilson bound near 61%.
+* Freeze the [paired grid](paired_trials.md) in `ec5b20b` after the
+  five-trial exploratory comparison. Keep failures in the denominator.
+  The extra 12 recoveries after phase subtraction coincide with changed
+  window support and unequal control trigger counts. Preserve both the
+  80-draw unconditional and the 68-draw common-window comparisons. The
+  conditional experiment cannot justify deploying template subtraction.
+* In response, freeze a separate [conditional calibration](calibration.md)
+  in `81135cc`. Use 999 fitting and 1,000 evaluation sign draws per
+  host, followed by 640 injections in total. Freeze thresholds before
+  evaluation. Preserve each verified prefix under the [recovery
+  contract](calibration_store.md). Checkpoint counts measure progress.
+  No outcome is available yet. The 5% transformed-series budget cannot
+  certify the prospective 1% per-host requirement.
+* For [TOI-270](multi.md), freeze three known planets and three
+  successive passes before acquisition (`a11e0d9`). Mask only the
+  measured windows and checkpoint each removal against its parent.
+  Recovering c, d and b on one time series supports testing this method
+  further. Fix and calibrate any general stopping rule, including all
+  passes in the trigger statistic, before testing on untouched systems.
+* Keep the [feasibility assessment](../research/feasibility_report.md)
+  provisional. The paired equivalence calculation depends strongly on
+  how often arms disagree. Estimate that range and simulate the joint
+  decision rule on independent host groups before proposing a population
+  or compute budget. These calculations authorize no discovery run.

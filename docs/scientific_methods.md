@@ -1,11 +1,17 @@
-# Development control protocol v1
+# Scientific methods and validation evidence
 
-Access date for all sources below is 2026-12-19 UTC. See the
+The [validation studies](#validation-studies) use distinct endpoints. Keep
+their numerators and denominators separate. Source access and measurements
+below are dated 2026-12-19 UTC.
+
+## Development control protocol v1
+
+See the
 [measured table](implementation_status.md) and [injection experiment](../experiments/README.md).
 This is an end-to-end check on selected, high-amplitude, short-period signals.
 No thresholds here are calibrated for discovery.
 
-## Selection and provenance
+### Selection and provenance
 
 * [MAST bulk index](https://archive.stsci.edu/tess/bulk_downloads/bulk_downloads_ffi-tp-lc-dv.html)
   and sector manifests for [2](https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh)
@@ -41,7 +47,7 @@ FROM ps WHERE pl_name IN ('WASP-18 b','WASP-4 b')
 AND pl_tsystemref='BJD-TDB'
 ```
 
-## Measurement
+### Measurement
 
 1. Verify the pinned content and FITS structure. Check each complete, padded
    HDU using the [NASA registered checksum convention, July 2007](https://fits.gsfc.nasa.gov/registry/checksum.html).
@@ -85,17 +91,17 @@ AND pl_tsystemref='BJD-TDB'
    measured width of phase 0 or 0.5. Such coincidences outside these labeled
    controls would require review. They do not exclude another planet on the host.
 
-## Inference boundary
+### Inference boundary
 
-There is no empirical trial correction, astrophysical radius estimate, robust
-period uncertainty, TTV analysis, pixel localization or comprehensive false
-positive analysis yet. No absence-based novelty or confirmation inference
+The control BLS pass supplies no empirical trial correction, astrophysical
+radius estimate, robust period uncertainty, transit timing variation fit,
+pixel localization or comprehensive false-positive assessment. No absence-based novelty or confirmation inference
 is permitted. The [experiment](../experiments/README.md) injects integrated
 models into actual PDCSAP before local detrending. It cannot measure extraction
 or SPOC preprocessing losses. The [target protocol](../research/target_selection_strategy.md)
 requires independent calibration and untouched evaluation hosts.
 
-## Development diagnostics
+### Development diagnostics
 
 For each sampled BLS center and fitted width D, the [coverage job](../src/exoseeker/diagnostics.py)
 requires at least three good photometric samples in each of the central
@@ -112,3 +118,90 @@ Separate experiments evaluate [TLS](tls.md), [alternative filtering](detrending.
 See [catalog checks](catalogs.md) for association rules. These tests share
 the development observations. They cannot establish a false-alarm rate or
 independent confirmation.
+
+## Validation studies
+
+### Interpreting an outcome
+
+A **sampled event** only demonstrates time coverage inside a box.
+A **trigger** clears a study's score and coverage requirements.
+A **recovery** also matches a predeclared ephemeris by that study's rules.
+A **flag** calls for inspection. For example, a matched binary can escape
+every flag. Catalog membership can disagree with a physically plausible
+classification. [Cross-checks on WASP-18](catalogs.md) and the pilot below
+illustrate both errors. No result here measures the probability that an
+individual signal is planetary.
+
+| Study | Unit of evaluation | What was withheld from the detector |
+| --- | --- | --- |
+| [Blinded pilot](benchmark_pilot.md) | One peak on each of 12 new TICs, six planets and six catalog binaries | Class, reference period and epoch during BLS and flagging. All measurements were saved before scoring. |
+| [TOI-270](multi.md) | One host, three successive peaks on overlapping observations | Reference periods and epochs during search and masking. The number of passes was known. |
+| [Paired injections](paired_trials.md) | 80 artificial transits in two previously examined light curves, plus 20 controls | Injected truth during preprocessing and BLS. Both arms used the known host's ephemeris. |
+| [Conditional calibration](calibration.md) | Random transformations and injections on those same two hosts | Evaluation draws and injected signals during threshold fitting. Outcome pending. |
+
+All inspected targets are now development examples for future method
+changes. The pilot was held out for its original fixed test only. TIC
+separation alone cannot rule out blended sources. Follow the
+[host and aperture partition rules](../research/target_selection_strategy.md)
+before independent survey evaluation. Separate synthetic artifacts and
+known-system controls from new observational detections.
+
+### Ephemeris association and false passes
+
+The [pilot design](../config/pilot.json) preserves the original period
+tolerance and requires agreement at the first **and** last sampled
+midpoints, with at least three sampled events. For planets the maximum
+timing residual is 20 minutes. For binaries test phase 0 or 0.5 within
+one measured duration, admitting half and twice the period. The pilot
+does not impose the development controls' depth and duration error cuts.
+Six of six planet ephemerides matched without flags. Five of six binary
+ephemerides matched, including two half-period aliases. Four of six both
+matched and raised a flag. TIC 9727392 matched without a flag. TIC
+25078924 remained unresolved. Thus **1/5 matched binaries escaped**, with
+a descriptive 95% Wilson interval of 3.6–62.4%. The unresolved peak
+cannot count as a rejection. See the [complete table and selection
+caveats](benchmark_pilot.md).
+
+For [TOI-270](multi.md), detrend Sectors 3–5 separately, combine, then
+run three 1–15 d searches, dropping samples within 0.75 fitted durations
+either side of each earlier predicted center. A label can count once.
+The successive matches were c, d, then b. The final pass used 43,278
+of 44,553 samples. These peaks share noise and the later searches depend
+on the earlier masks. Any future alert rule must calibrate the complete
+sequence including the stopping rule and all searched grids.
+
+### Measuring the costs of removing a known signal
+
+The [first five injections](mask_comparison.md) motivated a separately
+[frozen paired experiment](../config/paired_trials.json). Preserve both
+records. The latter compares exclusion before median filtering with
+leave-one-orbit-out phase template subtraction after filtering. It changes
+the available timestamps and baseline estimates together. The experiment
+uses exposure-integrated transit models on real photometry before local
+detrending. A trigger requires a peak with formal SNR ≥10 and at least
+three observable fitted events. For recovery, also require three observable
+injected events on that arm, period and endpoint agreement, and no
+matching uninjected maximum. An observable event requires at least half
+the nominal in-box time and sampled shoulders on both sides.
+
+The [80-pair record](paired_trials.md) gives 22 recoveries with masking
+and 34 with subtraction. Among 68 cases with adequate coverage in both
+arms the counts were 22 and 29. Five of the 12 subtraction-only
+recoveries lacked three observable events after masking. Subtraction
+retained less depth on common timestamps in 60/80 cases. The two hosts
+also gave 6 versus 10 triggers across 20 no-injection stress comparisons.
+The fixed SNR cut therefore compared different realized trigger loads.
+These counts include unmodified, inverted and block-sign series from
+the same hosts. They cannot serve as independent negative stars.
+
+The [ongoing calibration](../experiments/calibration/design.json) replaces
+the fixed SNR cut with a host-specific threshold per arm. Use the 50th
+highest score among 999 sign transformations and require strict exceedance.
+Freeze all four thresholds before 1,000 fresh sign evaluations per host.
+Then apply the frozen rules to 640 paired injections. The [5% rank
+argument](calibration.md) concerns exchangeable transformations conditional
+on the original series. Compare realized crossing rates before interpreting
+any recovery difference. Separate random streams on the same time series
+cannot provide independent host calibration. No performance estimate is
+available from a partial checkpoint. The [storage protocol](calibration_store.md)
+documents the distinction between durable progress and a final result.

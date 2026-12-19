@@ -2,7 +2,7 @@
 
 **2026-12-19 UTC · preliminary review · discovery on hold**
 
-Proceed with bounded TESS **validation**. The most valuable immediate experiment is to measure how much combining two adjacent sectors improves weak-transit recovery at a fixed false-alarm budget. Its result is useful even if no new object is found. No campaign has been selected for production, authorized or launched.
+Proceed with bounded TESS **validation**. The next population-level priority is to measure how much combining two adjacent sectors improves weak-transit recovery at a fixed false-alarm budget. First establish whether the available controls can resolve that budget. Its result is useful even if no new object is found. No campaign has been selected for production, authorized or launched.
 
 [Survey evidence and ranked risks](research_gaps.md) show both published recoveries of overlooked companions and strong competing searches. SPOC and QLP already perform joint searches. Hidden Gems and Tschudi directly address companions, while RAVEN and T16 expand the cross-match burden beyond TOIs. This evidence supports testing for residual sensitivity. It does not establish a new population, an unsearched target list, a discovery yield or an improvement over NASA. The review covers selected primary sources and retains open questions. See the [pipeline comparison](pipeline_comparison.md), [literature](literature_review.md) and [archive assessment](catalog_coverage.md).
 
@@ -27,6 +27,56 @@ Enumerate periods Δt/n within a wider 20–150 d search, propagating timing err
 * Estimate paired recovery changes with host-level, stratified cluster resampling, keeping all injections per host together. Also check clustering by observing sector and camera. Prespecify a minimum independent host count using development variance and simulated power, and use simultaneous two-sided 98.33% intervals for the three main gains (Bonferroni family level approximately 5%). A lower bound above the practical margin supports the gain. An upper bound below it rejects that margin. Otherwise report inconclusive. Check sparse errors with exact binomial bounds on independent host-level outcomes, counting any error per host conservatively. Never treat repeated injections as independent stars.
 * Small pilots cannot certify rare-error targets. Even with zero triggers on n independent, comparable controls the one-sided 95% binomial upper bound is 1 − 0.05^(1/n), obtained by solving (1 − p)^n = 0.05. It first falls below 1% at n = 299. This illustrates scale for one rate only. A paired equivalence claim requires its own power calculation.
 * No uncontrolled search if these tests fail. Publish internally a sensitivity map with denominators, a release-to-release audit, a catalog alias audit or negative constraints conditional on the sampled hosts. Retire unsupported methods or preregister a new study with fresh held-out targets.
+
+### Planning scale for paired tests
+
+The 299-host calculation above bounds a single error rate. For an
+illustrative paired design let D equal +1 if only the proposed method
+succeeds, −1 if only the baseline succeeds, and zero otherwise. For one
+paired binary outcome per independent host, let q be the chance the
+methods disagree and δ their true mean difference. Then E[D²] = q and
+Var[D] = q − δ². The following are sizing examples under a normal
+approximation with known variance. The disagreement rates are hypothetical.
+The two development hosts cannot supply a reliable population variance.
+
+* To detect a true +10 percentage point gain over a +5 point practical
+  margin with approximately 80% power under the 98.33% interval rule,
+  require the lower bound to exceed +5 points. With q = 0.20, the
+  calculation gives **796 independent evaluation hosts**. With q = 0.50
+  it gives 2,052.
+* For noise-trigger equivalence, assume a true difference of zero and a
+  two-sided 95% interval wholly within ±0.005. With q = 0.01, approximately
+  **4,203 independent evaluation hosts** yield an 80% chance of that
+  outcome. With q = 0.02 this rises to 8,406. The central 80% normal
+  interval uses the 90th percentile on its positive side.
+* For C, observing zero erroneous unique assignments among 59 independent
+  eligible hosts first puts the one-sided 95% upper bound below 5%.
+  Hosts lost to the two-event selection condition still cost observations.
+  This calculation does not establish power for the 10-point gain.
+
+Reproduce the illustrative counts with Python's standard library.
+
+```python
+from math import ceil, log
+from statistics import NormalDist
+
+z = NormalDist().inv_cdf
+for q in (0.20, 0.50):
+    print(ceil((q - 0.10**2) * (z(1 - 0.05 / 6) + z(0.80))**2 / 0.05**2))
+for q in (0.01, 0.02):
+    print(ceil(q * (z(0.975) + z(0.90))**2 / 0.005**2))
+print(ceil(log(0.05) / log(0.95)))
+```
+
+These examples exclude training and threshold estimation. The eventual
+design needs a simulation of the *whole* decision rule with independent
+calibration and evaluation cohorts, correlated sectors, host-level weights,
+multiple injections per host, threshold uncertainty and incomplete
+observability. Estimate nuisance ranges on development controls, then
+vary them in the simulation and freeze a feasible sample size before
+opening evaluation results. A larger injection count on a few light
+curves cannot replace those hosts. No population acquisition follows
+from these estimates.
 
 ## Computational feasibility
 
@@ -72,7 +122,7 @@ PY
 3. Pass the operational acceptance tests including interruption, restore and extended unattended evaluation. Define resource caps and stop conditions.
 4. Present updated evidence, failures, uncertainties and a specific campaign configuration to the owner for explicit approval of **both** feasibility and campaign. Neither a positive control nor a benchmarking result grants permission for discovery. External contact, publication and large downloads remain separate decisions.
 
-## Development evidence added 2026-12-19 UTC
+## Development evidence and remaining uncertainty · 2026-12-19 UTC
 
 The [paired control experiment](../docs/mask_comparison.md) is exploratory.
 It uses a phase template on one previously inspected host, with only five
@@ -82,3 +132,32 @@ give a starting point for another subtraction test. The [catalog conflict](../do
 and [pixel control](../docs/pixels.md) require explicit tests of mistaken
 vetoes and unresolved blends. None of the three prospective hypotheses
 has been adjudicated. The recommendation remains bounded validation.
+
+### What the additional tests change
+
+| Question | Measured evidence | Decision |
+| --- | --- | --- |
+| Can the current search recover known signals on new hosts? | [Frozen pilot](../docs/benchmark_pilot.md) matched 6/6 planet ephemerides. One of five matched catalog binaries escaped flags, and a sixth binary remained unresolved. | Keep the flagging stage advisory. Test variable stars, blends and instrumental artifacts on fresh hosts. Do not infer catalog precision or specificity. |
+| A. Does a joint search outperform a union? | [Iterative TOI-270 search](../docs/multi.md) found the c, d and b ephemerides on three combined sectors. It used one known system, no union comparator and a fixed pass count. | Combining and remasking can work on this example. Retain the prespecified two-sector paired comparison with matched trigger rates. |
+| B. Does known-signal subtraction help? | [Eighty paired injections](../docs/paired_trials.md) yielded 22/80 recoveries for masking and 34/80 for phase subtraction. The conditional 95% Monte Carlo bounds on the difference were −15.4 to +45.4 percentage points. Eleven of the twelve additional recoveries came from WASP-18. | Keep the original hypothesis open. This template differs from the proposed physical fit. The comparison also changed coverage and control trigger counts. |
+| C. Can a third visit resolve aliases? | The [single-event protocol](../docs/single.md) tests event localization and conditional recurrence in one visit. | A three-visit test with unseen final data, measured window sensitivity and a wrong-alias budget is still required. |
+
+The [ongoing calibration study](../docs/calibration.md) asks a narrower
+question raised by the 6 versus 10 no-injection triggers in the paired
+experiment. It uses a 5% target per host and method under a specific
+block-sign transformation. It plans 1,998 paired calibration draws,
+2,000 paired evaluation draws and 640 paired injections. No outcome
+is reported while the study is in progress. Even an exact match in
+observed trigger counts on the two development hosts would leave the
+prospective 1% per-host noise target and the impostor budget unverified.
+
+Measured local costs provide starting points for the next budget. The
+[pilot](../docs/benchmark_pilot.md) used 24,117,120 bytes of FITS and
+11.64 s for twelve single-sector readings, detrends, searches and flag
+checks. [TOI-270](../docs/multi.md) used 5,820,480 bytes and 29.44 s
+for three search and flagging passes on one longer curve, excluding
+preparation. The [paired experiment](../docs/paired_trials.md) used
+180.19 s over 100 paired checkpoints on a different grid. These timings
+exclude network delays and differ in cadence count, grids and workloads.
+Benchmark the actual proposed comparison, including controls, repetitions,
+storage, power interruptions and review cost, before requesting approval.
