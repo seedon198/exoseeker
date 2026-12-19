@@ -273,3 +273,5 @@ footer { padding: 8px 0 26px }
   .select-title { flex: 1 1 100% }
   .tabs button { font-size: 12px; padding-inline: 9px }
 }
+.difference-images { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0 6px; text-align: center }
+.difference-images canvas { position: static; display: block; width: 100%; height: auto; border-radius: 7px; cursor: default }

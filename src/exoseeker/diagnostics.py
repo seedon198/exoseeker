@@ -33,10 +33,10 @@ def event_offsets(t, xy, mid, duration, cfg):
         masks = [g & np.isfinite(xy).all(axis=1) for g in groups]
         if min(int(mask.sum()) for mask in masks) >= cfg["min_points"]:
             tc, tl, tr = [np.median(t[m]) for m in masks]
-            c, l, r = [np.median(xy[m], axis=0) for m in masks]
+            c, before, after = [np.median(xy[m], axis=0) for m in masks]
             # Linear interpolation between flanking medians removes a local linear drift.
             record["offset"] = (
-                (c - (l + (r - l) * (tc - tl) / (tr - tl))) * 1000
+                (c - (before + (after - before) * (tc - tl) / (tr - tl))) * 1000
             ).tolist()
     return record
 

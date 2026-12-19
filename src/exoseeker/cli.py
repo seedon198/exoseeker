@@ -53,9 +53,25 @@ def main():
                 metavar="1..365",
                 default=14,
             )
+    start = sub.add_parser(
+        "start", help="Start a detached local validation worker and dashboard"
+    )
+    start.add_argument("--port", type=int, default=8765)
+    start.add_argument("--backup-dir", type=Path)
+    start.add_argument(
+        "--no-sync",
+        action="store_true",
+        help="Disable scheduled CAOM and catalog requests",
+    )
+    sub.add_parser(
+        "stop",
+        help="Gracefully stop only the pair started by this store's start command",
+    )
     sub.add_parser("dashboard").add_argument("--port", type=int, default=8765)
     sub.add_parser("catalogs")
+    sub.add_parser("attach-pixels").add_argument("files", nargs="+", type=Path)
     sub.add_parser("attach-gaia").add_argument("files", nargs="+", type=Path)
+    sub.add_parser("attach-fit").add_argument("files", nargs="+", type=Path)
     sub.add_parser("attach-tls").add_argument("files", nargs="+", type=Path)
     sub.add_parser("export").add_argument("destination", type=Path)
     sub.add_parser("backup").add_argument("destination", type=Path)
@@ -69,7 +85,24 @@ def main():
         print(restore(args.snapshot, args.root))
         return
     s = Store(args.root)
-    if action == "migrate":
+    if action in ("start", "stop"):
+        from .local import manage
+
+        try:
+            print(
+                json.dumps(
+                    manage(
+                        s,
+                        action,
+                        getattr(args, "port", 8765),
+                        getattr(args, "backup_dir", None),
+                        getattr(args, "no_sync", False),
+                    )
+                )
+            )
+        except (ValueError, RuntimeError, TimeoutError) as exc:
+            parser.error(str(exc))
+    elif action == "migrate":
         print(s.path)
     elif action == "status":
         from .api import status
@@ -105,16 +138,17 @@ def main():
         result = refresh(s)
         print(json.dumps(result, indent=2))
         return int(bool(result["errors"]))
-    elif action == "attach-gaia":
-        from .evidence import ingest_gaia
+    elif action in ("attach-gaia", "attach-tls", "attach-fit", "attach-pixels"):
+        from .evidence import ingest_fit, ingest_gaia, ingest_pixels, ingest_tls
 
+        ingest = {
+            "attach-tls": ingest_tls,
+            "attach-gaia": ingest_gaia,
+            "attach-fit": ingest_fit,
+            "attach-pixels": ingest_pixels,
+        }[action]
         for path in args.files:
-            print(json.dumps(ingest_gaia(s, path)))
-    elif action == "attach-tls":
-        from .evidence import ingest_tls
-
-        for path in args.files:
-            print(json.dumps(ingest_tls(s, path)))
+            print(json.dumps(ingest(s, path)))
     elif action == "dashboard":
         if not 1024 <= args.port <= 65535:
             parser.error("Use a port between 1024 and 65535")

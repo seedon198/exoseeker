@@ -117,9 +117,62 @@ function signalSummary(r) {
   $("download-link").href = "/reports/" + encodeURIComponent(r.id);
 }
 
+// Median lost light, computed only from the verified in-aperture pixels.
+function apertureView(parent, record) {
+  const d = record.aperture;
+  const mask = d.aperture;
+  const median = series => {
+    const a = [...series].sort((a,b) => a-b);
+    return (a[Math.floor((a.length-1)/2)] + a[Math.floor(a.length/2)]) / 2;
+  };
+  add(parent, "h3", "Sector 2 · eclipse diagnostics");
+  const groups = [true,false].map(primary => d.events.filter(e => Number.isInteger(e.cycle) === primary));
+  const rows = groups.map((g,i) => [
+    i ? "Secondary SAP depth" : "Primary SAP depth",
+    g.length ? fmt(100*median(g.map(e => e.depth)),3,"%") + " · " + g.length + " events" : "Unavailable"
+  ]);
+  rows.push(["SPOC aperture", mask.flat().filter(Boolean).length+" pixels"]);
+  pairs(add(parent,"dl"),rows);
+  if (d.tpf_sha256 && groups.every(g => g.length)) {
+    const images = groups.map(g => mask.map((row,y) =>
+      row.map((used,x) => used ? median(g.map(e => e.image_e_per_s[y][x])) : null)));
+    const scale = Math.max(1,...images.flat(2).filter(Number.isFinite).map(Math.abs));
+    const holder=add(parent,"div",null,"difference-images");
+    for (const [idx,img] of images.entries()) {
+      const title=idx ? "Secondary" : "Primary";
+      const figure=add(holder,"div");
+      const map=add(figure,"canvas");
+      map.width=img[0].length*42;
+      map.height=img.length*42;
+      map.setAttribute("aria-label",title+" eclipse. Median flux deficit inside the SPOC aperture.");
+      const pen=map.getContext("2d");
+      pen.fillStyle="#080f19";
+      pen.fillRect(0,0,map.width,map.height);
+      img.forEach((row,y) => row.forEach((v,x) => {
+        const cell=42*(img.length-1-y);
+        pen.fillStyle=v==null ? "#131f2e" : (v<0 ? "#60bef2" : "#ffba54");
+        pen.globalAlpha=v==null ? 1 : .12+.88*Math.min(1,Math.abs(v)/scale);
+        pen.fillRect(42*x+1,cell+1,40,40);
+      }));
+      pen.globalAlpha=1;
+      for (const star of d.gaia_positions) {
+        const [x,y]=star.xy;
+        const target=star.source_id===record.gaia?.target_source_id;
+        pen.beginPath();
+        pen.arc((x+.5)*42,(img.length-y-.5)*42,target ? 11 : 6,0,Math.PI*2);
+        pen.lineWidth=5; pen.strokeStyle="#081318"; pen.stroke();
+        pen.lineWidth=3; pen.strokeStyle=target ? "#59ffd6" : "#ffffff"; pen.stroke();
+      }
+      add(figure,"p", title+" · "+groups[idx].length+" events","fine");
+    }
+    add(parent,"p","Median out-of-eclipse minus in-eclipse flux. Amber marks deficits and blue marks increases. Shared linear scale to ±"+fmt(scale,1," e⁻/s")+". Only aperture pixels were measured. Rings show Gaia positions, with the provisional host in green.","fine");
+  }
+  add(parent,"p",d.limitation,"fine");
+}
+
 function details(r) {
   const {signal: s, reference: ref, catalog, host, diagnostics: diag, tls, gaia} = r;
-  const key = JSON.stringify([r.id, catalog, diag, tls, host, gaia]);
+  const key = JSON.stringify([r.id, catalog, diag, tls, host, gaia, r.fit?.digest, r.aperture?.digest]);
   if (key === latestChecks) return;
   latestChecks = key;
   const box = empty($("checks"));
@@ -159,6 +212,21 @@ function details(r) {
     ]);
     for (const warning of tls.warnings || []) add(box, "p", warning, "flag");
   } else add(box, "p", "No TLS comparison recorded.", "fine");
+  if (r.fit) {
+    const fit = r.fit.signal, bs = r.fit.bootstrap;
+    const interval = k => (bs.percentiles[k] || []).map(v => fmt(v, 5)).join(" / ");
+    section("Transit model · BATMAN", [
+      ["Fitted period", fmt(fit.period_d, 8, " d")],
+      ["Radius ratio", fmt(fit.radius_ratio, 5)],
+      ["Duration", fmt(fit.duration_h, 3, " h")],
+      ["Radius ratio · 16 / 50 / 84%", interval("radius_ratio")],
+      ["Event bootstrap fits", bs.accepted + " / " + bs.requested]
+    ]);
+    add(box, "p", "Conditional fit. Bootstrap percentiles exclude stellar and model systematics.", "fine");
+    const details = add(box, "details");
+    add(details, "summary", "Fit assumptions and limitations");
+    for (const note of r.fit.limitations) add(details, "p", note, "fine");
+  }
   add(box, "h3", "Catalog cross-checks");
   if (catalog) {
     pairs(add(box, "dl"), [
@@ -191,6 +259,7 @@ function details(r) {
     ]);
     add(box, "p", "Exploratory centroid offsets in millipixels cannot rule out contamination.", "fine");
   } else add(box, "p", "No coverage or centroid diagnostics recorded.", "fine");
+  if (r.aperture) apertureView(box,r);
   add(box, "h3", "Gaia DR3 neighbors");
   if (gaia?.neighbors) {
     const closest = gaia.neighbors.slice(0, 5);
@@ -457,15 +526,18 @@ function draw() {
   const fold = mode === "folded";
   const frequency = mode === "period";
   const raw = mode === "flux";
+  const fitMode = mode === "fit" || mode === "residual";
+  const model = selected.fit?.plot;
+  if (fitMode && !model) return;
   const epoch = event ? s.sampled_events[Number($("event").value)]?.btjd : s.epoch_bjd_tdb - 2457000;
-  const x = frequency ? period : (!event && !fold ? t : t.map(v => {
+  const x = fitMode ? model.hours : frequency ? period : (!event && !fold ? t : t.map(v => {
     const dt = v - epoch;
     return 24 * (event ? dt : dt - Math.round(dt / s.period_d) * s.period_d);
   }));
-  const values = frequency ? power : raw ? flux : y;
-  const xlab = frequency ? "Trial period (days)" : event ? "Hours from predicted event" :
+  const values = fitMode ? (mode === "fit" ? model.flux : model.residual_ppm) : frequency ? power : raw ? flux : y;
+  const xlab = fitMode ? "Hours from fitted center" : frequency ? "Trial period (days)" : event ? "Hours from predicted event" :
     fold ? "Hours from transit center" : "Time (BTJD)";
-  const ylab = frequency ? "BLS likelihood power" : raw ? "PDCSAP (e⁻/s)" : "Relative flux";
+  const ylab = mode === "residual" ? "Residual (ppm)" : frequency ? "BLS likelihood power" : raw ? "PDCSAP (e⁻/s)" : "Relative flux";
   const span = Math.min(2.3 * s.duration_h, s.period_d * 12);
   const [xmin, xmax] = range || (fold || event ? [-span, span] : [x[0], x[x.length-1]]);
   let low = Infinity, high = -Infinity;
@@ -474,6 +546,11 @@ function draw() {
     if (x[i] < xmin || x[i] > xmax || !Number.isFinite(values[i])) continue;
     low = Math.min(low, values[i]);
     high = Math.max(high, values[i]);
+    if (fitMode) {
+      const reference = mode === "fit" ? model.model[i] : 0;
+      low = Math.min(low, reference);
+      high = Math.max(high, reference);
+    }
     visible.push(i);
   }
   const width = chart.clientWidth, height = chart.clientHeight, ratio = window.devicePixelRatio || 1;
@@ -552,7 +629,15 @@ function draw() {
       context.fillRect(X(x[i])-size/2, Y(values[i])-size/2, size, size);
     }
     context.globalAlpha = 1;
-    add($("legend"),"span", pretty(visible.length) + " samples");
+    add($("legend"),"span", pretty(visible.length) + (fitMode ? " bins" : " samples"));
+    if (fitMode) {
+      context.strokeStyle = color("plot-line");
+      context.lineWidth = 2;
+      context.beginPath();
+      for (const i of visible) context.lineTo(X(x[i]), Y(mode === "fit" ? model.model[i] : 0));
+      context.stroke();
+      add($("legend"),"span", mode === "fit" ? "BATMAN model" : "Zero residual");
+    }
     if (fold || event) {
       context.strokeStyle = color("plot-line");
       context.lineWidth = 2;
@@ -617,7 +702,9 @@ chart.onpointermove = e => {
   }
   if (nearest == null) return;
   const k = nearest;
-  const label = mode === "period" ? "Period " + fmt(x[k],6," d") + "\nPower " + fmt(values[k],2) :
+  const label = mode === "fit" || mode === "residual" ?
+    fmt(x[k],3," h") + "\n" + (mode === "fit" ? fmt(values[k],7," rel. flux") : fmt(values[k],1," ppm")) :
+    mode === "period" ? "Period " + fmt(x[k],6," d") + "\nPower " + fmt(values[k],2) :
     "S" + plot.sector[k] + " · " + fmt(plot.t[k],6," BTJD") + "\n" + (mode === "flux" ? fmt(values[k],2," e⁻/s") : fmt(values[k],7," rel. flux"));
   tip.textContent = label;
   tip.hidden = false;
@@ -700,6 +787,14 @@ function render(force = false) {
       for (const r of data.reports) options.add(new Option(runLabel(r),r.id));
     }
     options.value = selected.id;
+    const hasFit = Boolean(selected.fit?.plot);
+    for (const btn of $("modes").children) {
+      if (["residual", "fit"].includes(btn.dataset.plot)) btn.hidden = !hasFit;
+    }
+    if (!hasFit && ["residual", "fit"].includes(mode)) {
+      mode = "folded";
+      for (const btn of $("modes").children) btn.setAttribute("aria-pressed", btn.dataset.plot === mode);
+    }
     signalSummary(selected);
     if (changed || $("review-form").dataset.key !== selected.id) {
       showDraft(selected);

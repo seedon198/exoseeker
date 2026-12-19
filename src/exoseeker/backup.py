@@ -11,7 +11,27 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .store import Store, encode, environment, sha, sync_dir
+from . import evidence
+from .store import Store, encode, environment, invalid_evidence, sha, sync_dir
+
+
+def required_digests(db):
+    keys = {
+        r[0]
+        for r in db.execute("SELECT DISTINCT digest FROM jobs WHERE digest IS NOT NULL")
+    }
+    if db.execute("PRAGMA user_version").fetchone()[0] >= 5:
+        for digest, name, size in db.execute(
+            "SELECT digest,product,bytes FROM source_assets"
+        ):
+            if (digest, name, size) != (
+                evidence.PIXEL_SHA256,
+                evidence.PIXEL_PRODUCT,
+                evidence.PIXEL_BYTES,
+            ):
+                raise ValueError("Unpinned pixel asset")
+            keys.add(digest)
+    return keys
 
 
 def check_snapshot(root):
@@ -25,12 +45,9 @@ def check_snapshot(root):
             or db.execute("PRAGMA foreign_key_check").fetchone()
         ):
             raise ValueError("Invalid snapshot database")
-        expected = {
-            r[0]
-            for r in db.execute(
-                "SELECT DISTINCT digest FROM jobs WHERE digest IS NOT NULL"
-            )
-        }
+        if invalid_evidence(db):
+            raise ValueError("Invalid snapshot research attachment")
+        expected = required_digests(db)
     if set(index["objects"]) != expected:
         raise ValueError("Incomplete snapshot")
     for key in expected:
@@ -56,7 +73,7 @@ def finish(temp, destination):
     sync_dir(destination.parent)
 
 
-def backup(store, directory):
+def backup(store, directory, *, record=True):
     parent = Path(directory).resolve()
     if parent == store.root or store.root in parent.parents:
         raise ValueError("Keep backups outside live data")
@@ -71,12 +88,7 @@ def backup(store, directory):
         with store.db() as source, closing(sqlite3.connect(target)) as snapshot:
             source.backup(snapshot)
             snapshot.execute("PRAGMA journal_mode=DELETE")
-            keys = [
-                r[0]
-                for r in snapshot.execute(
-                    "SELECT DISTINCT digest FROM jobs WHERE digest IS NOT NULL ORDER BY digest"
-                )
-            ]
+            keys = sorted(required_digests(snapshot))
         for key in keys:
             shutil.copyfile(store.artifact(key), temp / "objects" / key)
         (temp / "manifest.json").write_text(
@@ -90,8 +102,9 @@ def backup(store, directory):
         )
         check_snapshot(temp)
         finish(temp, dest)
-    store.event("backup", str(dest))
-    store.set("last_backup", str(time.time()))
+    if record:
+        store.event("backup", str(dest))
+        store.set("last_backup", str(time.time()))
     return dest
 
 
@@ -114,7 +127,15 @@ def restore(source, destination):
         with restored.db(True) as db:
             db.execute("UPDATE jobs SET expires=0 WHERE state='running'")
             db.execute(
-                "DELETE FROM settings WHERE key IN ('heartbeat','status','backup_attempt')"
+                "DELETE FROM settings WHERE key IN ('heartbeat','status','worker_pid','backup_attempt')"
+            )
+            has_pixels = db.execute("SELECT 1 FROM source_assets LIMIT 1").fetchone()
+        if has_pixels:
+            pixels = restored.root / "pixels"
+            pixels.mkdir(exist_ok=True)
+            evidence.copy_pixel_file(
+                restored.artifact(evidence.PIXEL_SHA256),
+                pixels / evidence.PIXEL_PRODUCT,
             )
         restored.event("restored", str(original))
         finish(temp, dest)

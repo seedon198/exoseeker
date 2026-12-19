@@ -5,7 +5,40 @@ import io
 import json
 import zipfile
 
-from .store import encode, sha
+from .store import encode, identity, sha
+
+
+def checked_catalog(db, key):
+    """Read only the latest assessment, checking all its projected source rows."""
+    recent = db.execute(
+        "SELECT * FROM catalog_checks WHERE run=? ORDER BY checked DESC LIMIT 1",
+        (key,),
+    ).fetchone()
+    if not recent:
+        return None, {}
+    summary = json.loads(recent["summary"])
+    if identity([key, recent["checked"], summary]) != recent["id"]:
+        raise ValueError("Damaged catalog check")
+    snapshots = {}
+    for item in summary["checks"]:
+        snap = db.execute(
+            "SELECT * FROM catalog_snapshots WHERE id=?", (item["snapshot"],)
+        ).fetchone()
+        if not snap:
+            raise ValueError("Missing catalog snapshot")
+        provenance = json.loads(snap["provenance"])
+        records = json.loads(snap["records"])
+        if (
+            identity([provenance, snap["error"]]) != snap["id"]
+            or (
+                not snap["error"]
+                and identity(records) != provenance.get("records_sha256")
+            )
+            or (snap["error"] and records)
+        ):
+            raise ValueError("Damaged catalog snapshot")
+        snapshots[snap["id"]] = (provenance, records, snap["error"])
+    return dict(id=recent["id"], checked=recent["checked"], summary=summary), snapshots
 
 
 def package(store, key):
@@ -27,36 +60,25 @@ def package(store, key):
             if hashlib.sha256(r["payload"]).hexdigest() != r["digest"]:
                 raise ValueError("Evidence checksum mismatch")
             data[
-                ("gaia/" if r["algorithm"] == "Gaia DR3" else "tls/")
+                {
+                    "Gaia DR3": "gaia/",
+                    "TLS": "tls/",
+                    "BATMAN": "fits/",
+                    "aperture": "pixels/",
+                }[r["algorithm"]]
                 + r["digest"]
                 + ".json"
             ] = r["payload"]
             data.setdefault("agreement.json", {})[r["digest"]] = r["agreement"]
-        recent = db.execute(
-            "SELECT * FROM catalog_checks WHERE run=? ORDER BY checked DESC LIMIT 1",
-            (key,),
-        ).fetchone()
+        recent, snapshots = checked_catalog(db, key)
         if recent:
-            summary = json.loads(recent["summary"])
-            data["catalogs/check.json"] = dict(
-                id=recent["id"], checked=recent["checked"], summary=summary
-            )
-            for item in summary["checks"]:
-                snap = db.execute(
-                    "SELECT * FROM catalog_snapshots WHERE id=?", (item["snapshot"],)
-                ).fetchone()
-                if not snap:
-                    raise ValueError("Missing catalog snapshot")
-                # Include projected rows for this host only.
-                tic = db.execute("SELECT tic FROM jobs WHERE id=?", (key,)).fetchone()[
-                    0
-                ]
-                data[f"catalogs/{snap['id']}.json"] = dict(
-                    provenance=json.loads(snap["provenance"]),
-                    host_rows=[
-                        x for x in json.loads(snap["records"]) if x["tic"] == tic
-                    ],
-                    error=snap["error"],
+            data["catalogs/check.json"] = recent
+            tic = db.execute("SELECT tic FROM jobs WHERE id=?", (key,)).fetchone()[0]
+            for record_id, (provenance, records, error) in snapshots.items():
+                data[f"catalogs/{record_id}.json"] = dict(
+                    provenance=provenance,
+                    host_rows=[x for x in records if x["tic"] == tic],
+                    error=error,
                 )
         diagnostics = db.execute(
             """SELECT j.digest,j.id,j.spec FROM run_diagnostics d JOIN jobs j ON d.job=j.id

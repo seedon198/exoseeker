@@ -46,7 +46,9 @@ def test_controls_and_restore(live, tmp_path):
     )
     for r in runs:
         assert bool(r["signal"]["flags"]) == (r["reference"]["kind"] == "EB")
-    restored = Store(restore(backup(live, tmp_path / "backups"), tmp_path / "new"))
+    restored = Store(
+        restore(backup(live, tmp_path / "backups", record=False), tmp_path / "new")
+    )
     assert not restored.verify()
     assert status(restored)["reports"] == runs
     with TestClient(create_app(restored), base_url="http://localhost") as api:

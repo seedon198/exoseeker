@@ -1,6 +1,7 @@
 import fcntl
 import json
 import logging
+import os
 import shutil
 import threading
 import time
@@ -110,6 +111,7 @@ def work_loop(
 ):
     log = logging_setup(store)
     store.verify(repair=True)
+    store.set("worker_pid", str(os.getpid()))
     store.event("worker started", "continuous" if continuous else "drain")
     failed = False
     try:
@@ -172,5 +174,6 @@ def work_loop(
             stop.wait(poll)
         return int(failed)
     finally:
+        store.set("worker_pid", "")
         store.set("status", "stopped")
         store.event("worker stopped", "graceful")

@@ -1,5 +1,6 @@
 """Loopback UI for persisted development runs. The worker never runs in the API."""
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -16,6 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .store import sha
+from .supplement import checked_catalog
 
 ASSETS = Path(__file__).parent
 ACTIONS = Literal[
@@ -52,10 +54,16 @@ def review_state(db, key):
 
 
 def latest_checks(db, key):
-    check = db.execute(
-        "SELECT summary,checked FROM catalog_checks WHERE run=? ORDER BY checked DESC LIMIT 1",
-        (key,),
-    ).fetchone()
+    try:
+        check, _ = checked_catalog(db, key)
+        catalog = (check["summary"] | dict(checked=check["checked"])) if check else None
+    except ValueError:
+        catalog = dict(
+            status="Catalog integrity failure",
+            novelty="not established",
+            checked=None,
+            checks=[],
+        )
     tls = db.execute(
         """SELECT e.payload,l.agreement,e.digest FROM evidence_links l
         JOIN analysis_evidence e USING(digest) WHERE l.run=? AND e.algorithm='TLS'
@@ -63,15 +71,40 @@ def latest_checks(db, key):
         (key,),
     ).fetchone()
     gaia = db.execute(
-        """SELECT e.payload FROM evidence_links l JOIN analysis_evidence e USING(digest)
+        """SELECT e.payload,e.digest FROM evidence_links l JOIN analysis_evidence e USING(digest)
         WHERE l.run=? AND e.algorithm='Gaia DR3' ORDER BY e.imported DESC LIMIT 1""",
         (key,),
     ).fetchone()
+    fit = db.execute(
+        """SELECT e.payload,e.digest FROM evidence_links l JOIN analysis_evidence e USING(digest)
+        WHERE l.run=? AND e.algorithm='BATMAN' ORDER BY e.imported DESC LIMIT 1""",
+        (key,),
+    ).fetchone()
+    pixel = db.execute(
+        """SELECT e.payload,e.digest FROM evidence_links l JOIN analysis_evidence e USING(digest)
+        WHERE l.run=? AND e.algorithm='aperture'
+        ORDER BY CASE WHEN json_valid(CAST(e.payload AS TEXT)) THEN json_extract(CAST(e.payload AS TEXT),'$.tpf_sha256') IS NOT NULL ELSE 1 END DESC,e.imported DESC LIMIT 1""",
+        (key,),
+    ).fetchone()
+
+    def verified(row):
+        if row and hashlib.sha256(row["payload"]).hexdigest() == row["digest"]:
+            return row
+
+    tls, gaia, fit, pixel = map(verified, (tls, gaia, fit, pixel))
+    summary = None
+    if fit:
+        data = json.loads(fit["payload"])
+        summary = {k: data[k] for k in ("signal", "bootstrap", "limitations", "plot")}
+        summary["bootstrap"].pop("draws", None)
+        summary["digest"] = fit["digest"]
     return dict(
-        gaia=json.loads(gaia["payload"]) if gaia else None,
-        catalog=(json.loads(check["summary"]) | dict(checked=check["checked"]))
-        if check
+        fit=summary,
+        aperture=json.loads(pixel["payload"]) | dict(digest=pixel["digest"])
+        if pixel
         else None,
+        gaia=json.loads(gaia["payload"]) if gaia else None,
+        catalog=catalog,
         tls=(
             json.loads(tls["payload"])["signal"]
             | dict(

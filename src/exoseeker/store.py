@@ -54,6 +54,30 @@ def sync_dir(path):
         os.close(fd)
 
 
+def invalid_evidence(db):
+    """Verify research attachments without calling any external service."""
+    issues = []
+    if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+        return issues
+    for digest, payload in db.execute("SELECT digest,payload FROM analysis_evidence"):
+        if hashlib.sha256(payload).hexdigest() != digest:
+            issues.append("attachment " + digest)
+    for key, meta, records, error in db.execute(
+        "SELECT id,provenance,records,error FROM catalog_snapshots"
+    ):
+        info = json.loads(meta)
+        if identity([info, error]) != key or (
+            not error and info.get("records_sha256") != identity(json.loads(records))
+        ):
+            issues.append("catalog " + key)
+    for key, run, checked, summary in db.execute(
+        "SELECT id,run,checked,summary FROM catalog_checks"
+    ):
+        if identity([run, checked, json.loads(summary)]) != key:
+            issues.append("check " + key)
+    return issues
+
+
 class Store:
     def __init__(self, root):
         self.root = Path(root).resolve()
@@ -68,6 +92,7 @@ class Store:
                 SCHEMA.with_name("002.sql"),
                 SCHEMA.with_name("003.sql"),
                 SCHEMA.with_name("004.sql"),
+                SCHEMA.with_name("005.sql"),
             ]
             if v < 0 or v > len(migrations):
                 raise RuntimeError(f"Unsupported schema {v}")
@@ -143,7 +168,15 @@ class Store:
             rows = db.execute(
                 "SELECT id,digest FROM jobs WHERE state='completed'"
             ).fetchall()
-        bad = []
+            bad = invalid_evidence(db)
+            assets = db.execute("SELECT digest FROM source_assets").fetchall()
+        for (digest,) in assets:
+            path = self.artifact(digest)
+            if not path.is_file() or sha(path) != digest:
+                bad.append("source asset " + digest)
+        if repair:
+            for issue in bad:
+                self.event("restore needed", issue)
         for key, digest in rows:
             path = self.artifact(digest)
             if not path.is_file() or sha(path) != digest:

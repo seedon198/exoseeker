@@ -115,7 +115,9 @@ def test_consistency_has_phase_and_alias_guards():
 )
 def test_interactive_data_and_private_notes(tmp_path):
     original = Store(Path(os.environ["EXOSEEKER_TEST_DATA"]))
-    store = Store(restore(backup(original, tmp_path / "copy"), tmp_path / "dev"))
+    store = Store(
+        restore(backup(original, tmp_path / "copy", record=False), tmp_path / "dev")
+    )
     with TestClient(
         create_app(store), base_url=headers["Origin"], headers=headers
     ) as client:
@@ -134,6 +136,10 @@ def test_interactive_data_and_private_notes(tmp_path):
         with zipfile.ZipFile(io.BytesIO(client.get("/reports/" + key).content)) as z:
             assert z.testzip() is None
             assert "supplement/diagnostics.json" in z.namelist()
+            if r["fit"]:
+                assert any(f.startswith("supplement/fits/") for f in z.namelist())
+            if r["gaia"]:
+                assert any(f.startswith("supplement/gaia/") for f in z.namelist())
             if r["tls"]:
                 assert "supplement/agreement.json" in z.namelist()
             if r["catalog"]:
@@ -141,6 +147,15 @@ def test_interactive_data_and_private_notes(tmp_path):
             assert all(
                 b"private review sentinel" not in z.read(name) for name in z.namelist()
             )
+
+        if r["catalog"]:
+            with store.db(True) as db:
+                db.execute("UPDATE catalog_checks SET summary='{}' WHERE run=?", (key,))
+            assert client.get("/reports/" + key).status_code == 503
+            reports = client.get("/api/status").json()["reports"]
+            item = next(x for x in reports if x["id"] == key)
+            assert item["catalog"]["status"] == "Catalog integrity failure"
+            assert store.verify()
 
 
 @pytest.mark.skipif(
@@ -150,13 +165,15 @@ def test_evidence_reuse_and_tampering(tmp_path):
     import hashlib
     import json
 
-    from exoseeker.evidence import ingest_gaia, ingest_tls
+    from exoseeker.evidence import ingest_fit, ingest_gaia, ingest_tls
 
     source = Store(os.environ["EXOSEEKER_TEST_DATA"])
-    store = Store(restore(backup(source, tmp_path / "backup"), tmp_path / "copy"))
+    store = Store(
+        restore(backup(source, tmp_path / "backup", record=False), tmp_path / "copy")
+    )
     with store.db() as db:
         rows = db.execute(
-            "SELECT * FROM analysis_evidence WHERE algorithm IN ('TLS','Gaia DR3')"
+            "SELECT * FROM analysis_evidence WHERE algorithm IN ('TLS','Gaia DR3','BATMAN')"
         ).fetchall()
         if not rows:
             pytest.skip("no external evidence in this control store")
@@ -165,7 +182,9 @@ def test_evidence_reuse_and_tampering(tmp_path):
     for row in rows:
         path = tmp_path / (row["digest"] + ".json")
         path.write_bytes(row["payload"])
-        fn = ingest_tls if row["algorithm"] == "TLS" else ingest_gaia
+        fn = {"TLS": ingest_tls, "Gaia DR3": ingest_gaia, "BATMAN": ingest_fit}[
+            row["algorithm"]
+        ]
         assert fn(store, path)["digest"] == row["digest"]
         contents = json.loads(path.read_bytes())
         contents["inputs"][0]["sha256"] = "0" * 64

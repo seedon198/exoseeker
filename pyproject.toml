@@ -1,6 +1,6 @@
 [project]
 name = "exoseeker"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local, checkpointed TESS research observatory"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -35,3 +35,6 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.uv]
+cache-keys = [{file = "pyproject.toml"}, {file = "src/exoseeker/**/*"}]

@@ -1,0 +1,184 @@
+"use strict";
+
+// Optional offline browser check. Only the restored snapshot receives test writes.
+const assert = require("node:assert/strict");
+const {spawn, execFileSync} = require("node:child_process");
+const {once} = require("node:events");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const readline = require("node:readline");
+const {chromium} = require("playwright-core");
+
+const root = path.resolve(__dirname, "..");
+const python = path.join(root, ".venv/bin/python");
+const childCode = String.raw`
+import socket, sys, uvicorn
+from pathlib import Path
+from exoseeker.api import create_app
+from exoseeker.backup import restore
+from exoseeker.store import Store
+
+store = Store(restore(Path(sys.argv[1]), Path(sys.argv[2]) / "store"))
+if store.verify():
+    raise RuntimeError("Restore failed verification")
+app = create_app(store)
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    server = uvicorn.Server(uvicorn.Config(app, access_log=False, log_level="error", proxy_headers=False))
+    sock.listen(16)
+    print(sock.getsockname()[1], flush=True)
+    server.run(sockets=[sock])
+`;
+
+async function check(page, origin, tmp) {
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin || url.protocol === "blob:") return route.continue();
+    errors.push("Unexpected outbound request");
+    return route.abort();
+  });
+  page.setDefaultTimeout(12000);
+  const status = async () => (await page.request.get(origin + "/api/status")).json();
+  await page.goto(origin);
+  await page.waitForSelector("#legend span");
+  const original = await status();
+  assert.equal(original.stars, 4);
+  assert.equal(original.reports.length, 5);
+  assert.equal(await page.locator("#runs tr").count(), 5);
+  const joint = original.reports.find(r => r.tic === 100100827 && r.sectors.length === 2);
+  assert(joint, "Expected known joint WASP-18 control");
+  for (const run of original.reports) {
+    await page.selectOption("#run", run.id);
+    await page.waitForSelector("#legend span");
+    assert((await page.innerText("#signal-values")).includes(run.signal.period_d.toFixed(8)));
+  }
+  await page.selectOption("#run", joint.id);
+  await page.waitForSelector("#legend span");
+  const modes = ["flux", "detrended", "event", "period"];
+  if (joint.fit) modes.push("fit", "residual");
+  for (const mode of [...modes, "folded"]) {
+    await page.click('[data-plot="' + mode + '"]');
+    assert.equal(await page.getAttribute('[data-plot="' + mode + '"]', "aria-pressed"), "true");
+    if (mode === "event") await page.selectOption("#event", "1");
+    assert(await page.locator("#plot-save").isEnabled());
+  }
+  const {x,y,width} = await page.locator("#chart").boundingBox();
+  await page.mouse.move(x + width * .4, y + 90);
+  await page.mouse.down();
+  await page.mouse.move(x + width * .7, y + 90);
+  await page.mouse.up();
+  assert(await page.locator("#zoom-reset").isEnabled());
+  await page.click("#zoom-reset");
+  const save = async (button, filename) => {
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click(button)]);
+    const file = path.join(tmp, filename);
+    await download.saveAs(file);
+    return file;
+  };
+  const png = await save("#plot-save", "plot.png");
+  assert.equal((await fs.readFile(png)).subarray(0,8).toString("hex"), "89504e470d0a1a0a");
+  await page.fill("#query", "100100827");
+  assert.equal(await page.locator("#runs tr").count(), 2);
+  await page.fill("#query", "");
+  await page.click("#review-link");
+  await page.waitForSelector("#review-panel");
+  const binary = original.reports.find(r => r.aperture?.tpf_sha256);
+  if (binary) {
+    await page.selectOption("#run", binary.id);
+    const maps = page.locator("#checks .difference-images canvas");
+    await maps.first().waitFor();
+    assert.equal(await maps.count(), 2);
+    for (const map of await maps.all()) {
+      assert(await map.evaluate(el => {
+        const pixels = el.getContext("2d").getImageData(0, 0, el.width, el.height).data;
+        return pixels.some((v,i) => i % 4 === 0 && v > 200);
+      }));
+    }
+    await page.selectOption("#run", joint.id);
+    await page.waitForSelector("#legend span");
+  }
+  if (joint.gaia) assert.equal(await page.locator("#checks tbody tr").count(), Math.min(5, joint.gaia.neighbors.length));
+  if (joint.tls) assert((await page.innerText("#checks")).includes(joint.tls.period_d.toFixed(8)));
+  if (joint.catalog) assert((await page.innerText("#checks")).includes(joint.catalog.status));
+  await page.selectOption("#action", "rejected");
+  await page.click("#save-review");
+  assert(await page.locator("#note").evaluate(el => el.validity.valueMissing));
+  const note = '<img src=x onerror=alert(1)> control smoke test';
+  await page.selectOption("#action", "shortlisted");
+  await page.fill("#note", note);
+  await page.click("#save-review");
+  await page.locator("#saved").filter({hasText:"Review saved"}).waitFor();
+  await page.reload();
+  await page.waitForSelector("#history li strong");
+  assert.equal(await page.locator("#history li p").first().textContent(), note);
+  assert.equal(await page.locator("#history img").count(), 0);
+  const revised = (await status()).reports.find(r => r.id === joint.id);
+  assert.equal(revised.review, "shortlisted");
+  assert.equal(revised.history.length, joint.history.length + 1);
+  assert.deepEqual(revised.signal, joint.signal);
+  const zip = await save("#download-link", "evidence.zip");
+  execFileSync(python, ["-c", String.raw`
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    if z.testzip() or "result.json" not in z.namelist() or any(sys.argv[2].encode() in z.read(name) for name in z.namelist()):
+        raise ValueError("Report integrity or privacy check failed")
+`, zip, note]);
+
+  await page.click('nav [data-view="system"]');
+  for (const expected of [!original.paused, original.paused]) {
+    await page.click("#toggle-worker");
+    await page.locator("#toggle-worker:enabled").waitFor();
+    assert.equal((await status()).paused, expected);
+  }
+  await page.setViewportSize({width: 375, height: 812});
+  await page.click("#theme");
+  assert.equal(await page.getAttribute("html", "data-theme"), "light");
+  for (const view of ["overview", "review", "system"]) {
+    await page.click('nav [data-view="' + view + '"]');
+    const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    assert(fits, "Page overflow on mobile " + view);
+    if (view !== "system") await page.waitForSelector("#legend span");
+  }
+  assert.deepEqual(errors, []);
+}
+
+async function main() {
+  if (process.argv.length !== 3) throw Error("Usage: node scripts/check_dashboard.cjs SNAPSHOT");
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "exoseeker-ui-"));
+  let browser, server;
+  try {
+    server = spawn(python, ["-u", "-c", childCode, path.resolve(process.argv[2]), tmp], {
+      cwd: root, env: {...process.env, PYTHONPATH: path.join(root,"src"), PYTHONDONTWRITEBYTECODE:"1"},
+      stdio: ["ignore", "pipe", "inherit"]
+    });
+    const lines = readline.createInterface({input: server.stdout});
+    const [port] = await Promise.race([
+      once(lines,"line",{signal: AbortSignal.timeout(20000)}),
+      once(server,"exit").then(() => {throw Error("Snapshot restore or server launch failed");})
+    ]);
+    assert(/^\d+$/.test(port));
+    browser = await chromium.launch({executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless:true});
+    const page = await browser.newPage({viewport:{width:1360,height:1000}, acceptDownloads:true});
+    await check(page, "http://127.0.0.1:" + port, tmp);
+    console.log("PASS · five controls, charts, review persistence, exports, worker settings and mobile layouts");
+  } finally {
+    try {
+      if (browser) await browser.close();
+    } finally {
+      if (server?.pid && server.exitCode === null && !server.signalCode) {
+        const exited = once(server, "exit");
+        server.kill("SIGTERM");
+        const timeout = setTimeout(() => server.kill("SIGKILL"), 5000);
+        await exited;
+        clearTimeout(timeout);
+      }
+      await fs.rm(tmp, {recursive:true, force:true});
+    }
+  }
+}
+
+main().catch(err => {console.error(err); process.exitCode=1;});
