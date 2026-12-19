@@ -107,6 +107,11 @@ def main():
     parser.add_argument(
         "--port", type=int, help="Override the loopback port for dashboard only"
     )
+    parser.add_argument(
+        "--calibration",
+        action="store_true",
+        help="Opt the worker into the bounded local calibration",
+    )
     parser.add_argument("--manager", choices=("launchd", "systemd"), default=NATIVE)
     parser.add_argument(
         "--install",
@@ -140,6 +145,15 @@ def main():
                 )
             argv.extend(["--backup-dir", str(backup)])
             paths.append(backup)
+        if args.calibration:
+            if (
+                args.role != "worker"
+                or not (PROJECT / "experiments/calibration/run.py").is_file()
+            ):
+                raise ValueError(
+                    "Calibration requires a worker and the matching experiment code"
+                )
+            argv.extend(["--calibration-project", str(PROJECT)])
         if not all(arg.isprintable() for arg in argv):
             raise ValueError("Paths cannot contain control characters")
         for path in paths:

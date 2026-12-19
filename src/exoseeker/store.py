@@ -88,6 +88,10 @@ def invalid_evidence(db):
                 validate_record(db, key)
             except (KeyError, ValueError, TypeError):
                 issues.append("validation " + key)
+    if version_number >= 8:
+        from .calibration_store import invalid
+
+        issues.extend(invalid(db))
     return issues
 
 
@@ -108,6 +112,7 @@ class Store:
                 SCHEMA.with_name("005.sql"),
                 SCHEMA.with_name("006.sql"),
                 SCHEMA.with_name("007.sql"),
+                SCHEMA.with_name("008.sql"),
             ]
             if v < 0 or v > len(migrations):
                 raise RuntimeError(f"Unsupported schema {v}")

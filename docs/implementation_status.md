@@ -178,3 +178,52 @@ restore, ZIP export, detection grouping and corruption rejection passed
 in a 28-test focused run. A first migration check exposed a misplaced
 schema guard in store verification. Corrected the guard and re-ran both
 attachment verifications and a full backup. The live service was untouched.
+
+## Local overnight deployment · 2026-12-19 UTC
+
+Under the same locked dependency versions and package label 0.2.0, schemas
+6–8 add [grouping](associations.md), [monitored studies](operations.md)
+and [calibration recovery](calibration_store.md). The schema and source
+hashes distinguish this build. Main science.py and the five control
+identities are unchanged. Migration took an online snapshot first at
+18:17:18 UTC. Reinstalled only ExoSeeker and compared installed Python,
+SQL, JSON, CSS, JS, SVG and HTML bytes with the checkout. The original
+45 completed jobs stayed complete. No new science attempts in that queue.
+
+* The release suite passed **120 tests in 24.85 s** with one Starlette
+  HTTPX deprecation warning. Real-data opt-ins used an isolated restore
+  plus `EXOSEEKER_PILOT=results/pilot` and `EXOSEEKER_PAIRED=results/paired`.
+  The first combined run exposed a fabricated fixture with missing scientific
+  links after the evidence guard was strengthened. Incomplete groups now have
+  explicit refusal checks. API edit testing uses a verified scratch copy.
+  The browser harness initially read the old tab before navigation finished.
+  Waiting for the target panel fixed the race. Re-ran the restored-store
+  browser test including Studies, Signals and mobile widths. The live
+  dashboard had no page errors or width overflow at 320–1366 px in Chrome.
+  No production review or association edits were submitted.
+* A restored run yielded ten detections across four stable development
+  groups. The [held-out pilot](benchmark_pilot.md) is separate. Twelve
+  additional hosts supplied one 120 s SPOC product each (24,117,120 bytes
+  in total). All six known planet ephemerides matched. Four of six binary
+  controls matched and triggered diagnostics. TIC 9727392 matched without
+  a flag and TIC 25078924 was unresolved. These failures stay in the
+  denominator. They rule out relying on diagnostic flags alone.
+* The [paired experiment](paired_trials.md) measured masking 22/80 and
+  subtraction 34/80, with threshold crossings on 6/20 and 10/20 respective
+  controls. On common observable cases the counts were 22/68 and 29/68.
+  The follow-up [development calibration](calibration.md) uses a prespecified
+  trigger budget and separate random draws. Its full result is pending.
+* A temporary supervisor paused after five real trials, resumed with
+  checkpoint six and closed cleanly. On the main store the user worker
+  and dashboard were installed and bootstrapped with launchd at 18:18 UTC.
+  Two starts returned the same PIDs. A temporary offline worker in a
+  separate launchd unit restarted automatically after SIGTERM. All 46
+  historical attempts, including one original retry, were preserved without
+  new attempts. Verification returned no invalid artifacts. This is not a
+  physical reboot or power-cut test.
+* While the live trial ran, a new verified 18:18:44 UTC snapshot restored
+  separately and reproduced its 24 calibration checkpoints and recipe
+  byte-for-byte. The live study was already progressing beyond those files.
+  Worker sampling began at 18:18:01 UTC. The 48-hour window, scheduled
+  catalog interval, external storage recovery, resource-limit stress and
+  multi-day unattended acceptance remain open. No wide search or publication.

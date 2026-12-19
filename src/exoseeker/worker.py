@@ -121,6 +121,7 @@ def work_loop(
     sync_hours=24,
     snapshot_cap=14,
     catalog_days=7,
+    calibration_project=None,
 ):
     log = logging_setup(store)
     instance = uuid.uuid4().hex
@@ -129,6 +130,17 @@ def work_loop(
     else:
         store.verify(repair=True)
     index_signals(store)
+    study = None
+    if continuous and calibration_project:
+        from .experiment import Calibration
+
+        try:
+            study = Calibration(store, calibration_project)
+        except (OSError, ValueError, KeyError) as exc:
+            store.set("study_state", "invalid configuration")
+            store.event("calibration setup failure", str(exc)[:200])
+    elif continuous:
+        store.set("study_state", "not enabled")
     store.set("worker_pid", str(os.getpid()))
     store.event("worker started", "continuous" if continuous else "drain")
     failed = False
@@ -142,12 +154,15 @@ def work_loop(
             store.set("status", reason or "available")
             if continuous:
                 monitor.sample(store, instance, reason or "available", now)
+            if study:
+                study.tick(reason, now)
             if not reason:
                 if continuous:
                     monitor.audit(store, now)
-                if (
-                    backup_dir
-                    and now - float(store.setting("backup_attempt", "0")) >= 86400
+                if backup_dir and (
+                    now - float(store.setting("backup_attempt", "0")) >= 86400
+                    or float(store.setting("study_finished", "0"))
+                    > float(store.setting("backup_attempt", "0"))
                 ):
                     from .backup import backup
 
@@ -201,6 +216,8 @@ def work_loop(
             stop.wait(poll)
         return int(failed)
     finally:
+        if study:
+            study.close()
         store.set("worker_pid", "")
         store.set("status", "stopped")
         store.event("worker stopped", "graceful")

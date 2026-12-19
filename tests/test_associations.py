@@ -260,7 +260,7 @@ def test_new_reference_links_existing_detection(tmp_path, monkeypatch):
     assert snapshot(store)["groups"][0]["runs"] == sorted([first, second])
 
 
-def test_group_api_revision_and_origin(tmp_path):
+def test_group_api_integrity_guard(tmp_path):
     from fastapi.testclient import TestClient
 
     from exoseeker.api import create_app
@@ -270,8 +270,37 @@ def test_group_api_revision_and_origin(tmp_path):
     id2 = place(store, fixture_detection(offset=0.01))
     headers = {"Origin": "http://127.0.0.1", "X-ExoSeeker": "review"}
     with TestClient(create_app(store), base_url=headers["Origin"]) as client:
+        observed = client.get("/api/status").json()["signals"]
+        assert (
+            observed["error"] == "Signal integrity failure" and not observed["groups"]
+        )
+        assert (
+            client.post(
+                "/api/groups/split",
+                headers=headers,
+                json=dict(
+                    group=snapshot(store)["groups"][0]["id"],
+                    detections=[id2],
+                    revision=2,
+                    reason="incomplete fixture",
+                ),
+            ).status_code
+            == 409
+        )
+
+
+def test_group_api_revision_and_origin(scratch):
+    from fastapi.testclient import TestClient
+
+    from exoseeker.api import create_app
+
+    store = scratch
+    links.sync(store)
+    headers = {"Origin": "http://127.0.0.1", "X-ExoSeeker": "review"}
+    with TestClient(create_app(store), base_url=headers["Origin"]) as client:
         before = client.get("/api/status").json()["signals"]
         group = before["groups"][0]["id"]
+        id2 = before["groups"][0]["detections"][-1]["id"]
         data = dict(
             group=group,
             detections=[id2],
@@ -289,7 +318,7 @@ def test_group_api_revision_and_origin(tmp_path):
         secondary = client.post(endpoint, json=data, headers=headers).json()["group"]
         assert client.post(endpoint, json=data, headers=headers).status_code == 409
         current = client.get("/api/status").json()["signals"]
-        assert len(current["groups"]) == 2
+        assert len(current["groups"]) == len(before["groups"]) + 1
         merged = client.post(
             "/api/groups/merge",
             headers=headers,

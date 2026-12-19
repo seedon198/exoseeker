@@ -35,6 +35,11 @@ def main():
             p.add_argument("--poll", type=int, default=15)
             p.add_argument("--backup-dir", type=Path)
             p.add_argument(
+                "--calibration-project",
+                type=Path,
+                help="Trusted checkout of the fixed offline development trial",
+            )
+            p.add_argument(
                 "--catalog-days",
                 type=int,
                 choices=range(0, 366),
@@ -71,6 +76,12 @@ def main():
     )
     sub.add_parser("dashboard").add_argument("--port", type=int, default=8765)
     sub.add_parser("catalogs")
+    sub.add_parser(
+        "calibration-export", help="Rebuild calibration files on a fresh path"
+    ).add_argument("destination", type=Path)
+    sub.add_parser(
+        "calibration-retry", help="Release an inspected calibration quarantine"
+    )
     record = sub.add_parser(
         "attach-validation",
         help="Archive a completed validation study without creating signals",
@@ -117,6 +128,19 @@ def main():
         from .api import status
 
         print(json.dumps(status(s), indent=2))
+    elif action == "calibration-export":
+        from .calibration_store import restore_files
+
+        if args.destination.exists():
+            parser.error("Use an unused output directory")
+        report = restore_files(s, args.destination)
+        print(json.dumps(report))
+    elif action == "calibration-retry":
+        if int(s.setting("study_failures", "0")) < 4:
+            parser.error("There is no quarantined study")
+        s.set("study_due", "0")
+        s.set("study_failures", "0")
+        s.event("calibration retry", "cli")
     elif action == "soak":
         from .monitor import summary
 
@@ -222,6 +246,7 @@ def main():
             sync_hours=getattr(args, "sync_hours", 24),
             snapshot_cap=getattr(args, "snapshot_cap", 14),
             catalog_days=getattr(args, "catalog_days", 7),
+            calibration_project=getattr(args, "calibration_project", None),
         )
         if action == "validate":
             with s.db() as db:

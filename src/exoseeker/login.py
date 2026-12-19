@@ -33,7 +33,11 @@ def installed(root, home=None, exe=None):
         opts = args[4:]
         if role == "worker":
             if (
-                len(opts) != 2
+                len(opts) not in (2, 4)
+                or (
+                    len(opts) == 4
+                    and opts[2:] != ["--calibration-project", str(exe.parents[2])]
+                )
                 or opts[0] != "--backup-dir"
                 or not Path(opts[1]).is_absolute()
             ):

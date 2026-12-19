@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import __version__, associations, monitor, validation
+from . import __version__, associations, experiment, monitor, validation
 from .store import sha
 from .supplement import checked_catalog
 
@@ -152,11 +152,21 @@ def status(store):
     with store.db() as db:
         db.execute("BEGIN")
         studies = validation.latest(db)
-        groups = associations.summary(db)
+        if associations.invalid_associations(db):
+            groups = dict(
+                groups=[],
+                relations=[],
+                history=[],
+                revision=0,
+                error="Signal integrity failure",
+            )
+        else:
+            groups = associations.summary(db)
         health = monitor.summary(db)
         cursors = [dict(r) for r in db.execute("SELECT * FROM cursors")]
         counts = dict(db.execute("SELECT state,count(*) FROM jobs GROUP BY state"))
         settings = dict(db.execute("SELECT key,value FROM settings"))
+        calibration = experiment.progress(db, settings)
         active = [
             dict(r)
             for r in db.execute("""SELECT id,stage,tic,state,error,expires,updated FROM jobs
@@ -228,6 +238,7 @@ def status(store):
         reports=reports,
         signals=groups,
         studies=studies,
+        calibration=calibration,
         monitoring=health,
         archive=cursors,
         events=events,
@@ -318,6 +329,9 @@ def create_app(store):
             raise HTTPException(
                 422, "Choose either a subset to split or one group to merge"
             )
+        with store.db() as db:
+            if associations.invalid_associations(db):
+                raise HTTPException(409, "Check signal integrity before editing")
         fn = associations.split if action == "split" else associations.merge
         try:
             key = fn(
@@ -330,6 +344,12 @@ def create_app(store):
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
         return dict(group=key)
+
+    @app.post("/api/calibration/{action}")
+    def calibration_control(action: Literal["pause", "resume"]):
+        store.set("study_pause", "1" if action == "pause" else "0")
+        store.event("calibration " + action, "dashboard")
+        return dict(paused=action == "pause")
 
     @app.post("/api/worker/{action}")
     def control(action: Literal["pause", "resume"]):
