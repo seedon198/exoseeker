@@ -14,6 +14,7 @@ def calibration(tmp_path, monkeypatch):
     store = Store(tmp_path / "store")
     test = experiment.Calibration(store, Path.cwd().resolve())
     test.output = tmp_path / "experiment"
+    monkeypatch.setattr(experiment, "register_writer", lambda *args: None)
     child = Mock()
     child.poll.return_value = None
     monkeypatch.setattr(experiment.subprocess, "Popen", Mock(return_value=child))

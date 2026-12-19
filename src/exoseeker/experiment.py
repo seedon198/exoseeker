@@ -7,8 +7,10 @@ import sys
 import time
 from pathlib import Path
 
+import psutil
+
 from . import calibration_store
-from .store import sha
+from .store import encode, sha
 
 TOTAL = 4638
 DEFER = 75
@@ -66,6 +68,69 @@ def command(project, store):
     return args, env, out
 
 
+class RecoveredWriter:
+    """Observe an orphan only if its exact original identity and arguments still match."""
+
+    def __init__(self, record, project, args):
+        self.project = project
+        self.args = args[3:]  # nice replaces itself with Python
+        self.process = psutil.Process(record["pid"])
+        self.birth = record["birth"]
+
+    def poll(self):
+        p = self.process
+        try:
+            valid = (
+                p.is_running()
+                and p.status() != psutil.STATUS_ZOMBIE
+                and p.create_time() == self.birth
+                and p.uids().real == os.getuid()
+                and p.cmdline() == self.args
+                and Path(p.cwd()) == self.project
+            )
+        except psutil.Error:
+            valid = False
+        return None if valid else 0
+
+    def terminate(self):
+        if self.poll() is None:
+            self.process.terminate()
+
+    def kill(self):
+        if self.poll() is None:
+            self.process.kill()
+
+    def wait(self, timeout):
+        try:
+            return self.process.wait(timeout=timeout)
+        except psutil.TimeoutExpired as exc:
+            raise subprocess.TimeoutExpired(self.args, timeout) from exc
+
+
+def previous_writer(store, project, args):
+    record = store.setting("study_child")
+    if record:
+        try:
+            saved = json.loads(record)
+            if type(saved["pid"]) is int and saved["pid"] > 1:
+                writer = RecoveredWriter(saved, project, args)
+                if writer.poll() is None:
+                    return writer
+        except (ValueError, KeyError, TypeError, psutil.Error):
+            pass
+    return None
+
+
+def register_writer(store, child):
+    try:
+        birth = psutil.Process(child.pid).create_time()
+        store.set("study_child", encode(dict(pid=child.pid, birth=birth)))
+    except psutil.NoSuchProcess:
+        pass  # The next poll observes its exit code.
+    except psutil.Error as exc:
+        raise RuntimeError("Cannot record study process identity") from exc
+
+
 class Calibration:
     def __init__(self, store, project):
         self.store = store
@@ -75,10 +140,14 @@ class Calibration:
         self.last = None
         self.restored = False
         self.state = None
-        self.stalled = False
         self.last_progress = time.monotonic()
         self.failures = int(store.setting("study_failures", "0"))
         self.due = float(store.setting("study_due", "0"))
+        self.child = previous_writer(store, self.project, self.args)
+        if self.child:
+            self.restored = True
+            self.status("running")
+            store.event("calibration writer recovered", str(self.child.process.pid))
 
     def status(self, state):
         if state != self.state:
@@ -96,12 +165,17 @@ class Calibration:
 
     def shutdown(self):
         if self.child and self.child.poll() is None:
-            self.child.terminate()
             try:
-                self.child.wait(timeout=60)
-            except subprocess.TimeoutExpired:
-                self.child.kill()
-                self.child.wait(timeout=10)
+                self.child.terminate()
+                try:
+                    self.child.wait(timeout=60)
+                except subprocess.TimeoutExpired:
+                    self.child.kill()
+                    self.child.wait(timeout=10)
+            except (ProcessLookupError, psutil.NoSuchProcess):
+                pass
+        if self.child:
+            self.store.set("study_child", "")
         self.child = None
 
     def capture(self):
@@ -150,6 +224,7 @@ class Calibration:
                 code = self.child.poll()
                 if code is not None:
                     self.child = None
+                    self.store.set("study_child", "")
                     if code != 0:
                         self.defer(f"child exit {code}", resource=code == DEFER)
                         return
@@ -178,6 +253,7 @@ class Calibration:
                     env=self.env,
                     close_fds=True,
                 )
+            register_writer(self.store, self.child)
             self.last_progress = time.monotonic()
             self.status("running")
         except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:

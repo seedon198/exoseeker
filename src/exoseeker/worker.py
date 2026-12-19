@@ -109,6 +109,55 @@ def run(store, stop, **options):
         return work_loop(store, stop, **options)
 
 
+def scheduled_backup(store, directory, cap, now, reserve_mb):
+    """Only success resets the daily timer. Back off after failure or interruption."""
+    from .backup import backup
+
+    last = float(store.setting("backup_success", "0"))
+    finished = float(store.setting("study_finished", "0"))
+    if now - last < 86400 and finished <= last:
+        return True
+    if now < float(store.setting("backup_retry", "0")):
+        return True
+    failures = int(store.setting("backup_failures", "0"))
+    store.set("backup_attempt", str(now))
+    store.set("backup_retry", str(now + 300))
+    try:
+        if sum(1 for _ in directory.glob("*/manifest.json")) >= cap:
+            raise RuntimeError(
+                "Snapshot cap reached. Archive verified backups before resuming."
+            )
+        directory.mkdir(parents=True, exist_ok=True)
+        with store.db() as db:
+            from .backup import required_digests
+
+            size = sum(store.artifact(k).stat().st_size for k in required_digests(db))
+            size += (
+                db.execute("PRAGMA page_count").fetchone()[0]
+                * db.execute("PRAGMA page_size").fetchone()[0]
+            )
+        if shutil.disk_usage(directory).free < size + reserve_mb * 2**20:
+            raise OSError("Backup would violate disk reserve")
+        backup(store, directory)
+    except Exception as exc:
+        failures += 1
+        wait = min(3600, 300 * 2 ** min(4, failures - 1))
+        store.set("backup_failures", str(failures))
+        store.set("backup_retry", str(now + wait))
+        store.event("backup failure", str(exc)[:300])
+        return False
+    with store.db(True) as db:
+        db.executemany(
+            "INSERT OR REPLACE INTO settings VALUES(?,?)",
+            [
+                ("backup_failures", "0"),
+                ("backup_retry", "0"),
+                ("backup_success", str(now)),
+            ],
+        )
+    return True
+
+
 def work_loop(
     store,
     stop,
@@ -159,26 +208,10 @@ def work_loop(
             if not reason:
                 if continuous:
                     monitor.audit(store, now)
-                if backup_dir and (
-                    now - float(store.setting("backup_attempt", "0")) >= 86400
-                    or float(store.setting("study_finished", "0"))
-                    > float(store.setting("backup_attempt", "0"))
+                if backup_dir and not scheduled_backup(
+                    store, backup_dir, snapshot_cap, now, reserve_mb
                 ):
-                    from .backup import backup
-
-                    store.set("backup_attempt", str(now))
-                    try:
-                        if (
-                            sum(1 for _ in backup_dir.glob("*/manifest.json"))
-                            >= snapshot_cap
-                        ):
-                            raise RuntimeError(
-                                "Snapshot cap reached. Archive verified backups before resuming."
-                            )
-                        backup(store, backup_dir)
-                    except Exception as exc:
-                        store.event("backup failure", str(exc)[:300])
-                        failed = True
+                    failed = True
                 job = store.claim()
                 if job:
                     result = step(store, job, log, tries)

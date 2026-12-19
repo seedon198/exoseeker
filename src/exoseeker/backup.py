@@ -131,7 +131,7 @@ def restore(source, destination):
         with restored.db(True) as db:
             db.execute("UPDATE jobs SET expires=0 WHERE state='running'")
             db.execute(
-                "DELETE FROM settings WHERE key IN ('heartbeat','status','worker_pid','backup_attempt','study_state')"
+                "DELETE FROM settings WHERE key IN ('heartbeat','status','worker_pid','backup_attempt','backup_success','backup_retry','backup_failures','study_state','study_child')"
             )
             has_pixels = db.execute("SELECT 1 FROM source_assets LIMIT 1").fetchone()
         if has_pixels:
