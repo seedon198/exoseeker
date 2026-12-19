@@ -1,0 +1,10 @@
+{
+  "schema": "exoseeker.validation_splits.v1",
+  "state": "draft",
+  "history_sha256": "4258e7c8ff0b240aa58ef3dcf179157385e96d3a7320f8e16a5a859eaf930fba",
+  "protocol_sha256": null,
+  "seed": null,
+  "development": [],
+  "calibration": [],
+  "evaluation": []
+}
