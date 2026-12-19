@@ -375,13 +375,80 @@ def _audit(db, s):
     if last != s["completed"] or digest != identity(s):
         raise ValueError("Missing latest calibration progress")
     counts = _counts()
+    # Stream the canonical JSON array used for results_sha256. The prefix above
+    # covers complete trial files, whereas this hash covers the data objects.
+    results = hashlib.sha256(b"[") if s["completed"] == TOTAL else None
+    report = None
     for slot, raw in db.execute(
         "SELECT slot,payload FROM calibration_files WHERE recipe=? ORDER BY slot",
         (recipe,),
     ):
-        _add(counts, slot, _check_file(s, slot, rows[slot], raw, rows))
+        obj = _check_file(s, slot, rows[slot], raw, rows)
+        _add(counts, slot, obj)
+        if slot == -1:
+            report = obj
+        if slot >= 0 and results is not None:
+            if slot:
+                results.update(b",")
+            results.update(encode(obj["data"]).encode())
     if counts != _counts(s):
         raise ValueError("Calibration summary counters changed")
+    if results is not None:
+        results.update(b"]")
+        if results.hexdigest() != report.get("results_sha256"):
+            raise ValueError("Calibration results checksum mismatch")
+        analysis = report["analysis"]
+        pooled = analysis["pooled"]
+        if (
+            pooled["n"] != s["injections"]
+            or any(pooled[a] != counts[a] for a in ARMS)
+            or set(analysis["hosts"]) != {str(t) for t in HOSTS}
+            or not isinstance(analysis["cells"], list)
+            or sum(c["n"] for c in analysis["cells"]) != s["injections"]
+            or any(sum(c[a] for c in analysis["cells"]) != counts[a] for a in ARMS)
+        ):
+            raise ValueError("Calibration analysis disagrees with checkpoints")
+    return report
+
+
+def final_result(db, recipe):
+    """Read a complete, audited final.json from SQLite in one snapshot.
+
+    This is a full history verification for an explicit export, not a polling API.
+    """
+    if not isinstance(recipe, str) or not HEX.fullmatch(recipe):
+        raise KeyError("Invalid calibration recipe")
+    active = db.in_transaction
+    if not active:
+        db.execute("BEGIN")
+    try:
+        row = db.execute(
+            "SELECT * FROM calibration_heads WHERE recipe=?", (recipe,)
+        ).fetchone()
+        if row is None:
+            raise KeyError("Unknown calibration recipe")
+        try:
+            s = _head(row)
+            if (
+                s["completed"] == TOTAL
+                and db.execute(
+                    "SELECT 1 FROM calibration_files WHERE recipe=? AND slot=-1",
+                    (recipe,),
+                ).fetchone()
+            ):
+                return _audit(db, s)
+        except (
+            KeyError,
+            TypeError,
+            IndexError,
+            ArithmeticError,
+            RecursionError,
+        ) as exc:
+            raise ValueError("Malformed calibration history") from exc
+        raise KeyError("Calibration report unavailable")
+    finally:
+        if not active:
+            db.rollback()
 
 
 def invalid(db):

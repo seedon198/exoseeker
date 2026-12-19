@@ -54,6 +54,7 @@ def example(tmp_path, monkeypatch):
     frozen = baseline = thresholds = None
     prefix = hashlib.sha256()
     records = []
+    results = []
     heads = []
     for n in range(7):
         if n == 5:
@@ -78,6 +79,7 @@ def example(tmp_path, monkeypatch):
                 freeze_sha256=frozen if i >= 2 else None,
                 baseline_sha256=baseline,
             )
+            results.append(data)
             digest = identity(obj)
             path = trials / f"{i:04d}-{digest}.json"
             write(path, obj)
@@ -118,6 +120,12 @@ def example(tmp_path, monkeypatch):
         | dict(
             summary=heads[-1],
             completed=6,
+            results_sha256=identity(results),
+            analysis=dict(
+                pooled=dict(n=2, masked=0, subtracted=2),
+                hosts={str(t): {} for t in cs.HOSTS},
+                cells=[dict(n=2, masked=0, subtracted=2)],
+            ),
             prefix_sha256=prefix.hexdigest(),
             freeze_sha256=frozen,
             baseline_sha256=baseline,
@@ -125,6 +133,70 @@ def example(tmp_path, monkeypatch):
         True,
     )
     return Store(tmp_path / "scratch"), output, records, heads
+
+
+def test_read_only_final_result(example):
+    s, out, _, heads = example
+    key = heads[0]["recipe"]
+    for head in heads:
+        write(out / "summary.json", head)
+        cs.mirror(s, out)
+        with s.db() as db:
+            db.execute("PRAGMA query_only=ON")
+            if head != heads[-1]:
+                with pytest.raises(KeyError):
+                    cs.final_result(db, key)
+                continue
+            expected = json.loads((out / key / "final.json").read_bytes())
+            assert cs.final_result(db, key) == expected
+            assert not db.in_transaction
+            db.row_factory = None
+            db.execute("BEGIN")
+            assert cs.final_result(db, key) == expected
+            for bad in (None, [], "../unsafe", "A" * 64, "0" * 64):
+                with pytest.raises(KeyError):
+                    cs.final_result(db, bad)
+            assert db.in_transaction and not cs.invalid(db)
+    with s.db(True) as db:
+        db.execute("DROP TRIGGER keep_calibration_file")
+        db.execute("DELETE FROM calibration_files WHERE slot=-1")
+        with pytest.raises(KeyError):
+            cs.final_result(db, key)
+
+
+@pytest.mark.parametrize("problem", ("trial", "audit", "summary", "results", "cells"))
+def test_final_result_refuses_damaged_snapshot(example, problem):
+    s, out, _, heads = example
+    key = heads[0]["recipe"]
+    write(out / "summary.json", heads[2])
+    cs.mirror(s, out)
+    write(out / "summary.json", heads[-1])
+    cs.mirror(s, out)
+    with s.db(True) as db:
+        db.execute("DROP TRIGGER immutable_calibration_file")
+        if problem == "trial":
+            db.execute("UPDATE calibration_files SET payload=x'ff' WHERE slot=1")
+        elif problem == "audit":
+            db.execute("DROP TRIGGER immutable_calibration_history")
+            db.execute("UPDATE calibration_log SET prefix=digest WHERE completed=2")
+        else:
+            # Recompute both checksums. Detect inconsistencies across records.
+            report = json.loads((out / key / "final.json").read_bytes())
+            del report["sha256"]
+            if problem == "summary":
+                report["summary"] = heads[2]
+            elif problem == "results":
+                report["results_sha256"] = "0" * 64
+            else:
+                report["analysis"]["cells"][0]["masked"] = 2
+            report["sha256"] = identity(report)
+            db.execute(
+                "UPDATE calibration_files SET payload=?, digest=? WHERE slot=-1",
+                (encode(report).encode(), identity(report)),
+            )
+        with pytest.raises(ValueError):
+            cs.final_result(db, key)
+        assert cs.invalid(db)
 
 
 def test_incremental_and_unchanged_summary_only(example, monkeypatch):
