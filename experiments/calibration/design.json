@@ -1,0 +1,18 @@
+{
+  "schema": "exoseeker.calibration.v1",
+  "label": "Synthetic calibration · development only",
+  "parent_design": "676b69c4480183fc3d68d76dd164d5523ce0be155668ecd82d64563329166cfa",
+  "seed": 2026121947,
+  "hosts": [100100827, 402026209],
+  "per_host_calibration": 999,
+  "threshold_descending_rank": 50,
+  "per_host_evaluation": 1000,
+  "per_host_per_cell_injections": 40,
+  "target_trigger_fraction": 0.05,
+  "minimum_observable_boxes": 3,
+  "max_output_mib": 128,
+  "minimum_free_mib": 1024,
+  "max_host_memory_percent": 95,
+  "max_rss_mib": 512,
+  "max_pairs": 4638
+}
