@@ -125,3 +125,45 @@ def test_empty_tls_writer_lock_is_not_a_scientific_input(tmp_path):
     path.write_bytes(b"review required")
     assert not kit.transient("returns_tls", path)
     assert not kit.transient("returns_tls", tmp_path / "report.json")
+
+
+def test_primary_shape_supplement_is_all_or_nothing(monkeypatch):
+    import json
+
+    assert "blind" in kit.SUPPLEMENTS
+    fixture = {"report.json": "1" * 64, "control.fits": "2" * 64}
+    monkeypatch.setattr(kit, "_blob", lambda rev, path: json.dumps(fixture).encode())
+    files = {"results/blind/" + k: v for k, v in fixture.items()}
+    assert kit._study_files("fixture", files) == dict(
+        blind=dict(included=2, expected=2)
+    )
+    assert kit._study_files("fixture", {}) == {}
+    for changed in (
+        {"results/blind/report.json": fixture["report.json"]},
+        files | {"results/blind/control.fits": "3" * 64},
+        files | {"results/blind/draft.csv": "4" * 64},
+    ):
+        with pytest.raises(ValueError, match="primary-shape"):
+            kit._study_files("fixture", changed)
+
+
+def test_frozen_primary_shape_inventory():
+    import json
+
+    def load(name):
+        return json.loads((kit.ROOT / "config" / (name + ".json")).read_bytes())
+
+    manifest = load("blind_archive")
+    cases = load("blind")["cases"]
+    fits = load("blind_pins") | load("blind_calibration_pins")
+    assert len(fits) == 24 and len(manifest) == 63
+    assert {k: v for k, v in manifest.items() if k.endswith(".fits")} == fits
+    assert {f"result-{row['tic']}.json" for row in cases} == {
+        k for k in manifest if k.startswith("result-")
+    }
+    assert {
+        "report.json",
+        "calibration.json",
+        "visits-query.json",
+        "visits.json",
+    } <= manifest.keys()

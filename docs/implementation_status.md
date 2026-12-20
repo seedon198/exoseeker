@@ -543,3 +543,15 @@ the private inputs, including exclusion of the 24 additional TICs and
 available alternate identifiers. The operational worker has no access
 to these as discovery targets. Until evaluated, the frozen rule remains
 a hypothesis.
+
+## 2026-12-20 00:55 UTC · Shape study evaluation
+
+The [frozen comparison](blind_vetting.md) met its narrow condition with
+one new matched binary warning and zero new matched planet warnings on
+the 16 evaluation hosts. Each class had six matches in eight controls.
+Five matched binaries received no warning and four hosts were unresolved.
+The [input audit](blind_cohort.md) identified an implausible box depth
+on a crowded field. Preserve all outcomes, prior failures and thresholds.
+All 13 measurement and replay tests passed on the original inputs.
+No rule was promoted. This standalone study is separate from the live
+worker and needs its own preservation alongside the database snapshot.

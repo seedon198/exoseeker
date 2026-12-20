@@ -17,6 +17,7 @@ from exoseeker.store import encode, sha, sync_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPLEMENTS = (
+    "blind",
     "detrending",
     "fits",
     "gaia",
@@ -106,12 +107,16 @@ def _calibration(folder, revision):
 def _study_files(revision, files):
     """Check present optional files against the Git revision recorded by the kit."""
     counts = {}
-    for study in ("prospective", "returns"):
+    for study in ("prospective", "returns", "blind"):
         prefix = f"results/{study}/"
         found = {k[len(prefix) :]: v for k, v in files.items() if k.startswith(prefix)}
         if not found:
             continue
-        if study == "returns":
+        if study == "blind":
+            pins = json.loads(_blob(revision, "config/blind_archive.json"))
+            if found != pins:
+                raise ValueError("Missing or changed primary-shape supplement")
+        elif study == "returns":
             pins = {
                 p["product"]: p["sha256"]
                 for p in json.loads(_blob(revision, "src/exoseeker/returns.json"))
@@ -238,6 +243,15 @@ def build(snapshot, destination):
         src = ROOT / "results" / name
         if src.is_symlink():
             raise ValueError("Unexpected study link")
+        if name == "blind" and src.exists():
+            # Include only the frozen experiment, not the unused metadata drafts.
+            pins = json.loads(_blob(revision, "config/blind_archive.json"))
+            original = inventory(src)
+            for rel, digest in pins.items():
+                if rel not in original or sha(original[rel]) != digest:
+                    raise ValueError("Missing or changed primary-shape supplement")
+                paths["results/blind/" + rel] = original[rel]
+            continue
         for rel, path in inventory(src).items():
             if transient(name, path):
                 continue

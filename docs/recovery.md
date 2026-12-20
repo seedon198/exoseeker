@@ -227,3 +227,18 @@ job attempt counts and integrity. It requires a matching study recipe.
 ```sh
 .venv/bin/python scripts/check_calibration_restart.py backups/20261219T183135Z-e5043741
 ```
+
+## Primary shape study
+
+The standalone [24-control study](blind_vetting.md) runs outside the
+worker. The [private kit](../scripts/recovery_kit.py) includes the 63
+files named by the [frozen inventory](../config/blind_archive.json)
+if `results/blind` exists. It refuses a partial or changed study. Five
+draft catalog files from before selection are excluded. The Git bundle
+carries the matching protocol and software. A database snapshot alone
+does not include the study. Verify the recovered copy offline with the
+matching checkout and locked environment.
+
+```sh
+.venv/bin/python -m experiments.blind.evaluate_audit --folder "$kit/results/blind"
+```
