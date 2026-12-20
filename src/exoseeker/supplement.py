@@ -5,6 +5,7 @@ import io
 import json
 import zipfile
 
+from . import followup
 from .store import encode, identity, sha
 
 
@@ -70,6 +71,9 @@ def package(store, key):
                 + ".json"
             ] = r["payload"]
             data.setdefault("agreement.json", {})[r["digest"]] = r["agreement"]
+        for item in followup.records(store, db, key):
+            if item["state"] == "completed":
+                data["sensitivity/" + item["sha256"] + ".json"] = item["report"]
         recent, snapshots = checked_catalog(db, key)
         if recent:
             data["catalogs/check.json"] = recent

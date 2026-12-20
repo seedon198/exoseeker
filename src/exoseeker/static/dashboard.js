@@ -170,6 +170,51 @@ function apertureView(parent, record) {
   add(parent,"p",d.limitation,"fine");
 }
 
+function followupPanel(r) {
+  const pane=$("requested");
+  const a=r.sensitivity;
+  const state=JSON.stringify([r.id,r.state,a?.state,a?.sha256,data.catalog_pending]);
+  if(pane.dataset.key===state) return;
+  pane.dataset.key=state;
+  empty(pane);
+  text("request-feedback","");
+  if(r.state!=="completed") {
+    add(pane,"p","Requests become available after the original report completes.","fine");
+    return;
+  }
+  const controls=add(pane,"div",null,"request-buttons");
+  function request(kind,label,disabled) {
+    const b=add(controls,"button",label);
+    b.id="request-"+kind;
+    b.disabled=disabled;
+    b.onclick=async()=>{
+      b.disabled=true;
+      try {
+        await post("/api/runs/"+r.id+"/request/"+kind);
+        await refresh();
+      } catch {
+        if(selected?.id===r.id) text("request-feedback","Could not verify this request. Refresh to check the queue.");
+        b.disabled=false;
+      }
+    };
+  }
+  request("sensitivity",a ? "Detrending · "+a.state : "Compare detrending",Boolean(a));
+  request("catalog",data.catalog_pending?"Catalog check queued":"Recheck catalogs",data.catalog_pending);
+  add(pane,"p","Compare the original 0.75-day median with a 1.25-day window. A catalog request queues one shared refresh for all controls, subject to a one-hour cooldown.","fine");
+  if(a?.state==="integrity failure") add(pane,"p","Checkpoint verification failed. Inspect the store before using this measurement.","flag");
+  if(!a?.report) return;
+  const s=a.report.signal;
+  const alt=add(pane,"dl");
+  pairs(alt,[
+    ["Alternate period",fmt(s.period_d,8," d")],
+    ["Depth · original",fmt(r.signal.depth_percent,4,"%")],
+    ["Depth · alternate",fmt(s.depth_percent,4,"%")],
+    ["Relative depth change",fmt(100*(s.depth_percent/r.signal.depth_percent-1),2,"%")],
+    ["Control comparison",a.report.outcome]
+  ]);
+  add(pane,"p","Both measurements use the same observations. The evidence ZIP contains the alternate result and its provenance.","fine");
+}
+
 function details(r) {
   const {signal: s, reference: ref, catalog, host, diagnostics: diag, tls, gaia} = r;
   const key = JSON.stringify([r.id, catalog, diag, tls, host, gaia, r.fit?.digest, r.aperture?.digest]);
@@ -830,7 +875,7 @@ function render(force = false) {
       showDraft(selected);
       $("review-form").dataset.key = selected.id;
     }
-    if (view === "review") { details(selected); reviewState(selected); }
+    if (view === "review") { details(selected); reviewState(selected); followupPanel(selected); }
     if (changed || force || (!plot && pendingPlotId !== selected.id)) loadPlot(selected);
   }
   renderTable();

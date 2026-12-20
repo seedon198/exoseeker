@@ -238,6 +238,10 @@ def execute(store, job, temp):
             temp.write_text(
                 encode(science.compare(read(0), cfg["reference"], cfg["limits"]))
             )
+        case "sensitivity":
+            from .followup import run_check
+
+            temp.write_text(run_check(cfg, paths))
         case "diagnostics":
             temp.write_text(encode(diagnostics.diagnose(paths[1:], read(0), cfg)))
         case "report":

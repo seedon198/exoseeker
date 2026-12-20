@@ -275,3 +275,8 @@ footer { padding: 8px 0 26px }
 }
 .difference-images { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0 6px; text-align: center }
 .difference-images canvas { position: static; display: block; width: 100%; height: auto; border-radius: 7px; cursor: default }
+
+.request-panel {border-top:1px solid var(--line); margin-top:24px; padding-top:6px}
+.request-buttons {display:flex; flex-wrap:wrap; gap:8px}
+.request-panel .fine {margin:10px 0 0}
+.request-panel dd {overflow-wrap:anywhere}

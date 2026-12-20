@@ -91,7 +91,12 @@ def catalog_due(store, now, days):
         ).fetchone()
         missing = db.execute("""SELECT 1 FROM runs r JOIN jobs j ON r.id=j.id WHERE j.state='completed'
             AND NOT EXISTS(SELECT 1 FROM catalog_checks c WHERE c.run=r.id) LIMIT 1""").fetchone()
+        from .followup import catalog_pending
+
+        pending = catalog_pending(db)
     previous = max(last, float(store.setting("catalog_attempt", "0")))
+    if pending and has_reports and now >= previous + 3600:
+        return True
     if missing and now >= previous + 300:
         return True
     return bool(has_reports) and now >= previous + days * 86400

@@ -29,6 +29,8 @@ SUPPLEMENTS = (
     "pixels",
     "prospective",
     "returns",
+    "returns_fit",
+    "returns_tls",
     "single",
     "tls",
     "instrumental",

@@ -120,6 +120,16 @@ async function check(page, origin, tmp) {
   assert.equal(revised.review, "shortlisted");
   assert.equal(revised.history.length, joint.history.length + 1);
   assert.deepEqual(revised.signal, joint.signal);
+  if (!joint.sensitivity) {
+    await page.click("#request-sensitivity");
+    await page.locator("#request-sensitivity:disabled").filter({hasText:"queued"}).waitFor();
+    assert.equal((await status()).reports.find(r=>r.id===joint.id).sensitivity.state,"queued");
+  }
+  if (!original.catalog_pending) {
+    await page.click("#request-catalog");
+    await page.locator("#request-catalog:disabled").filter({hasText:"queued"}).waitFor();
+    assert.equal((await status()).catalog_pending,true);
+  }
   const zip = await save("#download-link", "evidence.zip");
   execFileSync(python, ["-c", String.raw`
 import sys, zipfile

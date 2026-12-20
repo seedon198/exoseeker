@@ -16,7 +16,15 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import __version__, associations, campaigns, experiment, monitor, validation
+from . import (
+    __version__,
+    associations,
+    campaigns,
+    experiment,
+    followup,
+    monitor,
+    validation,
+)
 from .backup import request_backup, schedule_status
 from .store import encode, sha
 from .supplement import checked_catalog
@@ -160,6 +168,7 @@ def status(store):
     with store.db() as db:
         db.execute("BEGIN")
         studies = validation.latest(db)
+        catalog_pending = followup.catalog_pending(db)
         if associations.invalid_associations(db):
             groups = dict(
                 groups=[],
@@ -218,6 +227,7 @@ def status(store):
                     tic=row["tic"],
                     host=host,
                     diagnostics=diagnostics(store, db, row["id"]),
+                    sensitivity=followup.summary(store, db, row["id"]),
                     sectors=[
                         p["sector"] for p in json.loads(row["manifest"])["products"]
                     ],
@@ -261,6 +271,7 @@ def status(store):
         signals=groups,
         studies=studies,
         campaigns=plans,
+        catalog_pending=catalog_pending,
         campaign_error=campaign_error,
         calibration=calibration,
         monitoring=health,
@@ -331,6 +342,15 @@ def create_app(store):
             json.dumps(plot_data(store, key), separators=(",", ":"), allow_nan=False),
             media_type="application/json",
         )
+
+    @app.post("/api/runs/{key}/request/{check}")
+    def check_request(key: str, check: Literal["sensitivity", "catalog"]):
+        try:
+            return followup.request(store, key, check)
+        except (ValueError, KeyError, OSError) as exc:
+            raise HTTPException(
+                409, "Check requires a completed report and available inputs"
+            ) from exc
 
     @app.post("/api/runs/{key}/review")
     def review(key: str, body: Review):
