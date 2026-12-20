@@ -662,8 +662,8 @@ render using a verified snapshot without binding a port. All additional
 screenshots came from that session. No journal text was published.
 
 GitHub Discussions, Issues and Projects are enabled. Four open tasks
-are linked to a private validation roadmap and milestone. GitHub retained
-the disabled Wiki setting. The [index](README.md) organizes the documents
+are linked to a private validation roadmap and milestone. The Wiki setting differed
+between REST and GraphQL. The Wiki Git remote was unavailable. The [index](README.md) organizes the documents
 in Git. Dependabot alerts and security updates were enabled. Three alerts
 reported setuptools at inspection. The proposed upgrade remained unmerged.
 The historical lock has [two recorded upstream advisories](advisories.md).
@@ -685,3 +685,15 @@ Synchronizing the temporary source tree directly from its original
 `uv.lock` succeeded. The standalone wheel installed without dependencies
 over that environment. Dependency checks, first migration, verification
 and status with zero workers passed. No service was started.
+
+The private repository now links [the guide](README.md) from its About
+section. GitHub returned 14 image elements in the rendered README,
+including the wordmark and two figures. The [security policy](../SECURITY.md),
+manual workflow and private project link were verified. The four issues
+are in the [milestone](https://github.com/seedon198/exoseeker/milestone/1).
+Three discussions cover [getting started](https://github.com/seedon198/exoseeker/discussions/6),
+[a binary alias](https://github.com/seedon198/exoseeker/discussions/7)
+and [study design](https://github.com/seedon198/exoseeker/discussions/8).
+The three YAML issue forms passed local schema checks. The GraphQL
+template list initially returned no entries for them. A Markdown replay
+template provides a separate way to record a successful reproduction.

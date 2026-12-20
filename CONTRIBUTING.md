@@ -4,6 +4,8 @@ ExoSeeker tests transit searches against selected TESS observations. A
 reproducible missed signal, a documented alias or a clearer explanation of
 a limitation can be as useful as a successful recovery.
 
+Read the [code of conduct](CODE_OF_CONDUCT.md) before participating.
+
 ## Choose a starting point
 
 | Goal | Where to go |

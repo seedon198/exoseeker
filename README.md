@@ -168,7 +168,7 @@ without losing the original detections.
 | Explore other search designs | [TOI-270 multi-planet search](docs/multi.md) · [TOI-2180 b single transit](docs/single.md) · [False positives](docs/blind_vetting.md) |
 | Evaluate a research question | [Feasibility](research/feasibility_report.md) · [Literature](research/literature_review.md) · [Catalog coverage](research/catalog_coverage.md) |
 | Operate the observatory | [Architecture](docs/architecture.md) · [Operations](docs/operations.md) · [Readiness](docs/readiness.md) · [Known limitations](docs/known_issues.md) |
-| Follow development | [Roadmap](https://github.com/seedon198/exoseeker/projects) · [Issues](https://github.com/seedon198/exoseeker/issues) · [Discussions](https://github.com/seedon198/exoseeker/discussions) |
+| Follow development | [Roadmap](https://github.com/seedon198/exoseeker/projects) · [Release history](CHANGELOG.md) · [Issues](https://github.com/seedon198/exoseeker/issues) · [Discussions](https://github.com/seedon198/exoseeker/discussions) |
 | Contribute safely | [Contribution guide](CONTRIBUTING.md) · [Report an issue](https://github.com/seedon198/exoseeker/issues/new/choose) · [Security policy](SECURITY.md) · [Dependency licences](docs/dependencies.md) |
 
 Keep raw observations, local journals, databases, recovery kits and private

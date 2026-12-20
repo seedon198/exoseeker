@@ -212,7 +212,7 @@
   screenshots. Use a checked, read-only historical snapshot with local
   browser request interception.
 * Keep GitHub private. Use versioned Markdown as the documentation
-  home. GitHub kept the Wiki setting disabled after the update. Use the
+  home. The Wiki Git remote remained unavailable after the update. Use the
   account's existing repository features without changing visibility,
   buying services or enabling paid scanning. Keep the documentation
   workflow manual. Dependabot fixes require human review of scientific
