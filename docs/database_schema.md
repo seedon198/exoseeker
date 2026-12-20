@@ -109,3 +109,27 @@ separate from detection IDs. The development signal groups do not establish
 candidate status. Preserve evidence links, reviews and audited merge and
 split records. Require a separate publication decision. Database backups
 retain event history and per-snapshot manifests.
+
+## Validation campaign and review migrations
+
+* [Schema 10](../src/exoseeker/010.sql) stages checked pages in
+  `caom_stage`. Per-TIC cursors hold leases and pagination position.
+  A published snapshot references immutable product versions. The
+  history table records changed inventories. See [inventory](inventory.md).
+* [Schema 11](../src/exoseeker/011.sql) identifies each validation
+  campaign by its frozen plan digest and enforces unique name and version.
+  Append-only actions determine state and the current revision.
+  Targets carry scheduling cursors. Runs tie a target and visit sequence
+  to a specific inventory snapshot and report. Job membership includes
+  the recursive dependency graph and diagnostic outputs. A job shared by
+  two active versions has one scientific identity. Verification checks
+  graph membership, selected products, references and visit order.
+* [Schema 12](../src/exoseeker/012.sql) preserves study IDs, widens the
+  study check and archives the separate [prospective controls](prospective.md).
+* [Schema 13](../src/exoseeker/013.sql) extends scheduling restrictions
+  to requested sensitivity jobs through a view. Parent zero is the
+  original report. Other parents are its ordered raw downloads. The job
+  specification includes the manifest, method schema and source hashes.
+  A manual catalog request records one coalesced request time in settings.
+  The next newer catalog assessment satisfies the request. Always inspect
+  individual sources for incomplete checks.

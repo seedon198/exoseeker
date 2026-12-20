@@ -142,14 +142,22 @@ has been adjudicated. The recommendation remains bounded validation.
 | B. Does known-signal subtraction help? | [Eighty paired injections](../docs/paired_trials.md) yielded 22/80 recoveries for masking and 34/80 for phase subtraction. The conditional 95% Monte Carlo bounds on the difference were −15.4 to +45.4 percentage points. Eleven of the twelve additional recoveries came from WASP-18. | Keep the original hypothesis open. This template differs from the proposed physical fit. The comparison also changed coverage and control trigger counts. |
 | C. Can a third visit resolve aliases? | The [single-event protocol](../docs/single.md) tests event localization and conditional recurrence in one visit. | A three-visit test with unseen final data, measured window sensitivity and a wrong-alias budget is still required. |
 
-The [ongoing calibration study](../docs/calibration.md) asks a narrower
-question raised by the 6 versus 10 no-injection triggers in the paired
-experiment. It uses a 5% target per host and method under a specific
-block-sign transformation. It plans 1,998 paired calibration draws,
-2,000 paired evaluation draws and 640 paired injections. No outcome
-is reported while the study is in progress. Even an exact match in
-observed trigger counts on the two development hosts would leave the
-prospective 1% per-host noise target and the impostor budget unverified.
+The [completed calibration](../docs/calibration.md) used 1,998 paired
+threshold-setting draws, 2,000 sign-control evaluations and 640 paired
+injections on two development hosts. Masking recovered 196 injections
+with 85 control triggers. Subtraction recovered 262 with 128 triggers.
+The conditional 95% paired difference bound spans −0.42 to +21.05
+percentage points. The observed trigger rates differed. Superiority at
+equal trigger rates and the 1% per-host noise target remain unverified.
+
+In a [separate prospective warning test](../docs/prospective.md), the
+added half-phase check flagged one of four held-out binaries and one
+of four known planets. It failed the predeclared criterion. Preserve
+the original rule and require new hosts for any subsequent evaluation.
+The [later-sector results](../docs/return_visit.md) verify short-period
+engineering reuse. Two known planets and one binary selected after prior
+inspection cannot measure a discovery yield. The decision remains to
+withhold survey deployment pending stronger validation and owner review.
 
 Measured local costs provide starting points for the next budget. The
 [pilot](../docs/benchmark_pilot.md) used 24,117,120 bytes of FITS and

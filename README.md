@@ -21,7 +21,11 @@ Review the [feasibility assessment](research/feasibility_report.md) and
 
 On this Mac the worker and [dashboard](http://127.0.0.1:8766/) run as
 separate [login services](docs/services.md). Open [Studies](http://127.0.0.1:8766/#studies)
-for completed controls and the checkpointed two-host calibration.
+for completed controls and the 4,638-pair two-host calibration.
+[Campaigns](http://127.0.0.1:8766/#campaigns) shows the four pinned
+[return visits](docs/return_visit.md), the published archive inventory,
+stage progress and versioned controls. [Review](http://127.0.0.1:8766/#review)
+can queue an alternate detrending check and a catalog refresh.
 [System](http://127.0.0.1:8766/#system) shows sampling gaps, audits,
 synchronization and backup status. A closed browser is fine. Logged-out,
 sleeping and powered-off machines do no scheduled work.
@@ -33,6 +37,7 @@ environment. Use a matching release for the database schema.
 .venv/bin/exoseeker status
 .venv/bin/exoseeker soak
 .venv/bin/exoseeker verify
+.venv/bin/python scripts/readiness.py --root data
 ```
 
 ## Run the controls in a fresh checkout
@@ -79,4 +84,9 @@ WASP-18. No control is an unreported candidate. No survey rate is calibrated.
 * [Stellar variability](docs/variable.md) and an [instrumental false alarm](docs/instrumental.md)
   provide additional stress tests. Their unmatched peaks remain unresolved.
   The [host partition checker](docs/partitions.md) excludes inspected targets
-  from new evaluation proposals. No prospective sample has been frozen.
+  from new evaluation proposals. The [prospective test](docs/prospective.md)
+  on 12 additional hosts rejected the proposed warning. All 33 inspected TICs
+  are excluded by the next-cohort checker.
+* The [readiness audit](docs/readiness.md) shows missing samples,
+  catalog conflicts and unmet criteria. Use [the recovery guide](docs/recovery.md)
+  and [independent storage checks](docs/budgets.md) before relying on this host.

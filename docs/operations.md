@@ -26,10 +26,10 @@ matching installation and a single worker per store.
   Check `data/worker.log` for stage outcomes and `data/calibration.log`
   for child progress. Monitor `calibration.state` and the verified
   `calibration.report.completed` count independently of search jobs.
-* The four searched stars, five preprocessed observations, control
+* The four searched stars, nine preprocessed observations, control
   reports and [signal groups](associations.md) have different meanings.
   The [held-out pilot](benchmark_pilot.md), [paired trials](paired_trials.md)
-  and active calibration are tracked separately. A synthetic recovery
+  and completed calibration are tracked separately. A synthetic recovery
   never creates an astronomical detection.
 * The soak summary covers 48 hours, up to 1,440 two-minute UTC slots.
   Samples are taken between worker stages and retained for 14 days.
@@ -193,3 +193,49 @@ at 18:31:35 UTC. The supervised calibration resumed from trial 454. Check the
 maintenance. A commit alone does not update an installed non-editable
 package. Never synchronize an environment under an active worker. See the
 [upgrade sequence](installation.md).
+
+## Later-visit controls and review requests
+
+The existing live store already contains the registered plan. For another
+installation of the locked build, finish the standard controls first.
+Inspect and register the exact plan from the repository root.
+
+```sh
+.venv/bin/exoseeker campaign check config/return_campaign.json
+.venv/bin/exoseeker campaign register config/return_campaign.json
+.venv/bin/exoseeker campaign list
+```
+
+Registration returns the ID, revision and state. It starts paused on first
+registration. The [Campaigns tab](http://127.0.0.1:8766/#campaigns) records
+a reason for every change. Resume the named version for continuous checks.
+Alternatively pass the returned values to the CLI.
+
+```sh
+.venv/bin/exoseeker campaign resume "$id" --revision "$revision" --reason "Run pinned later-visit controls"
+```
+
+Use the latest revision for each transition. Pause takes effect between
+jobs. Retiring requires a second confirmation in the dialog or the CLI
+flag `--confirm-retire` and permanently closes the version. No transition
+allows arbitrary input or starts a survey. A shared stage can still run
+for another active campaign. Global pause takes precedence. Missing or
+changed releases cannot replace a pin. See [limits](budgets.md).
+
+If the verified [return products](return_visit.md) already exist in
+`results/returns`, use `campaign seed results/returns` before resuming
+to avoid another transfer. The continuous worker can also retrieve them
+when their published identities match. The optional study importer
+`attach-validation prospective` requires all frozen files on disk.
+Use [the next-partition guard](../scripts/next_partition.py) on future
+cohorts. Retain the original split code for historical replay.
+
+In **Review**, request a [1.25-day detrending comparison](sensitivity.md)
+or a catalog recheck. The worker owns the computation. The original report
+remains intact and its evidence ZIP gains a verified supplement. Repeating
+an identical request reuses the job. The catalog action groups requests
+across all completed controls, with at least one hour between manual
+refreshes. New reports can independently trigger an earlier scheduled
+check. A disabled network schedule or a global pause delays requests.
+The **System** retry control accepts only failed or quarantined jobs.
+Inspect the error and address its cause before retrying.

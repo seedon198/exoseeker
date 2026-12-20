@@ -355,3 +355,78 @@ EXOSEEKER_SINGLE=results/single EXOSEEKER_VARIABLE=results/variable \
 * Keep the campaign disabled. No performance advantage was established
   at a matched trigger rate. Next work requires fresh host partitions,
   further false-positive controls and the [remaining gates](next_steps.md).
+
+## Validation deployment · 2026-12-20 00:03 UTC
+
+**Running locally, validation only.** The original controls, the
+[new return visits](return_visit.md) and their [alternate TLS](return_tls.md)
+and [physical-fit](returns_fit.md) supplements are installed. The
+[prospective assessment](prospective.md) is a separate 41-file study.
+Its additional warning failed the frozen rule. The production flagging
+logic remains unchanged. The earlier operational counts above are
+historical. The [audit command](readiness.md) reads current evidence.
+
+* Rehearsed the locked noneditable install and schema upgrades on private
+  restores. Took maintenance snapshots at 23:55:17 and 23:58:20 UTC on
+  December 19 before two graceful launchd restarts. Schema 13 now serves
+  the dashboard and worker on the existing launchd definitions. The final
+  installed pair started around 00:01:30 UTC. No automatic survey launch.
+* Live inventory queries succeeded on the three returning hosts. Thirty-six
+  new stage identities completed without repeating the original 45. All
+  five catalog sources returned complete checks for nine reports. Four
+  reports concern the same WASP-18 catalog conflict. An additional
+  [sensitivity check](sensitivity.md) for WASP-18 Sectors 29 and 30
+  completed via the local request API. The original BLS depth was
+  1.00489635%, the alternate 1.00481711%. Its output digest was
+  `2aaac19c066759bae2d2784266f76e17a60d615d8259ffec229e447c837ece33`.
+* At 00:02 UTC the audit found zero integrity issues, 82 completed
+  jobs, nine preprocessed products from four stars, 18 BLS/TLS detections
+  in seven control groups and zero open jobs. Five validation studies
+  and all 4,638 calibration pairs were available. No discovery candidates.
+  The scheduled worker processed a dashboard backup request, creating
+  `backups/20261220T000210Z-f25b1514` as snapshot 12 of 14. Two manual
+  pre-upgrade snapshots are separate under `backups/maintenance`.
+* Acceptance 1–4 remains bounded to the stated populations. Four of four
+  new held-out planets matched. Only one of four test binaries matched
+  and received the trial warning. The same warning affected WASP-121 b.
+  The original rule flagged none of those four binaries. The [review
+  of feasibility](../research/feasibility_report.md) remains provisional.
+* Acceptance 5–35 has additional bounded evidence. A paginated MAST
+  query and offline page-three restore produced the same digest. The
+  first integration run failed on a string/integer TIC mismatch, fixed
+  before live use. A paused request could not be claimed. Repeated requests
+  shared one sensitivity job. Corrupt output stopped supplement export
+  and a repair reproduced the digest without touching the primary jobs.
+  No actual disk failure, power interruption or independent-media test.
+* Acceptance 36 is open. At 00:02:10 UTC there were 141 samples of 1,440,
+  four worker instances, 32 missing slots in five gaps, zero issue slots
+  and zero integrity alerts. Review a closed interval after 2026-12-21
+  18:18 UTC. A monitoring summary alone is insufficient to release.
+* Final offline regression on quiescent copies of the nine-report store
+  before manual follow-up used all real-data switches below. **309 passed,
+  zero skipped in 105.73 s** with one FastAPI/Starlette test-client
+  deprecation warning. Both uv locks, Ruff lint and format passed.
+  Chrome checks passed against a private restore of the schema 13
+  snapshot, including manual request queuing, campaign pause/resume,
+  retirement cancellation, plots, exports, review persistence and mobile
+  layout. A first browser assertion ran before the Studies view loaded.
+  Waiting for its visible panel fixed that race. No browser test wrote
+  to live human evaluations.
+
+For the full regression, set `snapshot` to the December 19 23:58:20 UTC
+maintenance snapshot path. Use local copies of all archived study results.
+Two separate restores keep the immutable input tests isolated from SQLite
+opens. This fixture predates the manual sensitivity request.
+
+```sh
+scratch=$(mktemp -d)
+.venv/bin/exoseeker --root "$scratch/controls" restore "$snapshot"
+.venv/bin/exoseeker --root "$scratch/visits" restore "$snapshot"
+PYTHONPATH=src EXOSEEKER_TEST_DATA="$scratch/controls" \
+  EXOSEEKER_RETURN_STORE="$scratch/visits" EXOSEEKER_RETURN_FIT_STORE="$scratch/visits" \
+  EXOSEEKER_SENSITIVITY_STORE="$scratch/visits" EXOSEEKER_RETURN_TLS=results/returns_tls \
+  EXOSEEKER_PILOT=results/pilot EXOSEEKER_PAIRED=results/paired \
+  EXOSEEKER_MULTI=results/multi EXOSEEKER_SINGLE=results/single \
+  EXOSEEKER_VARIABLE=results/variable EXOSEEKER_PROSPECTIVE=results/prospective \
+  .venv/bin/python -m pytest -q -rs
+```

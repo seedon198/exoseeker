@@ -131,7 +131,7 @@ independent storage guarantee.
 ## Private migration kit
 
 The [kit builder](../scripts/recovery_kit.py) bundles a **trusted, already
-verified** schema 9 snapshot with Git history up to the current revision
+verified** matching-release snapshot with Git history up to the current revision
 and present files from named supplemental study directories. It includes
 the lockfiles and configuration in Git. It checks the snapshot's Python
 source hashes, records identical numbered copies, rejects divergent ones
@@ -142,15 +142,15 @@ a malicious replacement. Store the manifest digest separately. Keep the
 kit private, as it includes Git history, evaluations and notes. Never upload
 it to a public repository.
 
-The verified local kit is `backups/kit-20261219T183135Z`. To check it,
-use `.venv/bin/python scripts/recovery_kit.py backups/kit-20261219T183135Z`.
+The earlier kit `backups/kit-20261219T183135Z` represents only trial 454.
+Preserve its historical snapshot separately.
 To build a separate copy, use a fresh destination and a verified snapshot.
 The following example uses the tested snapshot. Choose a later verified
 snapshot to capture later progress.
 
 ```sh
 kit="$PWD/backups/kit-$(date -u +%Y%m%dT%H%M%SZ)"
-.venv/bin/python scripts/recovery_kit.py "$kit" --snapshot backups/20261219T183135Z-e5043741
+.venv/bin/python scripts/recovery_kit.py "$kit" --snapshot backups/20261220T000210Z-f25b1514
 .venv/bin/python scripts/recovery_kit.py "$kit"
 ```
 

@@ -6,7 +6,8 @@ verified experiment progress. Content-addressed files hold FITS products,
 scientific arrays, reports and archived study files. The [services](services.md)
 on this Mac use launchd. Closing the dashboard does not stop processing.
 The core worker uses a small [validation manifest](../src/exoseeker/controls.json)
-as its target inventory. Only named control observations are eligible.
+and [later-visit pins](../src/exoseeker/returns.json). The versioned
+campaign manager rejects discovery mode and unknown targets.
 
     versioned product → download → FITS validation → sector preprocessing
                                                         ↓
@@ -24,12 +25,16 @@ reuse upstream checkpoints. Reference changes enter downstream of the search.
 
 ## Reconciliation and monitoring
 
-The optional continuous worker also checks one complete MAST CAOM page per
-manifest host, default daily. It stores a content-keyed inventory, schedules
-only exact approved public product names and then advances the cursor. A crash
-between scheduling and cursor update may replay the page. Job uniqueness
-makes this safe. API failures retain prior results. This limited monitor does
-not authorize the broader planned release pipeline.
+The continuous worker checks the [paged inventory](inventory.md) for
+active validation hosts. It keeps the original single-page poller for
+other hosts in the legacy control list. The campaign scheduler requires
+a complete, fresh snapshot, a matching release, an active plan and
+[resource headroom](budgets.md). Admission and its dependency graph
+commit in one transaction. A later visit reuses unchanged products and
+sector checkpoints. Failed scans preserve the previous published snapshot.
+One scheduler runs per store. The first turn favors more planned sectors,
+then smaller transfers. Subsequent turns favor the least recently served
+eligible target. This heuristic has no calibrated detection utility.
 
 The [worker](../src/exoseeker/worker.py) holds an OS lock per local store.
 It checks pause and resource limits between stages. With the continuous
@@ -46,7 +51,10 @@ a separate descendant of the search and original products. Catalog checks
 run when due on idle cycles, independently of scientific stage identities.
 The dashboard has no job executor. It accepts append-only notes and
 dispositions, reasoned group edits, worker and calibration pause and
-resume requests, and requests for the worker to create a snapshot.
+resume requests, campaign lifecycle changes and worker requests for
+backups, catalog checks and alternate detrending. A requested sensitivity
+stage depends on the existing report and raw files. It contributes only a
+verified supplement. Reconciliation never promotes a study to a signal.
 Loopback, host and same-origin checks restrict browser
 access. Local processes on the machine are trusted.
 

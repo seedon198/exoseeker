@@ -1,9 +1,11 @@
 # Known issues and unresolved questions
 
 * The authorized scope is development controls. CAOM metadata is reconciled
-  for four hosts. Only the five exact pins can run in the worker queue. Same-name upstream byte
-  changes are detected on reacquisition only. There is no general survey
-  cursor, release promotion, target prioritizer or campaign manager.
+  for four hosts. Only five original and four later [pinned products](return_visit.md)
+  can run in the worker queue. The [paged inventory](inventory.md) and
+  versioned scheduler serve explicit validation cohorts. No arbitrary
+  population selection or automatic release promotion is enabled.
+  Same-name upstream byte changes require reacquisition to detect.
 * The main queue uses one strongest BLS peak, a median detrend and one
   quality policy. Separate [multi-planet](multi.md) and [single-event](single.md)
   experiments have one positive system each. Long periods, single events,
@@ -15,7 +17,8 @@
   [template subtraction](mask_comparison.md) are separate control experiments.
   Error bars are conditional. The [pilot](benchmark_pilot.md)
   matched and flagged only four of six binaries. The [post hoc diagnostics](pilot_diagnostics.md)
-  cannot repair those scores. No calibrated rejection rate, automated source
+  cannot repair those scores. The [independent secondary warning](prospective.md)
+  added one binary warning and one known-planet warning, failing the preset rule. No calibrated rejection rate, automated source
   identification or astrophysical false-positive probability. Two development
   hosts under sign changes cannot establish a real survey false-positive rate.
 * [Five-source checks](catalogs.md) use selected TICs. Host aliases,
@@ -25,10 +28,13 @@
 * Review and notes attach to validation runs. [Signal grouping](associations.md)
   and audited splits and merges are limited to development signals. No
   discovery candidate population, calibrated ranking, remote authentication
-  or automatic follow-up. Use only on a trusted local account. Preserve experiment files
+  or automatic pixel follow-up. Requests cover only [one alternative median](sensitivity.md)
+  and shared catalog checks. Use only on a trusted local account. Preserve experiment files
   separately if they have not been attached.
-* One worker recommended. Memory and disk checks are between jobs. No CPU,
-  byte-rate, total archive or host-wide quota enforcement. A hung process
+* One local worker. The [validation campaign limits](budgets.md) check CPU,
+  memory and disk between jobs. Pacing covers campaign archive transfers.
+  These limits cannot bound unrelated processes, memory within a job,
+  legacy catalog requests or separate backup storage. A hung process
   or unresponsive kernel needs a supervisor. Directory sync uses POSIX
   facilities. Two macOS LaunchAgents were loaded and tested in the current
   session. A fresh login after reboot, systemd installation, Linux migration,

@@ -122,3 +122,16 @@ The backup indicator updates on the next successful status refresh.
 In a 390 px Chrome test on a restored worker the worker wrote and
 verified a requested snapshot while the display still read queued.
 The following automatic 15-second update displayed the second snapshot.
+
+## Campaign and study views
+
+The [Campaigns workspace](http://127.0.0.1:8766/#campaigns) separates
+eligible MAST inventory counts, pinned visits and completed jobs.
+Select a completed visit for its control report. Expand the configuration
+to see limits, input digests and recent changes. Lifecycle actions require
+the displayed revision. A stale edit fails and refreshes the panel.
+The [Studies workspace](http://127.0.0.1:8766/#studies) reports the
+prospective warning rule against its original criterion. Downloading
+the study includes all four calibration and eight evaluation hosts.
+The [operations guide](operations.md#later-visit-controls-and-review-requests)
+covers asynchronous review requests.

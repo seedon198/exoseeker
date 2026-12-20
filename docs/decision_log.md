@@ -130,3 +130,22 @@
 * Record 48-hour windows of two-minute samples. Keep summary counts even
   after the raw sampling history expires. An empty slot is missing evidence.
   A complete set of samples cannot establish continuous availability.
+
+## Return visits and independent controls · 2026-12-19 UTC
+
+* Freeze exact public releases, processing configuration and limits
+  before admitting validation work. Keep a larger metadata inventory
+  than the scientific allowlist. Register plans paused and require an
+  audited reason for lifecycle changes. Give never-served targets first
+  turn by visit count and estimated transfer cost, then rotate by the
+  last turn. Require an entire prior graph before adding a sector.
+* Preserve the failed [secondary-warning trial](prospective.md).
+  Its new warning on WASP-121 b violated a preset acceptance condition.
+  Do not modify the live flag rules or reuse these targets for tuning
+  and scoring. Thirty-three previously examined TICs are now reserved.
+* User-requested detrending is a separate job. Keep its measurements
+  out of signal grouping and preserve the original result. A comparable
+  signal in shared cadences cannot independently establish a transit.
+* Keep [physical fits](returns_fit.md), [TLS results](return_tls.md)
+  and dated catalog assessments as supplements. The catalog request
+  is shared across the current tiny cohort to avoid duplicate queries.

@@ -29,6 +29,8 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    `.venv/bin/exoseeker status`, `.venv/bin/exoseeker verify` and
    `.venv/bin/exoseeker soak`. Check [System](http://127.0.0.1:8766/#system)
    for backup capacity, audit alerts, gaps, retry state and recent events.
+   Run `.venv/bin/python scripts/readiness.py --root data` and inspect the
+   [validation plan](return_visit.md). A zero exit code reports integrity only.
    Never reinstall packages under the running worker. A restored copy
    selected with `--root` is the test environment. Preserve a separate
    copy of the git history and verified backups on independent storage.
@@ -45,7 +47,9 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    [binary errors](pilot_diagnostics.md) in the original results. The
    [iterative](multi.md) and [single-event](single.md) hosts are selected
    development controls. Apply the [host exclusion checks](partitions.md)
-   to any new proposal. Design new held-out populations and independently
+   to any new proposal. The [12 new hosts](prospective.md) used to assess
+   a secondary warning are also spent. The rule failed. Use
+   `.venv/bin/python -m scripts.next_partition` for the next proposal. Design new held-out populations and independently
    verify labels. Address [open issues](known_issues.md), [conflicting
    catalog evidence](catalogs.md) and [unresolved blending](pixels.md).
 5. Before any search campaign, complete the [feasibility review](../research/feasibility_report.md),
