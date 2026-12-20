@@ -162,3 +162,12 @@
   sampled center. Keep calendar gaps visible and separate that selection
   from the human assessment of the signal. No new API or worker state
   is needed for browsing.
+
+## 2026-12-20 UTC · Backup capacity
+
+* Move verified old copies by same-volume rename into a separate history
+  directory under the private backup root. Keep the five newest original
+  snapshots in place, including the referenced recovery kit sources.
+  Preserve the 14-copy scheduler limit. A local archive protects history
+  while leaving the physical disk failure risk unresolved. No external
+  physical disk appeared in the macOS inventory.

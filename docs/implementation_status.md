@@ -501,3 +501,17 @@ clipped filters on narrow screens. Both were corrected before deployment.
   event navigation and both themes. Physical mobile devices, other browser
   engines and assistive technology remain untested. The validation scope,
   discovery gates and remaining [release work](next_steps.md) are unchanged.
+
+## 2026-12-20 00:52 UTC · Scheduled snapshot capacity
+
+All 12 timestamped snapshots verified. The [filing command](recovery.md#filing-older-local-copies)
+moved the seven oldest into `backups/history/`. Each restored successfully
+in a separate temporary directory with zero verification issues. The worker
+then fulfilled a single dashboard backup request, yielding
+`20261220T005201Z-fcc5f5f7` with 278 files and 186,547,287 bytes.
+The restored store verified all 82 completed jobs. The live count now
+reads 6/14 with zero failures. No copies were deleted. This leaves
+eight scheduler slots and no protection against physical drive loss.
+Five filing tests and five mirror tests passed, including interrupted
+filing, collisions, damaged recent copies and restored contents. No
+external disk was connected. Independent-device restoration remains open.

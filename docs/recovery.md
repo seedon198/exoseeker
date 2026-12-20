@@ -43,6 +43,33 @@ See [deployment scope](operations.md#deployment-scope) for upgrade timing.
   availability. Check events for `backup failure`. A gap in recent
   snapshots requires investigation even if the worker is healthy.
 
+## Filing older local copies
+
+When the scheduled directory nears its count limit, preview the exact
+names, sizes and checksums using the [archive tool](../scripts/archive_snapshots.py).
+Use a private, trusted directory on a local POSIX filesystem. Keep the
+newest copies and any paths that another process still uses. For example,
+to leave five recent snapshots in the scheduled directory, run the first
+command, inspect the list and use the second to file the older snapshots.
+
+```sh
+.venv/bin/python -m scripts.archive_snapshots backups --keep 5
+.venv/bin/python -m scripts.archive_snapshots backups --keep 5 --apply
+```
+
+The tool verifies every timestamped root snapshot, including the newest,
+before moving any. It checks each moved snapshot again on both sides of
+a same-filesystem rename into `backups/history/`. Use
+`backups/history/NAME` as the restore or mirror source for an archived
+snapshot. The original backup event records its path at creation. No
+snapshot bytes are deleted. This frees scheduler slots only. Keep watching
+disk usage and mirror to [independent storage](budgets.md). Only one
+archive process can hold the directory lock. Avoid other file changes or
+running a backup during filing. After interruption inspect both locations,
+verify any already filed copies with `scripts.mirror_backup` and repeat
+the preview. A name collision stops the operation. The worker refreshes
+the count on its next scheduled or requested attempt.
+
 ## Snapshot and restore
 
 Use trusted local filesystems. Keep an independent off-machine copy, the Git

@@ -35,8 +35,8 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    selected with `--root` is the test environment. Preserve a separate
    copy of the git history and verified backups on independent storage.
    The [tested private kit](recovery.md#private-migration-kit) captures
-   82 jobs. The scheduled directory has two remaining slots as of the
-   December 20 00:02 UTC backup. Use the [external disk checker](budgets.md)
+   82 jobs. The scheduled directory has eight remaining slots as of the
+   December 20 00:52 UTC backup. See [archive procedure](recovery.md#filing-older-local-copies). Use the [external disk checker](budgets.md)
    when an independent volume is available. Never erase an unarchived copy.
 2. The [4,638 paired trials](calibration.md) and final snapshot check
    are complete. The methods had different control trigger rates. Keep
