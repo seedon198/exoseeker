@@ -23,6 +23,7 @@ from . import (
     experiment,
     followup,
     monitor,
+    submission_api,
     validation,
 )
 from .backup import request_backup, schedule_status
@@ -164,6 +165,35 @@ def diagnostics(store, db, key):
             return None
 
 
+REPORT_ROWS = """SELECT r.id,r.created,m.comparison,j.state,r.manifest,j.tic,h.digest FROM runs r JOIN jobs j USING(id)
+           JOIN dependencies d ON d.child=j.id AND d.position=0
+           JOIN results m ON m.job=d.parent
+           LEFT JOIN dependencies v ON v.child=j.id AND v.position=3
+           LEFT JOIN jobs h ON h.id=v.parent AND h.state='completed'"""
+
+
+def report_view(store, db, row):
+    """Shared science projection. Private reviews are joined separately."""
+    host = {}
+    if row["digest"]:
+        try:
+            host = json.loads(checked_path(store, row["digest"]).read_text())
+        except (HTTPException, OSError, ValueError):
+            pass
+    return dict(
+        id=row["id"],
+        created=row["created"],
+        tic=row["tic"],
+        host=host,
+        diagnostics=diagnostics(store, db, row["id"]),
+        sensitivity=followup.summary(store, db, row["id"]),
+        sectors=[p["sector"] for p in json.loads(row["manifest"])["products"]],
+        state=row["state"],
+        **json.loads(row["comparison"]),
+        **latest_checks(db, row["id"]),
+    )
+
+
 def status(store):
     with store.db() as db:
         db.execute("BEGIN")
@@ -208,35 +238,10 @@ def status(store):
            sum(stage='preprocess'),max(updated),sum(updated>=?) FROM jobs WHERE state='completed'""",
             (time.time() - 3600,),
         ).fetchone()
-        reports = []
-        for row in db.execute("""SELECT r.id,r.created,m.comparison,j.state,r.manifest,j.tic,h.digest FROM runs r JOIN jobs j USING(id)
-           JOIN dependencies d ON d.child=j.id AND d.position=0
-           JOIN results m ON m.job=d.parent
-           LEFT JOIN dependencies v ON v.child=j.id AND v.position=3
-           LEFT JOIN jobs h ON h.id=v.parent AND h.state='completed' ORDER BY r.created DESC"""):
-            host = {}
-            if row["digest"]:
-                try:
-                    host = json.loads(checked_path(store, row["digest"]).read_text())
-                except (HTTPException, OSError, ValueError):
-                    pass
-            reports.append(
-                dict(
-                    id=row["id"],
-                    created=row["created"],
-                    tic=row["tic"],
-                    host=host,
-                    diagnostics=diagnostics(store, db, row["id"]),
-                    sensitivity=followup.summary(store, db, row["id"]),
-                    sectors=[
-                        p["sector"] for p in json.loads(row["manifest"])["products"]
-                    ],
-                    state=row["state"],
-                    **json.loads(row["comparison"]),
-                    **review_state(db, row["id"]),
-                    **latest_checks(db, row["id"]),
-                )
-            )
+        reports = [
+            report_view(store, db, row) | review_state(db, row["id"])
+            for row in db.execute(REPORT_ROWS + " ORDER BY r.created DESC")
+        ]
         events = [
             dict(r)
             for r in db.execute("SELECT * FROM events ORDER BY id DESC LIMIT 10")
@@ -516,4 +521,5 @@ def create_app(store):
         except (OSError, ValueError) as exc:
             raise HTTPException(503, "Report integrity failure") from exc
 
+    submission_api.install(app, store, REPORT_ROWS, report_view)
     return app

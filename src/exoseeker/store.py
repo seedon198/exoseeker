@@ -100,6 +100,10 @@ def invalid_evidence(db):
         from . import campaigns
 
         issues.extend(campaigns.invalid(db))
+    if version_number >= 13:
+        from . import casebook
+
+        issues.extend(casebook.invalid(db))
     return issues
 
 

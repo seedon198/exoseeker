@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import zipfile
+from contextlib import nullcontext
 
 from . import followup
 from .store import encode, identity, sha
@@ -42,9 +43,13 @@ def checked_catalog(db, key):
     return dict(id=recent["id"], checked=recent["checked"], summary=summary), snapshots
 
 
-def package(store, key):
-    with store.db() as db:
-        db.execute("BEGIN")
+def package(store, key, *, snapshot=None):
+    """Use the caller's transaction when assembling a submission draft."""
+    with store.db() if snapshot is None else nullcontext(snapshot) as db:
+        if snapshot is None:
+            db.execute("BEGIN")
+        elif not db.in_transaction:
+            raise ValueError("Evidence needs a consistent snapshot")
         row = db.execute(
             "SELECT digest FROM jobs WHERE id=? AND stage='report' AND state='completed'",
             (key,),
