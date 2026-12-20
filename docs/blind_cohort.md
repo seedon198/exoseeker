@@ -117,3 +117,70 @@ pins, disk reserve and exclusion history. An early metadata extraction
 attempt encountered empty period fields in TESS-EBs. Selection now
 excludes missing periods before conversion. No light curves were accessed
 before the split freeze.
+
+## Post hoc review of unmatched evaluation hosts · 2026-12-20 UTC
+
+This inspection followed the evaluation. All four misses remain in both
+arms. No further period search, tuning or reclassification occurred.
+I verified the [held-out FITS digests](../config/blind_pins.json) and
+measurement hashes against `results/blind/report.json` (SHA-256
+`ea3fc6cc84addb647f9bd99932c393c74f4800830be046cdbf75d44aaee111ee`).
+Recomputing [the frozen matching rule](../experiments/prospective/methods.py)
+from each existing event list reproduced its stored verdict and residuals.
+
+Every case had at least three sampled boxes. All four failed **both**
+period and timing tests. The nearest permitted ratio r minimizes
+|P / (r × P₀) − 1| with reference P₀ and fitted P. Each endpoint is the
+signed offset from the nearest allowed phase at the first or last sampled
+box. Planets require the fundamental and ±20 min. Binary controls permit
+r in {0.5, 1, 2} and ±60 min at either eclipse phase. A nearest ratio
+does not imply a genuine alias.
+
+| Host and sector | P₀ (d) | P (d) | Boxes | r | Period error at r | First / last offset (min) |
+|---|---:|---:|---:|---:|---:|---:|
+| OGLE-TR-10 b · 39 | 3.101278 | 0.624875 | 42 | 1 | −79.851% | +762.2 / +161.7 |
+| OGLE-TR-56 b · 39 | 1.211911 | 7.026769 | 3 | 1 | +479.809% | −423.1 / +265.0 |
+| TOI-1421.01 · 16 | 2.887857 | 0.517323 | 41 | 0.5 | −64.173% | +967.6 / −857.3 |
+| TOI-1555.01 · 15 | 2.099886 | 2.117844 | 12 | 1 | +0.855% | +152.1 / +436.5 |
+
+The following are measurements from the pinned products. The
+`LIGHTCURVE` headers define CROWDSAP as the estimated fraction of
+aperture light from the target and FLFRCSAP as the fraction of target
+light inside the aperture. Values refer to the original aperture.
+Applying those fractions directly to the corrected PDCSAP measurements
+would risk double correction. The last two columns use the existing
+[science.raw](../src/exoseeker/science.py) cadence mask. The error ratio
+is median(PDCSAP_FLUX_ERR) / median(PDCSAP_FLUX) before local detrending.
+It describes the typical formal error relative to the flux level and
+does not measure transit significance.
+
+| Host | CROWDSAP | FLFRCSAP | Error ratio | PDCSAP ≤ 0 / retained |
+|---|---:|---:|---:|---:|
+| OGLE-TR-10 b | 1.678% | 57.685% | 18.53% | 0 / 18,308 |
+| OGLE-TR-56 b | 0.716% | 73.702% | 60.67% | 1,002 / 18,412 |
+| TOI-1421.01 | 95.178% | 81.569% | 0.142% | 0 / 14,946 |
+| TOI-1555.01 | 88.932% | 91.333% | 0.111% | 0 / 17,383 |
+
+* Both OGLE light curves came from Sector 39, camera 1, CCD 3, data
+  release 56. The small modeled target fractions and large formal errors
+  make contamination and low signal quality plausible concerns. The
+  OGLE-TR-10 b peak is about 0.20149 times the catalog period. A numerical
+  resemblance to one fifth cannot establish the identity of this peak.
+* For OGLE-TR-56 b, the 111.53% fitted box depth cannot describe an
+  ordinary fractional loss of positive source light. Within half the
+  recorded width on each side of the three measured centers, 6/51, 4/50
+  and 46/51 retained fluxes were nonpositive, respectively. In the last
+  window at BTJD 2389.17325 the median was −41.19 electrons per second.
+  Only two events supported the shape statistic. The warning at this
+  unrelated period cannot count as a planet or a binary match.
+* The TOI-1421.01 peak has a 5 h box within a 12.42 h period. Its
+  shoulders fail the protocol's overlap rule. TOI-1555.01 has the nearest
+  relative period of the four misses but exceeds 0.2% and shows a 284.5 min
+  growth in the signed endpoint offset. Both binary peaks already had
+  odd/even warnings, yet neither matched the labeled signal.
+
+These checks identify the failed conditions. They cannot determine
+whether a specific contaminant, spacecraft effect, noise, stellar
+variability or a reference mismatch produced a given peak. The two
+shared-detector OGLE examples cannot establish a general crowding
+threshold. Test any future quality warning on new hosts.
