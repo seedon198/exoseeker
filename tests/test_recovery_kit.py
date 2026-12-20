@@ -1,6 +1,11 @@
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
+
+from exoseeker.backup import backup
+from exoseeker.store import Store
 
 with pytest.MonkeyPatch.context() as imports:
     imports.syspath_prepend(str(Path(__file__).resolve().parents[1]))
@@ -37,9 +42,6 @@ def test_inventory_rejects_links_and_budget(tmp_path, monkeypatch):
 
 
 def test_new_supplements_are_optional_and_pinned(monkeypatch):
-    import hashlib
-    import json
-
     assert {"prospective", "returns"} <= set(kit.SUPPLEMENTS)
     digest = hashlib.sha256(b"fixture").hexdigest()
     blobs = {
@@ -75,7 +77,6 @@ def test_new_supplements_are_optional_and_pinned(monkeypatch):
 
 
 def test_frozen_calibration_sources_and_input_presence(tmp_path, monkeypatch):
-    import hashlib
     import sqlite3
     from contextlib import closing
 
@@ -128,8 +129,6 @@ def test_empty_tls_writer_lock_is_not_a_scientific_input(tmp_path):
 
 
 def test_primary_shape_supplement_is_all_or_nothing(monkeypatch):
-    import json
-
     assert "blind" in kit.SUPPLEMENTS
     fixture = {"report.json": "1" * 64, "control.fits": "2" * 64}
     monkeypatch.setattr(kit, "_blob", lambda rev, path: json.dumps(fixture).encode())
@@ -148,8 +147,6 @@ def test_primary_shape_supplement_is_all_or_nothing(monkeypatch):
 
 
 def test_frozen_primary_shape_inventory():
-    import json
-
     def load(name):
         return json.loads((kit.ROOT / "config" / (name + ".json")).read_bytes())
 
@@ -167,3 +164,105 @@ def test_frozen_primary_shape_inventory():
         "visits-query.json",
         "visits.json",
     } <= manifest.keys()
+
+
+@pytest.fixture()
+def repository(tmp_path, monkeypatch):
+    """A private Git fixture with no operational data or real software bundles."""
+    root = tmp_path / "repo"
+    package = root / "src/exoseeker"
+    package.mkdir(parents=True)
+    monkeypatch.setattr(kit, "ROOT", root)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    kit.git("init", "--quiet")
+    kit.git("config", "user.name", "Kit test")
+    kit.git("config", "user.email", "fixture@example.invalid")
+    (package / "store.py").write_bytes(b"# fixture store")
+    (package / "api.py").write_bytes(b"# fixture API")
+    kit.git("add", "src")
+    kit.git("commit", "-qm", "Fixture worker")
+    worker = kit.git("rev-parse", "HEAD")
+    snapshot = backup(Store(tmp_path / "empty"), tmp_path / "copies", record=False)
+    index = snapshot / "manifest.json"
+    manifest = json.loads(index.read_bytes())
+    manifest["environment"]["source"] = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in package.glob("*.py")
+    }
+    index.write_text(kit.encode(manifest))
+    return package, snapshot, worker
+
+
+def test_worker_revision_requires_explicit_ancestor_and_exact_sources(
+    repository, tmp_path, monkeypatch
+):
+    package, snapshot, worker = repository
+    destination = tmp_path / "fixture-kit"
+    (package / "api.py").write_bytes(b"# changed API")
+    kit.git("commit", "-qam", "New API")
+    changed = kit.git("rev-parse", "HEAD")
+    with pytest.raises(ValueError, match="api.py"):
+        kit.build(snapshot, destination)
+    (package / "casebook.py").write_bytes(b"# new module")
+    kit.git("add", "src")
+    kit.git("commit", "-qm", "New module")
+    current = kit.git("rev-parse", "HEAD")
+    with pytest.raises(ValueError, match="inventory"):
+        kit.build(snapshot, destination)
+    with pytest.raises(ValueError, match="api.py"):
+        kit.build(snapshot, destination, worker_revision=changed)
+    # This orphan has byte-identical sources, but belongs to no bundled branch.
+    orphan = kit.git("commit-tree", worker + "^{tree}", "-m", "Unrelated history")
+    with pytest.raises(ValueError, match="ancestor"):
+        kit.build(snapshot, destination, worker_revision=orphan)
+    for invalid in ["HEAD", "HEAD~2", "", "--all", "1" * 41]:
+        with pytest.raises(ValueError):
+            kit.build(snapshot, destination, worker_revision=invalid)
+    assert not destination.exists()
+    result = kit.build(snapshot, destination, worker_revision=worker[:12])
+    assert result["revision"] == current
+    assert result["worker_revision"] == worker
+    assert kit.verify(destination) == result
+    detached = tmp_path / "detached"
+    kit.git("clone", "--quiet", destination / "code.bundle", detached)
+    with monkeypatch.context() as isolated:
+        isolated.setattr(kit, "ROOT", detached)
+        assert kit.verify(destination) == result
+    index = destination / "RECOVERY.json"
+    manifest = json.loads(index.read_bytes())
+    assert manifest["schema"] == kit.V2
+    assert manifest["worker_revision"] == worker
+    for invalid in [None, orphan, changed, current]:
+        index.write_text(kit.encode(manifest | dict(worker_revision=invalid)))
+        with pytest.raises(ValueError):
+            kit.verify(destination)
+    del manifest["worker_revision"]
+    index.write_text(kit.encode(manifest))
+    with pytest.raises(ValueError, match="worker revision"):
+        kit.verify(destination)
+
+
+def test_original_kits_match_only_head_and_aliases_are_exact(repository, tmp_path):
+    _, snapshot, worker = repository
+    index = snapshot / "manifest.json"
+    manifest = json.loads(index.read_bytes())
+    sources = manifest["environment"]["source"]
+    original = sources["api.py"]
+    sources["api 2.py"] = original
+    index.write_text(kit.encode(manifest))
+    destination = tmp_path / "original"
+    result = kit.build(snapshot, destination)
+    assert result["revision"] == worker == result["worker_revision"]
+    assert result["duplicate_files"] == {"api 2.py": "api.py"}
+    index = destination / "RECOVERY.json"
+    manifest = json.loads(index.read_bytes())
+    assert manifest["schema"] == kit.V1 and "worker_revision" not in manifest
+    index.write_text(kit.encode(manifest | dict(worker_revision=worker)))
+    with pytest.raises(ValueError, match="Unexpected worker"):
+        kit.verify(destination)
+    with pytest.raises(ValueError, match="inventory"):
+        kit._worker_sources(worker, sources | {"extra.py": original})
+    with pytest.raises(ValueError, match="inventory"):
+        kit._worker_sources(worker, {})
+    with pytest.raises(ValueError, match="divergent"):
+        kit._worker_sources(worker, sources | {"api 2.py": "0" * 64})

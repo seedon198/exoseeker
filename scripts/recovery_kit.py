@@ -38,6 +38,9 @@ SUPPLEMENTS = (
     "variable",
 )
 LIMIT = 512 * 2**20
+V1 = "exoseeker.local-recovery.v1"
+V2 = "exoseeker.local-recovery.v2"
+OBJECT_ID = re.compile(r"[a-f0-9]{40}(?:[a-f0-9]{24})?")
 STUDY_SOURCES = {
     "calibration/design.json": "experiments/calibration/design.json",
     "calibration/run.py": "experiments/calibration/run.py",
@@ -52,14 +55,16 @@ STUDY_SOURCES = {
 
 def git(*args):
     return subprocess.check_output(
-        ["git", *args], cwd=ROOT, timeout=60, text=True
+        ["git", "--no-replace-objects", *args], cwd=ROOT, timeout=60, text=True
     ).strip()
 
 
 def _blob(revision, name):
     """Read pinned files as bytes. Do not run scripts in an archived checkout."""
     return subprocess.check_output(
-        ["git", "cat-file", "blob", revision + ":" + name], cwd=ROOT, timeout=20
+        ["git", "--no-replace-objects", "cat-file", "blob", revision + ":" + name],
+        cwd=ROOT,
+        timeout=20,
     )
 
 
@@ -168,15 +173,61 @@ def source_aliases(sources):
     return aliases
 
 
+def _resolve_worker(value, revision):
+    """Only a supplied commit ID can select a historical worker."""
+    if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{7,64}", value):
+        raise ValueError("Supply a worker commit ID")
+    try:
+        commit = git("rev-parse", "--verify", value + "^{commit}")
+        if not OBJECT_ID.fullmatch(commit) or not commit.startswith(value):
+            raise ValueError("Supply a worker commit ID")
+        git("merge-base", "--is-ancestor", commit, revision)
+    except subprocess.CalledProcessError as exc:
+        raise ValueError("Worker must be a known ancestor of HEAD") from exc
+    return commit
+
+
+def _bundled_worker(bundle, revision, worker):
+    """Prove ancestry using only the captured history, even on the build host."""
+    if not isinstance(worker, str) or not OBJECT_ID.fullmatch(worker):
+        raise ValueError("Bad worker revision")
+    fmt = "sha256" if len(revision) == 64 else "sha1"
+    with tempfile.TemporaryDirectory() as repo:
+        try:
+            git("init", "--quiet", "--bare", "--object-format=" + fmt, repo)
+            git("-C", repo, "bundle", "unbundle", bundle.resolve())
+            if git("-C", repo, "cat-file", "-t", worker) != "commit":
+                raise ValueError("Expected a worker commit")
+            git("-C", repo, "merge-base", "--is-ancestor", worker, revision)
+        except subprocess.CalledProcessError as exc:
+            raise ValueError(
+                "Worker must be an ancestor in the bundled history"
+            ) from exc
+    return worker
+
+
+def _worker_sources(revision, sources):
+    aliases = source_aliases(sources)
+    tree = git("ls-tree", "-z", "--name-only", revision + ":src/exoseeker")
+    expected = {name for name in tree.split("\0") if name.endswith(".py")}
+    if not expected or sources.keys() - aliases.keys() != expected:
+        raise ValueError("Worker Python inventory differs from snapshot")
+    for name in sorted(expected):
+        raw = _blob(revision, "src/exoseeker/" + name)
+        if hashlib.sha256(raw).hexdigest() != sources[name]:
+            raise ValueError("Worker differs from snapshot Python source " + name)
+    return aliases
+
+
 def verify(folder):
     files = inventory(folder)
     index = files.pop("RECOVERY.json")
     if index.stat().st_size > 2097152:
         raise ValueError("Unexpected manifest size")
     manifest = json.loads(index.read_bytes())
-    if not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", manifest["revision"]):
+    if not OBJECT_ID.fullmatch(manifest["revision"]):
         raise ValueError("Bad revision")
-    if manifest["schema"] != "exoseeker.local-recovery.v1":
+    if manifest["schema"] not in (V1, V2):
         raise ValueError("Unknown kit format")
     if {name: sha(path) for name, path in files.items()} != manifest["files"]:
         raise ValueError("Kit contents changed")
@@ -186,18 +237,22 @@ def verify(folder):
         != manifest["revision"] + " HEAD"
     ):
         raise ValueError("Revision mismatch")
-    aliases = source_aliases(snap["environment"]["source"])
-    for name, digest in snap["environment"]["source"].items():
-        if name in aliases:
-            continue
-        raw = _blob(manifest["revision"], "src/exoseeker/" + name)
-        if hashlib.sha256(raw).hexdigest() != digest:
-            raise ValueError("Checkout differs from snapshot Python source")
+    worker = manifest["revision"]
+    if manifest["schema"] == V2:
+        worker = _bundled_worker(
+            folder / "code.bundle",
+            manifest["revision"],
+            manifest.get("worker_revision"),
+        )
+    elif "worker_revision" in manifest:
+        raise ValueError("Unexpected worker revision in v1 kit")
+    aliases = _worker_sources(worker, snap["environment"]["source"])
     return dict(
         duplicate_files=aliases,
         calibration_recipe=_calibration(folder, manifest["revision"]),
         supplements=_study_files(manifest["revision"], manifest["files"]),
         revision=manifest["revision"],
+        worker_revision=worker,
         files=len(files),
         manifest_sha256=sha(folder / "RECOVERY.json"),
     )
@@ -212,7 +267,7 @@ def transient(name, path):
     )
 
 
-def build(snapshot, destination):
+def build(snapshot, destination, *, worker_revision=None):
     snapshot = snapshot.resolve()
     destination = destination.resolve()
     if (
@@ -237,8 +292,14 @@ def build(snapshot, destination):
         raise ValueError(
             "Commit implementation and study configuration before packaging"
         )
+    worker = (
+        revision
+        if worker_revision is None
+        else _resolve_worker(worker_revision, revision)
+    )
     paths = {"snapshot/" + n: p for n, p in inventory(snapshot).items()}
-    check_snapshot(snapshot)
+    snap = check_snapshot(snapshot)
+    _worker_sources(worker, snap["environment"]["source"])
     for name in SUPPLEMENTS:
         src = ROOT / "results" / name
         if src.is_symlink():
@@ -285,11 +346,13 @@ def build(snapshot, destination):
             if sha(dst) != sha(path):
                 raise ValueError("Supplement changed during capture")
         manifest = dict(
-            schema="exoseeker.local-recovery.v1",
+            schema=V1,
             revision=revision,
             snapshot=snapshot.name,
             files={k: sha(v) for k, v in inventory(stage).items()},
         )
+        if worker_revision is not None:
+            manifest.update(schema=V2, worker_revision=worker)
         (stage / "RECOVERY.json").write_text(encode(manifest))
         result = verify(stage)
         for f in inventory(stage).values():
@@ -315,10 +378,16 @@ if __name__ == "__main__":
         type=Path,
         help="Build instead of checking. Use a trusted private snapshot.",
     )
+    parser.add_argument(
+        "--worker-revision",
+        help="With --snapshot, explicitly match the worker to a Git ancestor by commit ID.",
+    )
     args = parser.parse_args()
+    if args.worker_revision is not None and not args.snapshot:
+        parser.error("--worker-revision requires --snapshot")
     print(
         encode(
-            build(args.snapshot, args.kit)
+            build(args.snapshot, args.kit, worker_revision=args.worker_revision)
             if args.snapshot
             else verify(args.kit.resolve())
         )

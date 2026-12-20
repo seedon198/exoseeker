@@ -111,7 +111,9 @@ and confirm paths, permissions, clock and mounted storage. Never copy just
 ## Experiment recovery
 
 * Attached study objects, source assets, supplements, calibration records,
-  catalog snapshots, review and group history travel with the snapshot.
+  catalog snapshots, review and group history and any [case history](casebook.md)
+  travel with the snapshot. Verify a copy containing cases with a release
+  that understands the casebook extension.
   The [calibration mirror](calibration_store.md) stores verified files up
   to the latest observed count. The working `results/calibration/` tree
   can contain newer pairs. Preserve it when available.
@@ -169,7 +171,7 @@ a malicious replacement. Store the manifest digest separately. Keep the
 kit private, as it includes Git history, evaluations and notes. Never upload
 it to a public repository.
 
-The verified local kit is `backups/kit-20261220T000518Z`. Its manifest
+One verified local kit is `backups/kit-20261220T000518Z`. Its manifest
 SHA-256 is `276378359bcf79a3b1645e6f403ce324a971966f4d50914d09d36d34f65e1c36`.
 It contains 537 indexed files, about 250 MiB. Check this private copy with
 `.venv/bin/python scripts/recovery_kit.py backups/kit-20261220T000518Z`.
@@ -177,15 +179,59 @@ The clone and offline install from the existing uv cache reproduced the
 file inventory and scientific results on the same Mac.
 The earlier kit `backups/kit-20261219T183135Z` represents only trial 454.
 Preserve its historical snapshot separately.
-To build a separate copy, use a fresh destination and a verified snapshot.
-The following example uses the tested snapshot. Choose a later verified
-snapshot to capture later progress.
+
+To build a separate copy, use a fresh destination and set `snapshot` to
+a verified snapshot from the matching release. The default v1 format
+requires the complete set of top-level Python files in `src/exoseeker`
+and their SHA-256 hashes to match the bundled Git commit. A later added
+module also breaks that match. The tool never selects an older revision
+automatically.
 
 ```sh
 kit="$PWD/backups/kit-$(date -u +%Y%m%dT%H%M%SZ)"
-.venv/bin/python scripts/recovery_kit.py "$kit" --snapshot backups/maintenance/20261220T000518Z-dc59f3cf
-.venv/bin/python scripts/recovery_kit.py "$kit"
+PYTHONPATH=src .venv/bin/python -m scripts.recovery_kit "$kit" --snapshot "$snapshot"
+PYTHONPATH=src .venv/bin/python -m scripts.recovery_kit "$kit"
 ```
+
+### Snapshots from an earlier worker
+
+If a separately installed worker wrote the snapshot while the checkout
+advanced, identify an ancestor whose Python sources match that worker.
+Use `--worker-revision` only when building. Supply a Git commit ID or
+an unambiguous prefix of at least seven hexadecimal characters. The
+following example uses the existing December 20 snapshot and a commit
+that matched its 27 Python files. Choose a fresh directory every time.
+
+```sh
+kit="$PWD/backups/kit-$(date -u +%Y%m%dT%H%M%SZ)"
+PYTHONPATH=src .venv/bin/python -m scripts.recovery_kit "$kit" \
+  --snapshot backups/20261220T005201Z-fcc5f5f7 \
+  --worker-revision 20d5b2061204bad492c27f8e4a6067a2a293dc1b
+PYTHONPATH=src .venv/bin/python -m scripts.recovery_kit "$kit"
+```
+
+This creates a v2 manifest with two full commit IDs. `revision` identifies
+the bundled HEAD, including the verifier, casebook support and study
+configurations. Calibration and study pins still use that commit.
+`worker_revision` identifies a matching source tree for the snapshot
+writer. Verification checks its ancestry inside a temporary bare repository
+populated from the bundle and checks every Python file against the
+snapshot. The worker ID cannot be overridden during verification.
+Keep both IDs and the trusted manifest digest. Multiple commits may have
+identical Python files. This comparison alone cannot date an installation,
+identify the dashboard release or verify unrecorded assets.
+
+Use the newer checkout for verification and a private test restore. Keep
+the earlier revision and its lock available for reproducing the worker.
+Review compatibility before enabling any services.
+
+On 2026-12-20 UTC, focused tests built v1 and v2 kits in a disposable Git
+repository with an empty test store. They covered mismatched inventories,
+changed hashes, unrelated commits and edited manifests. Read-only checks
+also verified all three existing v1 kits with 416, 537 and 600 files.
+No operational v2 kit was built in that exercise.
+
+### Test a restore
 
 To rehearse on a clean installation, set `kit` to the absolute path of
 a trusted kit and run the following from a private working directory
