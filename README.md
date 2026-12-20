@@ -8,6 +8,7 @@
   <a href="docs/visual-methods.md">Methods</a> &nbsp; · &nbsp;
   <a href="https://github.com/seedon198/exoseeker/releases">Releases</a> &nbsp; · &nbsp;
   <a href="https://github.com/seedon198/exoseeker/discussions">Discussions</a> &nbsp; · &nbsp;
+  <a href="#crediting-exoseeker">Cite</a> &nbsp; · &nbsp;
   <a href="LICENSE.md">License</a>
 </p>
 
@@ -161,6 +162,21 @@ without losing the original detections.
 
 </details>
 
+## Crediting ExoSeeker
+
+The [ExoSeeker Attribution License 1.0](LICENSE.md) allows use, modification
+and redistribution. **Credit ExoSeeker or its author in each public report
+of a result obtained with the tool**, including results from modified or
+renamed versions. Researchers keep credit for their findings. Here is an
+example using the validation data.
+
+> We recovered the transit signal of WASP-18 b in TESS sectors 29 and 30
+> using ExoSeeker Observatory v0.2.0.
+
+For reproducibility, include the version or commit you used and cite the
+original observations and catalogs separately. GitHub can format the
+[software citation](CITATION.cff) as APA or BibTeX.
+
 ## Documentation and community
 
 | I want to… | Start here |
@@ -169,7 +185,7 @@ without losing the original detections.
 | Explore other search designs | [TOI-270 multi-planet search](docs/multi.md) · [TOI-2180 b single transit](docs/single.md) · [False positives](docs/blind_vetting.md) |
 | Evaluate a research question | [Feasibility](research/feasibility_report.md) · [Literature](research/literature_review.md) · [Catalog coverage](research/catalog_coverage.md) |
 | Operate the observatory | [Architecture](docs/architecture.md) · [Operations](docs/operations.md) · [Readiness](docs/readiness.md) · [Known limitations](docs/known_issues.md) |
-| Follow development | [Roadmap](https://github.com/seedon198/exoseeker/projects) · [Release history](CHANGELOG.md) · [Issues](https://github.com/seedon198/exoseeker/issues) · [Discussions](https://github.com/seedon198/exoseeker/discussions) |
+| Follow development | [Prioritized work](docs/next_steps.md#github-handoff) · [Project board](https://github.com/users/seedon198/projects/1) · [Release history](CHANGELOG.md) · [Issues](https://github.com/seedon198/exoseeker/issues) · [Discussions](https://github.com/seedon198/exoseeker/discussions) |
 | Contribute safely | [Contribution guide](CONTRIBUTING.md) · [Report an issue](https://github.com/seedon198/exoseeker/issues/new/choose) · [Security policy](SECURITY.md) · [Dependency licences](docs/dependencies.md) |
 
 Keep raw observations, local journals, databases, recovery kits and private

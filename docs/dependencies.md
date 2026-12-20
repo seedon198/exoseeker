@@ -2,9 +2,15 @@
 
 Local wheel metadata inspected 2026-12-19. Exact versions, sources and hashes
 are in [uv.lock](../uv.lock). Dependency licenses and bundled native notices
-must accompany any redistribution as applicable. See the root
-[license notice](../LICENSE.md) for the status of the original work
-and the separate terms for third-party materials.
+must accompany any redistribution as applicable. The custom
+[ExoSeeker Attribution License 1.0](../LICENSE.md) covers original project
+software and documentation. Each public report of results obtained with
+the software must credit the tool or its author.
+
+Before distributing a combined package, review the terms of each
+dependency. In particular, check compatibility with the restrictions
+on additional terms in [GPLv3 sections 7 and 10](https://opensource.org/license/gpl-3-0)
+for batman-package. No compatibility determination has been made.
 
 The dashboard bundles Latin subsets of Archivo and IBM Plex Mono under
 the SIL Open Font License 1.1. Preserve both licenses with the files.

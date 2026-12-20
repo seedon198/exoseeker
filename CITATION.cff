@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+type: software
+title: "ExoSeeker Observatory"
+message: >-
+  Credit ExoSeeker or its author in each public report of results obtained
+  with this software. For reproducibility, cite the version or commit used.
+authors:
+  - name: "ExoSeeker contributors"
+version: "0.2.0"
+date-released: "2026-12-20"
+repository-code: "https://github.com/seedon198/exoseeker"
+url: "https://github.com/seedon198/exoseeker/releases/tag/v0.2.0"
