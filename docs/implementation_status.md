@@ -515,3 +515,18 @@ eight scheduler slots and no protection against physical drive loss.
 Five filing tests and five mirror tests passed, including interrupted
 filing, collisions, damaged recent copies and restored contents. No
 external disk was connected. Independent-device restoration remains open.
+
+## 2026-12-20 UTC · Paired control audit and monitoring
+
+* A [secondary analysis](calibration.md#post-hoc-audit-of-paired-sign-triggers--2026-12-20-utc)
+  verified all 2,000 frozen sign decisions against the completed snapshot.
+  The two methods triggered on the same draws only 6 times for WASP-18
+  and 10 for WASP-4. Comparable trigger rates remain unproven. All nine
+  focused tests passed with the real snapshot, including a small-sample
+  coverage enumeration and failure checks. This study cannot promote
+  either method.
+* The [stability report](stability.md) distinguishes a fixed recorder
+  window from a complete rolling uninterrupted interval. The 00:53:56 UTC
+  read recorded 165 fully closed samples and 32 missed slots. Five worker
+  identities were observed. The latest regular snapshot and four host
+  inventories verified. Extended acceptance remains open.

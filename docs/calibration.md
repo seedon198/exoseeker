@@ -169,3 +169,47 @@ conditional counts. Its file SHA-256 is
 `6801df08a1007b392516ea6137d2edb5e9ed3b8340069116786115b091af8c20`.
 The file, dashboard export and report from the restored automatic snapshot
 were byte-identical. These are development measurements only.
+
+## Post hoc audit of paired sign triggers · 2026-12-20 UTC
+
+The original scheduled experiment measured each trigger rate. A separate
+[read-only audit](../scripts/paired_triggers.py) now reconstructs which sign
+draws triggered either or both methods. It reads a trusted completed
+snapshot, verifies the calibration prefix and pinned final result above,
+and checks each stored decision against the frozen cutoff, formal SNR and
+three-box eligibility. No cutoff or original result changes. Run from the
+matching checkout with the snapshot directory containing `state.sqlite`.
+
+```sh
+.venv/bin/python -m scripts.paired_triggers /absolute/path/to/SNAPSHOT
+```
+
+| Fixed development host | Neither | Mask only | Subtract only | Both | Subtract minus mask, percentage points | Simultaneous interval, points |
+|---|---:|---:|---:|---:|---:|---:|
+| WASP-18 | 895 | 36 | 63 | 6 | +2.70 | +0.10 to +6.33 |
+| WASP-4 | 908 | 33 | 49 | 10 | +1.60 | −0.98 to +4.89 |
+
+These counts came from the 00:52:01 UTC snapshot. The observed imbalance
+on WASP-18 is compatible with both a small positive difference and
+differences above the proposed margin. The [planning criterion](../research/feasibility_report.md#decision-criteria)
+requires a whole interval inside ±0.5 percentage points. **Neither
+comparison establishes equivalence.** These transformed sign controls
+do not measure real survey false alarms. The predeclared bounds in the
+original analysis remain the primary record.
+
+For each fixed host assume independent, identically distributed paired
+draws conditional on the input series and frozen thresholds. Let q be
+the chance that the arms disagree and p the chance that subtraction
+alone triggers given a disagreement. The difference in trigger
+probabilities equals q(2p − 1). The number of disagreements among 1,000
+draws has a binomial distribution with parameter q. Given that count,
+the subtraction-only count is binomial with parameter p. Use the full
+[0,1] range for p with no disagreements. Bound each parameter with a
+central 98.75% [Clopper–Pearson interval](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats._result_classes.BinomTestResult.proportion_ci.html).
+The probability of any of the four parameter intervals missing its
+parameter is bounded by 4 × 1.25% under the model, using the
+[Bonferroni inequality](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm).
+Evaluate all four corners per host to bound the bilinear difference.
+Both references accessed 2026-12-20 UTC. This simultaneous construction
+was chosen after the original study and cannot undo selection effects.
+A future confirmatory comparison needs new hosts and a frozen protocol.
