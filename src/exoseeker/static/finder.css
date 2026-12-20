@@ -1,0 +1,104 @@
+body:has(#finder[open]) { overflow: hidden }
+#finder {
+  width: min(540px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(570px, 78dvh);
+  margin: 11dvh auto auto;
+  padding: 0;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 20px 70px rgb(0 0 0 / 30%);
+}
+#finder[open] { display: flex; flex-direction: column }
+#finder::backdrop { background: rgb(0 0 0 / 65%) }
+#finder .finder-bar, #finder .finder-foot, #finder [role="option"] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#finder .finder-bar {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+#finder .finder-bar:focus-within { border-color: var(--accent) }
+#finder .finder-bar svg { color: var(--accent); width: 19px; height: 19px }
+#finder-input {
+  flex: auto;
+  min-width: 0;
+  padding: 0;
+  outline: none;
+  background: transparent;
+  border: 0;
+  font: 400 16px/1.5 var(--display);
+  color: var(--text);
+}
+#finder-input::placeholder { color: var(--muted) }
+#finder-close, #finder kbd {
+  border-radius: 3px;
+  padding: 2px 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font: 11px/1.3 var(--mono);
+}
+#finder-close { min-height: 28px; min-width: 40px; color: var(--text); font-size: 12px }
+#finder-close:is(:hover, :focus-visible) { color: var(--onaccent); background: var(--accent) }
+#finder-results { overflow-y: auto; overscroll-behavior: contain; scroll-padding: 6px }
+#finder [role="group"] { padding: 6px }
+#finder [role="group"] + [role="group"] { border-top: 1px solid var(--line) }
+#finder .finder-label {
+  font: 600 11px/1.5 var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  color: var(--muted);
+}
+#finder [role="option"] {
+  cursor: pointer;
+  border-radius: 2px;
+  padding: 8px 10px;
+  min-height: 42px;
+  font: 500 14px/1.4 var(--display);
+  overflow-wrap: anywhere;
+}
+#finder [role="option"] svg, #finder [role="option"] small, #finder .finder-sector {
+  color: var(--muted);
+  font: 12px/1.5 var(--mono);
+}
+#finder [role="option"] small { display: block }
+#finder .finder-sector { margin-left: auto; text-align: right }
+#finder [role="option"][aria-selected="false"]:hover {
+  background: color-mix(in srgb, var(--raised) 60%, var(--panel));
+}
+#finder [aria-selected="true"] {
+  background: var(--raised);
+  box-shadow: inset 3px 0 var(--accent);
+}
+#finder [aria-selected="true"] svg, #finder [aria-selected="true"] .finder-sector { color: var(--accent) }
+#finder .finder-foot {
+  border-top: 1px solid var(--line);
+  padding: 10px 14px;
+  justify-content: space-between;
+  color: var(--muted);
+  font: 12px/1.5 var(--mono);
+}
+#finder .finder-foot span:last-child { display: flex; gap: 6px; align-items: center }
+#finder kbd:last-child { margin-left: 8px }
+@media (max-width: 540px), (max-height: 520px) {
+  #finder { margin-top: 12px; max-height: calc(100dvh - 24px) }
+  #finder [role="option"] { gap: 8px; min-height: 44px }
+  #finder .finder-sector { max-width: 50%; flex: none }
+  #finder .finder-bar { gap: 8px; padding: 6px 10px }
+  #finder-close { min-height: 36px }
+  #finder .finder-foot span:last-child { display: none }
+}
+@media (max-width: 400px) {
+  #finder .finder-bar svg { display: none }
+}
+@media (forced-colors: active) {
+  #finder [aria-selected="true"] { outline: 2px solid Highlight }
+  #finder-input:focus { outline: 1px solid Highlight }
+}
