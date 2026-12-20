@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>ExoSeeker Observatory</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="preload" href="/static/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/fonts/fonts.css">
   <link rel="stylesheet" href="/static/dashboard.css">
   <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/signals.css">
@@ -13,7 +16,9 @@
   <script src="/static/validation.js" defer></script>
   <link rel="stylesheet" href="/static/campaigns.css">
   <script src="/static/campaigns.js" defer></script>
+  <link rel="stylesheet" href="/static/finder.css">
   <script src="/static/dashboard.js" defer></script>
+  <script src="/static/finder.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -31,12 +36,15 @@
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
   <symbol id="maximize" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
   <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6m-6 0a8 8 0 1 1 1 7"/></symbol>
+  <symbol id="angle" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+  <symbol id="crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
   <symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="3"/></symbol>
 </svg>
 <a href="#content" class="skip">Skip to content</a>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="#overview"><img src="/static/mark.svg" width="38" height="38" alt="">ExoSeeker <span>Observatory</span></a>
+    <a class="brand" href="#overview"><img src="/static/mark.svg" width="46" height="42" alt=""><span>ExoSeeker <small>Observatory</small></span></a>
     <nav aria-label="Workspace">
       <a href="#overview" data-view="overview"><svg><use href="#home-icon"/></svg>Overview</a>
       <a href="#signals" data-view="signals"><svg><use href="#layers"/></svg>Signals</a>
@@ -46,7 +54,7 @@
       <a href="#system" data-view="system"><svg><use href="#pulse"/></svg>System</a>
     </nav>
     <div class="tools">
-      <a id="worker" href="#system" class="worker" title="Open system status">Connecting</a>
+      <button id="find-run" aria-label="Find runs or jump to a workspace" title="Quick search (Ctrl or ⌘ K)" aria-haspopup="dialog"><svg><use href="#lens"/></svg><kbd>⌘ K</kbd></button>
       <button id="theme" class="icon" aria-label="Toggle light and dark themes" title="Toggle theme"><svg><use href="#sun"/></svg></button>
     </div>
   </div>
@@ -54,11 +62,13 @@
 <main class="wrap" id="content" tabindex="-1">
   <div class="heading flex">
     <div>
+      <p class="subhead"><span class="slashes" aria-hidden="true"></span>TESS development controls<span class="dot">/</span>Discovery disabled</p>
       <h1 id="page-title">Validation overview</h1>
-      <p class="subhead">TESS development controls <span class="dot">·</span> Discovery disabled</p>
     </div>
-    <div class="tools">
-      <span id="stamp" class="subtle"></span>
+    <div id="sky" aria-hidden="true"></div>
+    <div class="tools telemetry">
+      <div><a id="worker" href="#system" class="worker" title="Open system status">Connecting</a>
+        <span id="stamp" class="subtle"></span></div>
       <button id="refresh" class="icon" title="Refresh status" aria-label="Refresh status"><svg><use href="#refresh-icon"/></svg></button>
     </div>
   </div>
@@ -68,7 +78,7 @@
     <article id="viewer" class="card">
       <div class="flex chart-head">
         <div class="select-title">
-          <label for="run" class="eyebrow">Signal explorer</label>
+          <label for="run" class="eyebrow"><svg aria-hidden="true"><use href="#pulse"/></svg>Signal explorer</label>
           <select id="run" aria-label="Select a validation run"></select>
         </div>
         <div class="tools">
@@ -89,6 +99,7 @@
       <div id="plot-frame">
         <canvas id="chart" role="img" tabindex="0"></canvas>
         <span id="plot-message" role="status"></span>
+        <div id="reticle" hidden></div>
         <span id="tooltip" hidden></span>
         <div id="marquee" hidden></div>
       </div>
@@ -97,9 +108,17 @@
         <span id="zoom-tip" class="subtle">Drag to zoom</span>
         <select id="event" hidden aria-label="Sampled event"></select>
       </div>
+      <div id="event-strip" hidden>
+        <div id="event-info"><span class="event-label">Sampled events</span><span id="event-number"></span></div>
+        <button id="event-prev" aria-label="Previous sampled event" title="Previous sampled event" class="icon"><svg><use href="#angle"/></svg></button>
+        <div id="event-rail" role="slider" tabindex="0" aria-label="Inspect a sampled event" aria-orientation="horizontal" aria-valuemin="1" aria-describedby="event-help"></div>
+        <button id="event-next" aria-label="Next sampled event" title="Next sampled event" class="icon"><svg><use href="#angle"/></svg></button>
+        <span id="event-preview" aria-hidden="true" hidden></span>
+        <span id="event-help" class="sr-only">Choose a tick or use the arrow keys to inspect an event. Positions follow the predicted times. Taller ticks have more samples.</span>
+      </div>
     </article>
     <article class="card summary">
-      <div class="flex"><h2>Signal summary</h2><span class="tag">BLS</span></div>
+      <div class="flex"><h2>Signal summary</h2><span class="tag" title="Box Least Squares">BLS</span></div>
       <div id="classification"></div>
       <dl id="signal-values"></dl>
       <div class="actions">
@@ -137,8 +156,12 @@
   <section class="card table-panel" id="runs-panel" hidden>
     <div class="flex table-head">
       <h2>Validation runs <span id="count"></span></h2>
+      <div class="compact-sort">
+        <select id="sort-field" aria-label="Sort validation runs"></select>
+        <button class="icon" id="sort-order" aria-label="Reverse sort order"></button>
+      </div>
       <div class="filters">
-        <label class="search"><svg><use href="#lens"/></svg><input type="search" id="query" aria-label="Find runs" placeholder="Search name, TIC or ID"></label>
+        <label class="search"><svg><use href="#lens"/></svg><input type="search" id="query" aria-label="Find runs by name, TIC or ID" placeholder="Name, TIC or ID"></label>
         <select id="filter" aria-label="Filter by review status"><option value="">All reviews</option></select>
       </div>
     </div>

@@ -4,27 +4,24 @@
 .campaign-title .badge,.campaign-history strong {text-transform:capitalize}
 .campaign-objective {color:var(--muted); font-size:14px; margin:14px 0 0; max-width:85ch}
 .campaign-buttons {justify-content:flex-end}
-#campaign-dialog {color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:24px; width:min(450px,90vw)}
-#campaign-dialog::backdrop {background:rgb(2 9 20 / .65)}
+#campaign-dialog {color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:24px; width:min(450px,90vw)}
+#campaign-dialog::backdrop {background:rgb(0 0 0 / .7)}
 #campaign-dialog textarea {display:block; margin:6px 0 20px; width:100%}
 #campaign-hint {color:var(--muted); font-size:14px; margin:14px 0}
 .visit-row {display:grid; grid-template-columns:1fr 1.2fr 1.7fr; align-items:center; border-top:1px solid var(--line); gap:12px; padding:16px 0; font-size:14px}
 .visit-row strong,.campaign-history strong {font-weight:550}
 .visit-row .fine,.campaign-history .fine {margin:4px 0 0; display:block}
 .visit-links {display:flex; gap:10px; flex-wrap:wrap}
-.visit {display:flex; flex:1; min-width:138px; align-items:flex-start; flex-direction:column; gap:7px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:13px}
-a.visit {color:var(--aqua); background:color-mix(in srgb,var(--aqua) 3%,transparent); text-decoration:none}
-a.visit:hover {border-color:var(--aqua)}
+.visit {display:flex; flex:1; min-width:138px; align-items:flex-start; flex-direction:column; gap:7px; padding:10px 12px; border:1px solid var(--line); border-radius:3px; font-size:13px}
+a.visit {color:var(--link); background:color-mix(in srgb,var(--link) 3%,transparent); text-decoration:none}
+a.visit:hover {border-color:var(--link)}
 .campaign-more {border-top:1px solid var(--line); padding-top:16px; font-size:13px}
-.campaign-more summary {cursor:pointer; color:var(--aqua)}
-.campaign-more pre {font:12px/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); padding:14px; max-height:340px; overflow:auto; border-radius:8px}
+.campaign-more summary {cursor:pointer; color:var(--link)}
+.campaign-more pre {font:12px/1.6 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); padding:14px; max-height:340px; overflow:auto; border-radius:3px}
 .campaign-history {overflow-wrap:anywhere}
 .campaign-history strong {display:block; margin-top:14px}
-@media(max-width:1190px) {nav {gap:12px} nav svg {display:none}}
 @media(max-width:860px) {.visit-row {grid-template-columns:1fr 1fr} .visit-links {grid-column:1/-1}}
 @media(max-width:520px) {
-  nav {display:grid; height:auto; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0}
-  nav a {height:36px; font-size:13px; justify-content:center}
   .visit {min-width:116px; padding:9px}
   .visit-row .fine {font-size:11px}
 }

@@ -1,7 +1,7 @@
 .study { margin-bottom:18px }
 .study .flex { flex-wrap:wrap; gap:12px }
 .study .fine, #soak .fine { margin:12px 0 0; overflow-wrap:anywhere }
-.study h2 { margin-top:4px; font-size:18px }
+.study h2 { margin-top:5px }
 .study .eyebrow { text-transform:uppercase; font-weight:600; font-size:11px; letter-spacing:.09em; color:var(--muted) }
 .study .tag { margin-top:12px }
 .study-grid,.metric-grid,.calibration-progress { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
@@ -9,27 +9,27 @@
 .calibration-progress progress { width:100%; display:block; margin-top:6px }
 .calibration-progress span { display:block; margin:3px 0; font-size:12px }
 .metric-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0 }
-.metric-box { padding:14px; background:var(--raised); border-radius:9px }
-.metric-box strong { display:block; margin-top:6px; font-size:23px; font-weight:600 }
+.metric-box { padding:14px; background:var(--raised); border-radius:3px }
+.metric-box strong { display:block; margin-top:6px; font-family:var(--display); font-stretch:75%; font-size:28px; font-weight:750 }
 .metric-box .fine { margin:2px 0; font-size:11px }
 #pilot-cases td, #pilot-cases th { padding:10px 12px }
 #pilot-cases .flag { color:var(--amber); font-weight:600 }
-#pilot-cases .good { color:var(--mint) }
+#pilot-cases .good { color:var(--success) }
 .study-result { margin:4px 0 14px; font-size:13px; color:var(--muted) }
 .recovery-map { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:5px; text-align:center; font-size:12px }
-.recovery-map strong { display:block; padding:14px 0; color:var(--text); border-radius:6px; background:color-mix(in srgb,var(--mint) var(--value),var(--raised)) }
+.recovery-map strong { display:block; padding:14px 0; color:var(--text); border-radius:2px; background:color-mix(in srgb,var(--accent) var(--value),var(--raised)) }
 #soak { padding:0 22px 20px }
 .hour-trace { display:flex; gap:3px; margin-top:14px }
 .hour-trace span { display:block; flex:1; background:var(--line); height:21px; border-radius:3px }
-.hour-trace .covered { background:var(--mint) }
+.hour-trace .covered { background:var(--accent) }
 .hour-trace .warn { background:var(--amber) }
-@media(max-width:1100px) { nav {gap:12px} nav a {gap:4px; font-size:13px} .metric-grid {grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media(max-width:940px) { nav svg {display:none} }
-@media(max-width:720px) { .study-grid,.calibration-progress { grid-template-columns:minmax(0,1fr); gap:10px } nav a {padding:0 2px; font-size:12px} #soak {padding:0 14px 16px} .hour-trace {gap:1px} }
-@media(max-width:420px) { .metric-box {padding:9px} .metric-box .subtle,.recovery-map .subtle {font-size:11px} .metric-grid {gap:8px} nav a {font-size:11px} }
+@media(max-width:1100px) { .metric-grid {grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+@media(max-width:720px) { .study-grid,.calibration-progress { grid-template-columns:minmax(0,1fr); gap:10px } #soak {padding:0 14px 16px} .hour-trace {gap:1px} }
+@media(max-width:420px) { .metric-box {padding:9px} .metric-box .subtle,.recovery-map .subtle {font-size:11px} .metric-grid {gap:8px} }
 .study figure { max-width:880px; margin:18px auto 0 }
 .study figure a { display:block }
-.study figure img { display:block; width:100%; height:auto; border-radius:8px }
+.study figure img { display:block; width:100%; height:auto; border-radius:3px }
 .study .metric-box strong { overflow-wrap:anywhere }
 .study figcaption { margin:8px 0; color:var(--muted); text-align:center; font-size:12px }
 #multi-passes td, #multi-passes th { padding:10px 12px }
@@ -40,4 +40,4 @@
 #prospective-cases {margin-top:14px}
 #prospective-cases td, #prospective-cases th {padding:10px 12px}
 #prospective-cases .flag {color:var(--amber)}
-#prospective-cases .good {color:var(--mint)}
+#prospective-cases .good {color:var(--success)}

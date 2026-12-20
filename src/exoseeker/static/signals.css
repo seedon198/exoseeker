@@ -14,10 +14,10 @@
   padding: 14px; min-width: 0;
 }
 .sg-item .flex { width: 100%; font-size: 14px }
-.sg-item[aria-pressed="true"] { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 6%, transparent) }
+.sg-item[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent) }
 .sg-item[aria-pressed="true"]:disabled { opacity: 1 }
 .badge.sg-high { color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, transparent) }
-.badge.sg-medium { color: var(--aqua); background: color-mix(in srgb, var(--aqua) 10%, transparent) }
+.badge.sg-medium { color: var(--link); background: color-mix(in srgb, var(--link) 10%, transparent) }
 .sg-routine { color: var(--muted) }
 .sg-heading { justify-content: flex-start }
 .sg-heading h2 { font-size: 21px; letter-spacing: -.5px }
@@ -34,12 +34,12 @@
 .sg-detection {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 14px;
   background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
-.sg-BLS { color: var(--aqua) }
-.sg-TLS { color: var(--violet) }
+.sg-BLS { color: var(--link) }
+.sg-TLS { color: var(--text) }
 .sg-detection dl { margin: 7px 0 }
 .sg-detection dd { font: 12px/1.55 var(--mono) }
 .sg-detection dt { font-size: 12px }
@@ -50,11 +50,11 @@
 .sg-history summary, .sg-compare summary { font-weight: 550; font-size: 13px }
 .sg-history .feed summary { color: var(--muted); font-size: 12px; margin-top: 5px }
 .sg-compare > div { margin-top: 12px; font-size: 13px }
-.sg-compare .sg-link { font-size: 12px; border: 0; color: var(--mint); padding: 0; text-align: left }
+.sg-compare .sg-link { font-size: 12px; border: 0; color: var(--accent); padding: 0; text-align: left }
 .sg-editor .fine { margin-top: 8px }
 .sg-editor label { color: var(--text) }
 .sg-editor .sg-choice { display: flex; align-items: center; gap: 12px; margin-top: 10px; cursor: pointer }
-.sg-choice input { width: 17px; height: 17px; padding: 0; min-height: 0; margin: 0; accent-color: var(--mint); flex-shrink: 0 }
+.sg-choice input { width: 17px; height: 17px; padding: 0; min-height: 0; margin: 0; accent-color: var(--accent); flex-shrink: 0 }
 .sg-editor textarea, .sg-editor select { display: block; margin-top: 8px; min-width: 0; max-width: 100%; font-weight: 400 }
 .sg-editor .warning:empty { display: none }
 @media (max-width: 850px) {

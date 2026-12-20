@@ -14,6 +14,9 @@ const labels = {
   ambiguous: "Ambiguous", follow_up: "Follow-up", note: "Add note"
 };
 const pages = {overview: "Validation overview", signals: "Control signals", review: "Run review", campaigns: "Research campaigns", studies: "Validation studies", system: "System status"};
+if (!/Mac|iPad|iPhone/.test(navigator.platform)) {
+  $("find-run").querySelector("kbd").textContent = "Ctrl K";
+}
 const pageSize = 10;
 let data = null;
 let selected = null;
@@ -78,16 +81,35 @@ function metrics(d) {
     ["done", jobs.completed || 0, "Jobs completed"],
     ["journal", d.reports.filter(r => r.review === "unreviewed" && r.state === "completed").length, "Awaiting review"]
   ];
+  const links = {
+    stars: ["Find a target", () => $("find-run").click()],
+    layers: ["View runs by observation", () => openRuns("")],
+    done: ["Check the worker and job queue", () => { location.hash = "system"; }],
+    journal: ["Filter runs awaiting review", () => openRuns("unreviewed")]
+  };
   for (const [glyph, count, label] of values) {
-    const cell = add($("metrics"), "div", null, "kpi");
-    icon(add(cell, "div", null, "glyph"), glyph);
-    const info = add(cell, "div");
-    add(info, "p", label);
+    const action = view === "overview" && links[glyph];
+    const cell = add($("metrics"), action ? "button" : "div", null, "kpi");
+    icon(add(cell, "span", null, "glyph"), glyph);
+    const info = add(cell, "span");
+    add(info, "span", label, "kpi-label");
     add(info, "strong", pretty(count));
+    if (action) {
+      cell.title = action[0];
+      cell.setAttribute("aria-label", label + " " + pretty(count) + ". " + action[0]);
+      cell.onclick = action[1];
+      icon(cell, "up-right");
+    }
   }
-  if (view !== "system") {
-    $("metrics").children[1].title = "Completed preprocessing jobs by target, sector and version";
-  }
+}
+
+function openRuns(filter) {
+  $("query").value = "";
+  $("filter").value = filter;
+  page = 0;
+  renderTable();
+  $("runs-panel").scrollIntoView({block:"start"});
+  $(filter ? "filter" : "query").focus({preventScroll:true});
 }
 
 function signalSummary(r) {
@@ -381,6 +403,7 @@ const columns = [
 
 function setupTable() {
   for (const [i, column] of columns.entries()) {
+    $("sort-field").add(new Option("Sort · "+column[0], i));
     const head = add($("sorters"), "th");
     head.scope = "col";
     const btn = add(head, "button", column[0]);
@@ -391,6 +414,16 @@ function setupTable() {
       renderTable();
     };
   }
+  $("sort-field").onchange = () => {
+    sort = $("sort-field").selectedIndex;
+    page = 0;
+    renderTable();
+  };
+  $("sort-order").onclick = () => {
+    direction *= -1;
+    page = 0;
+    renderTable();
+  };
   const actionCol = add($("sorters"), "th");
   actionCol.setAttribute("aria-label", "Open review");
   sort = columns.length - 1;
@@ -411,6 +444,10 @@ function renderTable() {
   const list = data.reports.filter(r => (!filter || r.review === filter) &&
     [r.id, r.tic && "TIC " + r.tic, r.reference.name, sectorLabel(r)].join(" ").toLowerCase().includes(needle));
   text("count", list.length);
+  $("sort-field").selectedIndex = sort;
+  $("sort-order").title = direction > 0 ? "Ascending · reverse order" : "Descending · reverse order";
+  $("sort-order").setAttribute("aria-label",$("sort-order").title);
+  text("sort-order",direction > 0 ? "↑" : "↓");
   for (const [i, col] of columns.entries()) {
     const th = $("sorters").children[i];
     th.setAttribute("aria-sort", i !== sort ? "none" : direction > 0 ? "ascending" : "descending");
@@ -420,6 +457,8 @@ function renderTable() {
   list.sort((a,b) => direction * (typeof value(a) === "number" ? value(a) - value(b) : String(value(a)).localeCompare(value(b), "en", {numeric:true})));
   const total = Math.ceil(list.length / pageSize);
   page = Math.max(0, Math.min(total - 1, page));
+  const focused = document.activeElement;
+  const lastKey = focused?.closest("#runs tr[data-key]")?.dataset.key;
   const body = empty($("runs"));
   for (const r of list.slice(page * pageSize, (page + 1) * pageSize)) {
     const row = add(body, "tr", null, r.id === selected?.id ? "selected" : "");
@@ -437,11 +476,12 @@ function renderTable() {
     const review = add(add(row, "td"), "a", "Review");
     review.href = "#review/" + r.id;
     icon(review, "arrow");
+    if (r.id === lastKey) (focused.tagName === "A" ? review : target).focus({preventScroll:true});
+    for (const [index, [name]] of columns.entries()) row.children[index].dataset.label = name;
+    review.setAttribute("aria-label", "Review " + runLabel(r));
     row.onclick = event => {
       if (event.target.closest("a") || window.getSelection()?.toString()) return;
-      choose(r.id);
-      $("run").focus({preventScroll:true});
-      $("workspace").scrollIntoView({block:"start"});
+      inspectRun(r.id);
     };
   }
   if (!list.length) {
@@ -551,6 +591,10 @@ async function loadPlot(r) {
   range = null;
   coordinates = null;
   $("plot-save").disabled = true;
+  $("event-strip").hidden = true;
+  $("reticle").hidden = true;
+  $("marquee").hidden = true;
+  drag = null;
   $("zoom-reset").disabled = true;
   text("plot-message", "Loading observations…");
   $("tooltip").hidden = true;
@@ -566,6 +610,7 @@ async function loadPlot(r) {
     const payload = await res.json();
     if (signal.aborted || selected?.id !== r.id) return;
     plot = payload;
+    prepareEvents(r);
     draw();
   } catch {
     if (!signal.aborted) text("plot-message", "Plot unavailable. Check the worker and refresh.");
@@ -573,6 +618,97 @@ async function loadPlot(r) {
     if (!signal.aborted) pendingPlotId = null;
   }
 }
+
+// The rail is a time axis, not a uniformly spaced count. Show gaps
+// between predicted centers and encode the local sample count in height.
+const rail = $("event-rail");
+let positions = [];
+function prepareEvents(run) {
+  const events = run.signal.sampled_events;
+  empty(rail);
+  $("event-preview").hidden = true;
+  positions = [];
+  $("event-strip").hidden = !events.length;
+  if (!events.length) return;
+  const start = events[0].btjd;
+  const span = events.at(-1).btjd - start;
+  const max = Math.max(1,...events.map(e=>e.points));
+  for (const [i,e] of events.entries()) {
+    const x = span ? (e.btjd-start)/span : .5;
+    positions.push(x);
+    const tick = add(rail,"span");
+    tick.style.left = (100*x)+"%";
+    tick.style.height = (4+16*e.points/max)+"px";
+
+    tick.setAttribute("aria-hidden","true");
+  }
+  rail.setAttribute("aria-valuemax",events.length);
+}
+function eventDescription(i) {
+  const events = selected.signal.sampled_events;
+  const e = events[i];
+  return "Event "+(i+1)+" of "+events.length+" · "+fmt(e.btjd,5)+" BTJD · "+pretty(e.points)+" samples";
+}
+function markEvent() {
+  if (!positions.length) return;
+  const i = $("event").selectedIndex;
+  const inspecting = mode==="event";
+  const active = rail.querySelector(".current");
+  if (active) active.classList.remove("current");
+  if (inspecting) rail.children[i].classList.add("current");
+  rail.setAttribute("aria-valuenow",i+1);
+  rail.setAttribute("aria-valuetext",eventDescription(i));
+  text("event-number",inspecting ? (i+1)+" / "+positions.length : pretty(positions.length));
+  $("event-prev").disabled = inspecting && i===0;
+  $("event-next").disabled = inspecting && i===positions.length-1;
+}
+function inspectEvent(i) {
+  if (!plot || !positions.length) return;
+  $("event-preview").hidden = true;
+  $("event").selectedIndex = Math.max(0,Math.min(i,positions.length-1));
+  document.querySelector('[data-plot="event"]').click();
+}
+function adjacentEvent(direction) {
+  if (mode !== "event") inspectEvent(direction>0 ? 0 : positions.length-1);
+  else inspectEvent($("event").selectedIndex + direction);
+}
+$("event-prev").onclick = () => adjacentEvent(-1);
+$("event-next").onclick = () => adjacentEvent(1);
+rail.onkeydown = e => {
+  if (["ArrowLeft","ArrowDown"].includes(e.key)) adjacentEvent(-1);
+  else if (["ArrowRight","ArrowUp"].includes(e.key)) adjacentEvent(1);
+  else if (e.key === "Home") inspectEvent(0);
+  else if (e.key === "End") inspectEvent(positions.length-1);
+  else if (e.key === "Enter" || e.key === " ") inspectEvent($("event").selectedIndex);
+  else return;
+  e.preventDefault();
+};
+function eventAt(clientX) {
+  const rect = rail.getBoundingClientRect();
+  const fraction = (clientX-rect.left)/rect.width;
+  return positions.reduce((best,v,i)=>Math.abs(v-fraction)<Math.abs(positions[best]-fraction) ? i : best,0);
+}
+rail.onclick = e => inspectEvent(eventAt(e.clientX));
+rail.onpointermove = e => {
+  if (!plot || !positions.length || e.pointerType==="touch") return;
+  const i=eventAt(e.clientX);
+  const hover=rail.querySelector(".hover");
+  if (rail.children[i] === hover) return;
+  if (hover) hover.classList.remove("hover");
+  rail.children[i].classList.add("hover");
+  const preview = $("event-preview");
+  preview.textContent = eventDescription(i).replace(" · ","\n");
+  preview.hidden = false;
+  const center = rail.offsetLeft + positions[i]*rail.clientWidth;
+  const maxLeft = $("event-strip").clientWidth - preview.offsetWidth;
+  preview.style.left = Math.max(0,Math.min(maxLeft,center-preview.offsetWidth/2))+"px";
+  text("event-number",(i+1)+" / "+positions.length);
+};
+rail.onpointerleave = () => {
+  $("event-preview").hidden = true;
+  rail.querySelector(".hover")?.classList.remove("hover");
+  if (plot) markEvent();
+};
 
 function ticks(lo, hi, count) {
   const raw = (hi - lo) / count;
@@ -588,6 +724,8 @@ function ticks(lo, hi, count) {
 
 function draw() {
   if (!plot || !selected || !chart.clientWidth) return;
+  markEvent();
+  hideTip();
   const s = selected.signal;
   const {t,y,flux,period,power} = plot;
   const event = mode === "event";
@@ -655,7 +793,7 @@ function draw() {
   context.fillStyle = color("muted");
   context.strokeStyle = color("line");
   context.lineWidth = .8;
-  context.font = (compact ? "9" : "11") + "px ui-monospace, monospace";
+  context.font = (compact ? "9" : "11") + "px " + color("mono");
   context.textAlign = "center";
   for (const [v,label] of ticks(xmin,xmax,compact ? 4 : 9)) {
     line(X(v),top,X(v),bottom);
@@ -666,7 +804,7 @@ function draw() {
     line(left,Y(v),right,Y(v));
     context.fillText(label,left-7,Y(v)+3,left-26);
   }
-  context.font = "12px system-ui, sans-serif";
+  context.font = (compact ? "10" : "11")+"px "+color("mono");
   context.textAlign = "center";
   context.fillText(xlab,(left+right)/2,height-3);
   context.save();
@@ -737,17 +875,23 @@ $("expand").onclick = () => {
   $("expand").title = $("expand").getAttribute("aria-label");
 };
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
+  if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
     if ($("viewer").classList.contains("expanded")) $("expand").click();
     else if (range) resetZoom();
   }
 });
 new ResizeObserver(draw).observe(chart);
+document.fonts.ready.then(draw);
+
+function hideTip() {
+  $("tooltip").hidden = true;
+  $("reticle").hidden = true;
+}
 chart.onpointerdown = e => {
   if (!coordinates || e.button !== 0 || e.offsetX < coordinates.left || e.offsetX > coordinates.right) return;
   drag = e.offsetX;
   chart.setPointerCapture(e.pointerId);
-  $("tooltip").hidden = true;
+  hideTip();
 };
 chart.onpointermove = e => {
   if (!coordinates) return;
@@ -761,7 +905,7 @@ chart.onpointermove = e => {
     return;
   }
   const tip = $("tooltip");
-  tip.hidden = true;
+  hideTip();
   if (mx < left || mx > right || my < top || my > bottom) return;
   let nearest = null, best = 22**2;
   for (const i of visible) {
@@ -770,6 +914,9 @@ chart.onpointermove = e => {
   }
   if (nearest == null) return;
   const k = nearest;
+  const cross = $("reticle");
+  cross.hidden = false;
+  Object.assign(cross.style, {left:X(x[k])+"px",top:Y(values[k])+"px"});
   const label = mode === "fit" || mode === "residual" ?
     fmt(x[k],3," h") + "\n" + (mode === "fit" ? fmt(values[k],7," rel. flux") : fmt(values[k],1," ppm")) :
     mode === "period" ? "Period " + fmt(x[k],6," d") + "\nPower " + fmt(values[k],2) :
@@ -792,7 +939,7 @@ chart.onpointerup = e => {
   chart.onpointercancel();
 };
 chart.onpointercancel = () => { drag = null; $("marquee").hidden = true; };
-chart.onpointerleave = () => { $("tooltip").hidden = true; };
+chart.onpointerleave = hideTip;
 $("plot-save").onclick = () => {
   if (!selected || !coordinates) return;
   const out = document.createElement("canvas");
@@ -803,14 +950,14 @@ $("plot-save").onclick = () => {
   ctx.fillStyle = color("panel");
   ctx.fillRect(0,0,out.width,out.height);
   ctx.fillStyle = color("text");
-  ctx.font = "20px system-ui";
+  ctx.font = "700 20px " + color("display");
   ctx.fillText("ExoSeeker  /  Development control  /  " + runLabel(selected),20,34);
-  ctx.font = "16px system-ui";
+  ctx.font = "14px " + color("mono");
   ctx.fillText(document.querySelector("[data-plot][aria-pressed=true]").textContent + "  ·  " +
     Array.from($("legend").children).map(el=>el.textContent).join("  ·  ") +
     (mode === "event" ? "  ·  " + $("event").selectedOptions[0].text : ""),20,64);
   ctx.drawImage(chart,0,74,out.width,chart.height*scale);
-  ctx.font = "14px monospace";
+  ctx.font = "14px " + color("mono");
   ctx.fillText("Run " + selected.id,20,out.height-11);
   const filename = "control-" + selected.id.slice(0,12) + "-" + mode + ".png";
   out.toBlob(blob => {
@@ -842,8 +989,10 @@ function render(force = false) {
   const changed = selected?.id !== previous?.id;
   const extra = ["signals","studies","campaigns"].includes(view);
   $("metrics").hidden = view === "review" || extra;
+  const focusedKpi = Array.from($("metrics").children).indexOf(document.activeElement);
   empty($("metrics"));
   if (!extra && view !== "review") metrics(data);
+  if (focusedKpi >= 0) $("metrics").children[focusedKpi]?.focus({preventScroll:true});
   $("system-panel").hidden = view !== "system";
   $("signals-panel").hidden = view !== "signals";
   $("campaigns-panel").hidden = view !== "campaigns";
@@ -851,6 +1000,10 @@ function render(force = false) {
   $("workspace").hidden = extra || view === "system" || !selected;
   $("runs-panel").hidden = extra || view === "system";
   $("details").hidden = view !== "review" || !selected;
+  if (extra || view === "system") {
+    if ($("viewer").classList.contains("expanded")) $("expand").click();
+    if (changed) { plotRequest?.abort(); plot = null; pendingPlotId = null; }
+  }
   if (view === "signals") { renderSignals(data); return; }
   if (view === "campaigns") { renderCampaigns(data); return; }
   if (view === "studies") { renderStudies(data); return; }
@@ -886,6 +1039,12 @@ function choose(id) {
   history.pushState(null, "", hash);
   render();
 }
+function inspectRun(id) {
+  choose(id);
+  $("run").focus({preventScroll:true});
+  const top = $("workspace").getBoundingClientRect().top;
+  if (top < 0 || top > window.innerHeight * .5) $("workspace").scrollIntoView({block:"start"});
+}
 $("run").onchange = () => choose($("run").value);
 window.addEventListener("hashchange", () => {
   if ($("viewer").classList.contains("expanded")) $("expand").click();
@@ -895,6 +1054,7 @@ window.addEventListener("hashchange", () => {
 
 function setTheme(name) {
   document.documentElement.dataset.theme = name;
+  document.querySelector('meta[name="theme-color"]').content = color("bg");
   icon(empty($("theme")), name === "light" ? "moon" : "sun");
   draw();
 }

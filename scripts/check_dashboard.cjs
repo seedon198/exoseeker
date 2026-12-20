@@ -51,6 +51,36 @@ async function check(page, origin, tmp) {
   assert.equal(await page.locator("#runs tr").count(), Math.min(10,original.reports.length));
   const joint = original.reports.find(r => r.tic === 100100827 && r.sectors.join() === "2,3");
   assert(joint, "Expected known joint WASP-18 control");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(0, 0, 0)");
+  assert(await page.evaluate(async () => {
+    await document.fonts.ready;
+    return ["Archivo", "IBM Plex Mono"].every(name => [...document.fonts].some(face =>
+      face.family.replace(/['"]/g,"") === name && face.status === "loaded"));
+  }));
+  await page.keyboard.press("Control+k");
+  await page.fill("#finder-input", "WASP18 S2 S3");
+  assert.equal(await page.locator('#finder-results [role="option"]').count(), 1);
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(id => document.querySelector("#run").value === id &&
+    !document.querySelector("#event-strip").hidden, joint.id);
+  const events = joint.signal.sampled_events;
+  const rail = page.locator("#event-rail");
+  assert.equal(await rail.locator("span").count(), events.length);
+  await rail.press("End");
+  assert.equal(await page.inputValue("#event"), String(events.length - 1));
+  assert(await page.isDisabled("#event-next"));
+  await page.click("#event-prev");
+  assert.equal(await page.inputValue("#event"), String(events.length - 2));
+  await rail.press("Home");
+  await rail.press("ArrowRight");
+  assert.equal(await page.inputValue("#event"), "1");
+  await rail.click({position:{x:1,y:10}});
+  assert.equal(await page.inputValue("#event"), "0");
+  await page.click('[data-plot="folded"]');
+  await page.click("#metrics .kpi:last-child");
+  assert.equal(await page.inputValue("#filter"), "unreviewed");
+  await page.click("#metrics .kpi:nth-child(2)");
+  assert.equal(await page.inputValue("#filter"), "");
   for (const run of original.reports) {
     await page.selectOption("#run", run.id);
     await page.waitForSelector("#legend span");
@@ -184,15 +214,28 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   if(original.calibration?.report) assert.equal(await page.locator("#live-study progress").count(),3);
   await page.click('nav [data-view="signals"]');
   if(original.signals?.groups?.length) await page.waitForSelector(".sg-detection");
-  await page.setViewportSize({width: 375, height: 812});
-  await page.click("#theme");
-  assert.equal(await page.getAttribute("html", "data-theme"), "light");
-  for (const view of ["overview", "review", "system","signals","studies","campaigns"]) {
-    await page.click('nav [data-view="' + view + '"]');
-    await page.waitForSelector('nav [data-view="' + view + '"][aria-current="page"]');
-    const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-    assert(fits, "Page overflow on mobile " + view);
-    if (view === "review" || view === "overview") await page.waitForSelector("#legend span");
+  for (const [width, theme] of [[320,"dark"], [375,"light"], [740,"light"], [940,"dark"], [1366,"dark"]]) {
+    await page.setViewportSize({width, height: 812});
+    if (await page.getAttribute("html", "data-theme") !== theme) await page.click("#theme");
+    assert.equal(await page.getAttribute("html", "data-theme"), theme);
+    for (const view of ["overview", "review", "system","signals","studies","campaigns"]) {
+      await page.click('nav [data-view="' + view + '"]');
+      await page.waitForSelector('nav [data-view="' + view + '"][aria-current="page"]');
+      if (view === "review" || view === "overview") await page.waitForSelector("#legend span");
+      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      assert(fits, "Page overflow on " + view + " at " + width);
+      if (view !== "overview" || width > 740) continue;
+      const first = page.locator("#runs tr[data-key]").first();
+      assert(await first.evaluate(el => el.closest("table").scrollWidth <= el.closest("table").parentNode.clientWidth));
+      assert(await first.locator("a").isVisible());
+      if (width === 375) {
+        await page.selectOption("#sort-field", "2");
+        const runs = original.reports.slice().sort((a,b) => b.signal.period_d - a.signal.period_d);
+        assert.equal(await first.getAttribute("data-key"), runs[0].id);
+        await page.click("#sort-order");
+        assert.equal(await first.getAttribute("data-key"), runs.at(-1).id);
+      }
+    }
   }
   assert.deepEqual(errors, []);
 }
@@ -215,7 +258,7 @@ async function main() {
     browser = await chromium.launch({executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless:true});
     const page = await browser.newPage({viewport:{width:1360,height:1000}, acceptDownloads:true});
     await check(page, "http://127.0.0.1:" + port, tmp);
-    console.log("PASS · control reports, campaigns, charts, review persistence, exports, worker settings and mobile layouts");
+    console.log("PASS · local fonts, themes, quick switcher, event navigation, control reports, campaigns, charts, review persistence, exports, worker settings and mobile sorting");
   } finally {
     try {
       if (browser) await browser.close();

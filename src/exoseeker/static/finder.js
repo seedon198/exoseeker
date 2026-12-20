@@ -2,6 +2,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   const trigger = $("find-run");
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector("kbd").textContent = "Ctrl K";
   const dialog = add(document.body, "dialog");
   dialog.id = "finder";
   dialog.setAttribute("aria-label", "Quick switcher");
@@ -59,7 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function go(item) {
     dialog.close();
     if (item.route) location.hash = item.route;
-    else if (view === "overview" || view === "review") choose(item.run.id);
+    else if (view === "overview" || view === "review") inspectRun(item.run.id);
     else location.hash = "review/" + item.run.id;
   }
 
