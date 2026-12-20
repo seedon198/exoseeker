@@ -34,6 +34,10 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    Never reinstall packages under the running worker. A restored copy
    selected with `--root` is the test environment. Preserve a separate
    copy of the git history and verified backups on independent storage.
+   The [tested private kit](recovery.md#private-migration-kit) captures
+   82 jobs. The scheduled directory has two remaining slots as of the
+   December 20 00:02 UTC backup. Use the [external disk checker](budgets.md)
+   when an independent volume is available. Never erase an unarchived copy.
 2. The [4,638 paired trials](calibration.md) and final snapshot check
    are complete. The methods had different control trigger rates. Keep
    the frozen results and design a prospective comparison on independent

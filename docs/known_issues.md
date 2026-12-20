@@ -47,7 +47,8 @@
 * Dependency lock reflects one tested Mac. Review wheel licenses and updates,
   address the HTTPX deprecation and batman tests' syntax warnings, and run
   a dependency security audit before wider deployment. Avoid concurrent
-  environment changes. Numbered copies of `export.py` appeared inside the
-  local environment. Their contents matched the original, but their cause
-  is unknown. Keep virtual environments in a local unsynchronized directory
-  on future installations. The recovery kit rejects divergent copies.
+  environment changes. Divergent numbered Python copies appeared inside
+  the former environment. Their cause is unknown. The clean environment
+  matched all 53 packaged files at installation. Watch for recurrence.
+  Keep virtual environments in a local unsynchronized directory on future
+  installations. The recovery kit rejects divergent copies.

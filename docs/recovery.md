@@ -142,6 +142,12 @@ a malicious replacement. Store the manifest digest separately. Keep the
 kit private, as it includes Git history, evaluations and notes. Never upload
 it to a public repository.
 
+The verified local kit is `backups/kit-20261220T000518Z`. Its manifest
+SHA-256 is `276378359bcf79a3b1645e6f403ce324a971966f4d50914d09d36d34f65e1c36`.
+It contains 537 indexed files, about 250 MiB. Check this private copy with
+`.venv/bin/python scripts/recovery_kit.py backups/kit-20261220T000518Z`.
+The clone and offline install from the existing uv cache reproduced the
+file inventory and scientific results on the same Mac.
 The earlier kit `backups/kit-20261219T183135Z` represents only trial 454.
 Preserve its historical snapshot separately.
 To build a separate copy, use a fresh destination and a verified snapshot.
@@ -150,7 +156,7 @@ snapshot to capture later progress.
 
 ```sh
 kit="$PWD/backups/kit-$(date -u +%Y%m%dT%H%M%SZ)"
-.venv/bin/python scripts/recovery_kit.py "$kit" --snapshot backups/20261220T000210Z-f25b1514
+.venv/bin/python scripts/recovery_kit.py "$kit" --snapshot backups/maintenance/20261220T000518Z-dc59f3cf
 .venv/bin/python scripts/recovery_kit.py "$kit"
 ```
 

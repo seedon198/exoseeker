@@ -430,3 +430,46 @@ PYTHONPATH=src EXOSEEKER_TEST_DATA="$scratch/controls" \
   EXOSEEKER_VARIABLE=results/variable EXOSEEKER_PROSPECTIVE=results/prospective \
   .venv/bin/python -m pytest -q -rs
 ```
+
+## Recovery kit and clean environment · 2026-12-20 00:07 UTC
+
+The first packaging attempt rejected an unexpected empty TLS `.lock`.
+Recognize that one transient name only for the TLS return folder when
+empty. A second attempt correctly refused divergent numbered source
+copies in the installed environment. The earlier snapshot still passed
+its data checks. Every canonical package file matched the checkout.
+Preserved the old environment at
+`backups/environments/20261220T000502Z/previous`. During a controlled
+stop, rebuilt the environment offline from the lock and compared all
+53 installed package files with source. Both launchd jobs returned,
+with the same 82 completed jobs and no pending work. The mechanism
+creating the numbered copies remains unknown.
+
+The [new recovery kit](recovery.md#private-migration-kit) uses snapshot
+`backups/maintenance/20261220T000518Z-dc59f3cf` and commit `9acf112`.
+It includes all 36 prospective files and four pinned return light curves,
+the TLS and physical-fit supplements and 4,638 mirrored calibration pairs.
+Git clone from the local bundle, offline locked install, kit verification,
+restore, verification, calibration export and comparison with the live
+records all succeeded on this Mac. The job counts, reports, evaluations,
+signals, campaign, studies and final calibration JSON agreed. A restored
+copy has no running service. Both dependency environments passed uv
+package compatibility checks. This does not assess vulnerabilities.
+
+The live read-only audit at 00:07:03 UTC found zero integrity issues,
+archive errors or recorded backup failures. The worker was available.
+The 48-hour test remained open with 143 observed samples, five instances
+and 32 missing slots. Chrome displayed all six workspaces at widths from
+320 to 1,366 px without page errors or horizontal page overflow.
+All 47 project and research Markdown files passed a local path check.
+The regular backup directory has two slots remaining. The separate
+maintenance snapshots and private kit are still on the same disk.
+
+The restored checkout at `9acf112` passed **310 tests, zero skipped in
+113.66 s**. Two BATMAN test-module escape warnings and the Starlette
+TestClient deprecation remain. This used the kit's supplemental results
+and the two pre-follow-up database fixtures described above. A subsequent
+test-only revision `fc4e715` preserved unrelated sensitivity attempts
+in the regression assertions. Its five tests passed against a private
+copy of the actual restored 82-job database in 6.65 s. No application
+source changed after the kit was built.

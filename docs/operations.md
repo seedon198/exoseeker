@@ -11,6 +11,7 @@ remains disabled.
 
 From the checkout use the installed executable. The default store is
 `./data`. Put `--root /absolute/path` before the command for another store.
+The [readiness auditor](readiness.md) gives a read-only summary.
 The CLI and dashboard open SQLite with migrations enabled. Use the
 matching installation and a single worker per store.
 
