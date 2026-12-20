@@ -1,0 +1,43 @@
+name: Software bug
+description: Reproduce a problem with installation, processing, recovery or the dashboard.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security or privacy concerns, follow the [security policy](https://github.com/seedon198/exoseeker/blob/main/SECURITY.md).
+        Remove private notes, credentials, usernames and local paths. Keep logs and backups off GitHub.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the Git commit or release, operating system and Python or browser version.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected area
+      options:
+        - Installation or dependencies
+        - Archive or download
+        - Photometry or transit search
+        - Scheduling or recovery
+        - Dashboard or export
+        - Other or unknown
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Give the shortest sequence of commands or actions using a disposable copy.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Include the relevant error message after removing sensitive details.
+    validations:
+      required: true

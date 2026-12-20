@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and research ideas
+    url: https://github.com/seedon198/exoseeker/discussions
+    about: Discuss methods, ask for help or suggest a line of investigation.
+  - name: Security and privacy
+    url: https://github.com/seedon198/exoseeker/blob/main/SECURITY.md
+    about: Read the reporting policy before sharing any sensitive details.

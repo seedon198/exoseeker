@@ -1,0 +1,36 @@
+name: Validation discrepancy
+description: Investigate a measurement or interpretation on a documented TESS control.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Limit this report to documented controls or clearly labeled test inputs.
+        Keep unpublished signals, unblinded evaluation labels, private notes and evidence packages off GitHub.
+  - type: input
+    id: control
+    attributes:
+      label: Control or test
+      description: Identify the documented TIC and TESS sectors, experiment or synthetic fixture.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Expected measurement and source
+      description: Link the relevant paper, dated catalog entry, test protocol or documented result.
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: Observed discrepancy
+      description: Include units, time standard and uncertainty where relevant. Mention possible aliases or incomplete coverage.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction details
+      description: List the commit, input release or checksum, method settings, command and random seed where applicable.
+    validations:
+      required: true
