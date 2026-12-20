@@ -220,3 +220,15 @@
 * Package the existing 0.2.0 software as a validation release. Exclude
   datasets, backups and case exports. A software release carries no
   authority to start a survey, submit a candidate or publish findings.
+
+## 2026-12-20 UTC · Attribution and backlog
+
+* The owner chose use, modification and redistribution with mandatory
+  credit in each public report of a result, including work with a fork.
+  The [custom license](../LICENSE.md) replaces the interim notice.
+  A [citation file](../CITATION.cff) provides a suggested reference.
+  Researchers retain discovery credit. Keep data and third-party notices
+  separate and check [dependency terms](dependencies.md) before bundling.
+* Keep the repository private and the validation tag unchanged. Use
+  [priority labels](next_steps.md#github-handoff) to order work. Recording
+  an issue grants no permission to restart, run new hosts or publish.

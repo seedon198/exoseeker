@@ -25,11 +25,22 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
 
 ## GitHub handoff
 
-Read the [documentation home](README.md) and [release history](../CHANGELOG.md).
-Track [open work](https://github.com/seedon198/exoseeker/milestone/1)
-and the [roadmap](https://github.com/seedon198/exoseeker/projects).
-Review dependency changes against the calibration source and lock digests
-before merging any update. Keep the services stopped as requested.
+Use the [validation milestone](https://github.com/seedon198/exoseeker/milestone/1)
+for scope and the [private project board](https://github.com/users/seedon198/projects/1)
+for current status. Each new issue includes acceptance checks and evidence.
+The [release history](../CHANGELOG.md) identifies the software under review.
+
+| Priority | Work to pick up |
+| --- | --- |
+| [P1 · Review first](https://github.com/seedon198/exoseeker/issues?q=is%3Aissue+is%3Aopen+label%3AP1) | Resolve the [WASP-18 catalog conflict](https://github.com/seedon198/exoseeker/issues/1), verify [independent recovery](https://github.com/seedon198/exoseeker/issues/4) and preserve [calibration replay](https://github.com/seedon198/exoseeker/issues/9). Protect against [stale reviews](https://github.com/seedon198/exoseeker/issues/10), [stalled workers](https://github.com/seedon198/exoseeker/issues/11) and [nonphysical measurements](https://github.com/seedon198/exoseeker/issues/12). |
+| [P2 · Engineering](https://github.com/seedon198/exoseeker/issues?q=is%3Aissue+is%3Aopen+label%3AP2+-label%3Ascience) | Test [service restarts](https://github.com/seedon198/exoseeker/issues/14), enforce [request limits](https://github.com/seedon198/exoseeker/issues/15), detect [archive replacements](https://github.com/seedon198/exoseeker/issues/16), [replay case evidence](https://github.com/seedon198/exoseeker/issues/17), protect [review notes](https://github.com/seedon198/exoseeker/issues/18), trace [signals across journals](https://github.com/seedon198/exoseeker/issues/19) and include [software credit in exports](https://github.com/seedon198/exoseeker/issues/27). |
+| [P2 · Scientific validation](https://github.com/seedon198/exoseeker/issues?q=is%3Aissue+is%3Aopen+label%3AP2+label%3Ascience) | Explain [timing uncertainty](https://github.com/seedon198/exoseeker/issues/2), compare [matched trigger rates](https://github.com/seedon198/exoseeker/issues/5), [locate the eclipse](https://github.com/seedon198/exoseeker/issues/20), audit [catalog coverage](https://github.com/seedon198/exoseeker/issues/21) and measure [false positives after vetting](https://github.com/seedon198/exoseeker/issues/22). |
+| [P3 · Experiments and scale](https://github.com/seedon198/exoseeker/issues?q=is%3Aissue+is%3Aopen+label%3AP3) | Test [period checkpoints](https://github.com/seedon198/exoseeker/issues/23), [combined sectors](https://github.com/seedon198/exoseeker/issues/24), [iterative stopping](https://github.com/seedon198/exoseeker/issues/25) and [single events near gaps](https://github.com/seedon198/exoseeker/issues/26). |
+
+Review [the dependency update](https://github.com/seedon198/exoseeker/pull/3)
+against the calibration source and lock digests before merging. The remaining
+P1 [48-hour test](https://github.com/seedon198/exoseeker/issues/13) requires
+an authorized restart. Keep both services stopped until then.
 
 ## Next session
 

@@ -697,3 +697,27 @@ and [study design](https://github.com/seedon198/exoseeker/discussions/8).
 The three YAML issue forms passed local schema checks. The GraphQL
 template list initially returned no entries for them. A Markdown replay
 template provides a separate way to record a successful reproduction.
+
+## 2026-12-20 UTC · Attribution and issue review
+
+Added 19 issues to the four existing ones. Checked all 23 against the
+[project board](https://github.com/users/seedon198/projects/1), validation
+milestone and [roadmap](next_steps.md#github-handoff). Each was in Todo
+with one priority. Seven were P1, twelve P2 and four P3. The new issues
+contain 59 acceptance checks. All 58 links to versioned source paths
+resolved against the v0.2.0 tag. These checks document work still open.
+[Issue 9](https://github.com/seedon198/exoseeker/issues/9) tracks the
+runtime review for three open setuptools alerts across two advisories.
+
+GitHub identified the [custom license](../LICENSE.md) as Other. The remote
+license and [citation file](../CITATION.cff) matched the committed blobs.
+GitHub's rendered README included both links. The citation passed the
+[CFF 1.2.0 schema](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema.json)
+in an isolated validator. The version, release URL, date and repository
+matched the release and Git metadata. A local test wheel contained the exact
+license text and both font notices. The existing tag and published assets
+were left intact. Legal review and compatibility of any combined distribution
+remain open. The GitHub sidebar was not inspected visually.
+
+No runtime changes, new science runs or service restarts. Neither launchd
+job was loaded and port 8766 had no listener at inspection.

@@ -1,5 +1,8 @@
 # Known issues and unresolved questions
 
+See the [prioritized issue list](next_steps.md#github-handoff) for
+the planned work, acceptance criteria and links to the affected code.
+
 * The authorized scope is development controls. CAOM metadata is reconciled
   for four hosts. Only five original and four later [pinned products](return_visit.md)
   can run in the worker queue. The [paged inventory](inventory.md) and
