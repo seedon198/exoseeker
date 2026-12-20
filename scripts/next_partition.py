@@ -11,6 +11,7 @@ SCHEMA = "exoseeker.validation_splits.v2"
 # Chronological, append-only. The split pins its protocol and preceding history.
 OPENED = (
     ("prospective", "2d0a8485bffdd20f14ac79998034480fff178c8d63663607b37951a35044d111"),
+    ("blind", "ec5d9cfd8e2961c704a2d30eaa52553ec8525c014cba7180f271be7399861fd9"),
 )
 
 

@@ -142,7 +142,9 @@ def test_opened_cohorts_retired_and_old_protocol_unchanged():
     plan = later.template()
     report = later.validate(plan)
     assert report["history_sha256"] != before[2]
-    assert sum(map(len, report["reserved"].values())) == 33
+    assert sum(map(len, report["reserved"].values())) == 57
+    assert len(report["reserved"]["blind_calibration"]) == 8
+    assert len(report["reserved"]["blind_evaluation"]) == 16
     assert len(report["reserved"]["prospective_calibration"]) == 4
     assert len(report["reserved"]["prospective_evaluation"]) == 8
     with pytest.raises(ValueError, match="v2"):
@@ -189,7 +191,12 @@ def test_new_and_original_exclusions_and_frozen_v2():
 def test_appending_or_altering_opened_plan(tmp_path, monkeypatch):
     from scripts import next_partition as later
 
-    for name in [*p.PINS, "config/prospective_splits.json", "config/prospective.json"]:
+    frozen = [
+        f"config/{name}{suffix}.json"
+        for name, _ in later.OPENED
+        for suffix in ("_splits", "")
+    ]
+    for name in [*p.PINS, *frozen]:
         file = tmp_path / name
         file.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(p.ROOT / name, file)
@@ -213,3 +220,23 @@ def test_appending_or_altering_opened_plan(tmp_path, monkeypatch):
     (tmp_path / "config/prospective_splits.json").write_text("{}")
     with pytest.raises(ValueError, match="Changed manifest"):
         later.history(tmp_path)
+
+
+def test_all_shape_controls_and_alternative_ids_retired():
+    from scripts import next_partition as later
+
+    new = later.template()
+    original = p.load(p.ROOT / "config/blind_splits.json")
+    protocol = (p.ROOT / "config/blind.json").read_bytes()
+    with pytest.raises(ValueError, match="Stale partition history"):
+        later.validate(original, protocol=protocol, require_frozen=True)
+    for role in ("calibration", "evaluation"):
+        for row in original[role]:
+            for target in [group(*row["tics"]), group(1, names=row["aliases"])]:
+                with pytest.raises(ValueError, match=f"blind_{role}"):
+                    later.validate(new | dict(evaluation=[target]))
+            if row["gaia_dr3"]:
+                with pytest.raises(ValueError, match=f"blind_{role}"):
+                    later.validate(
+                        new | dict(calibration=[group(1, dr3=row["gaia_dr3"])])
+                    )

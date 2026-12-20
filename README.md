@@ -108,8 +108,9 @@ WASP-18. No control is an unreported candidate. No survey rate is calibrated.
   provide additional stress tests. Their unmatched peaks remain unresolved.
   The [host partition checker](docs/partitions.md) excludes inspected targets
   from new evaluation proposals. The [prospective test](docs/prospective.md)
-  on 12 additional hosts rejected the proposed warning. All 33 inspected TICs
-  are excluded by the next-cohort checker.
+  on 12 additional hosts rejected the proposed warning. A separate
+  [primary-shape test](experiments/blind/protocol.md) used 24 new controls.
+  The next-cohort checker excludes all 57 reserved TICs.
 * The [readiness audit](docs/readiness.md) shows missing samples,
   catalog conflicts and unmet criteria. Use [the recovery guide](docs/recovery.md)
   and [independent storage checks](docs/budgets.md) before relying on this host.

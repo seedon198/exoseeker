@@ -1,6 +1,6 @@
 # Independent host partitions
 
-**Updated 2026-12-19 UTC.** The [pilot](benchmark_pilot.md)
+**Updated 2026-12-20 UTC.** The [pilot](benchmark_pilot.md)
 matched 6/6 planet ephemerides. One matched binary escaped the flags and a
 second binary remained unresolved. Those hosts have been inspected. The
 [paired trials](paired_trials.md) and [calibration](calibration.md) reuse
@@ -16,8 +16,14 @@ Use the [v2 checker](../scripts/next_partition.py) for all new proposals.
 The [prospective diagnostic study](prospective.md) opened four calibration
 and eight evaluation hosts. All 12 are now excluded, including their
 [listed aliases and Gaia IDs](../config/prospective_splits.json). The
-current exclusion set contains **33 TICs**, comprising 32 study targets
-and one catalog exclusion. This local check reads files only.
+[primary-shape study](../config/blind_splits.json) then opened eight
+calibration and sixteen evaluation targets. All are reserved, even when
+a target lacks enough samples for a score. The current exclusion set
+contains **57 TICs**, comprising 56 study targets and one catalog
+exclusion. Missing Gaia identifiers on binary controls leave residual
+uncertainty about aliases. The checker validates the new split against
+the 33-identifier history before appending it. Submitting that original
+split as a new proposal now fails the stale-history check. This local check reads files only.
 
 ```sh
 .venv/bin/python -m scripts.next_partition

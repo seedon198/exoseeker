@@ -530,3 +530,16 @@ external disk was connected. Independent-device restoration remains open.
   read recorded 165 fully closed samples and 32 missed slots. Five worker
   identities were observed. The latest regular snapshot and four host
   inventories verified. Extended acceptance remains open.
+
+## 2026-12-20 UTC · Further held-out controls
+
+The [primary-shape experiment](../experiments/blind/protocol.md)
+prespecified its test before acquiring photometry. The selection and
+[host partition](partitions.md) were committed in e50ac1f before the
+eight calibration inputs. The 8f1f445 cutoff preceded retrieval of the
+16 evaluation inputs pinned in 64a3c69. All 24 original verified files
+total 46,033,920 bytes. All 33 partition and cohort checks passed with
+the private inputs, including exclusion of the 24 additional TICs and
+available alternate identifiers. The operational worker has no access
+to these as discovery targets. Until evaluated, the frozen rule remains
+a hypothesis.
