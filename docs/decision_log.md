@@ -204,3 +204,19 @@
   dependencies. Verify old worker source hashes against a named ancestor
   in [private recovery kits](recovery.md#snapshots-from-an-earlier-worker).
   Never infer a matching revision or waive a mismatch.
+
+## 2026-12-20 UTC · Repository presentation and handoff
+
+* Stop the two user services with the existing CLI. Retain the installed
+  login definitions and the previous checkpoints. Do not resume to produce
+  screenshots. Use a checked, read-only historical snapshot with local
+  browser request interception.
+* Keep GitHub private. Use versioned Markdown as the documentation
+  home. GitHub kept the Wiki setting disabled after the update. Use the
+  account's existing repository features without changing visibility,
+  buying services or enabling paid scanning. Keep the documentation
+  workflow manual. Dependabot fixes require human review of scientific
+  lock compatibility before merge.
+* Package the existing 0.2.0 software as a validation release. Exclude
+  datasets, backups and case exports. A software release carries no
+  authority to start a survey, submit a candidate or publish findings.

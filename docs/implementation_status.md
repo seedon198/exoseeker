@@ -645,3 +645,43 @@ Zero external actions or changes to scientific thresholds occurred.
   image is from this release. Further work includes the independent
   storage, scientific validation and 48-hour gates in [next steps](next_steps.md).
   Full external case management remains unavailable.
+
+## 2026-12-20 UTC · Repository and validation release preparation
+
+The owner requested a service stop. At 04:21 UTC the CLI unloaded both
+user services. A subsequent launchd check found neither job, both
+previous PIDs had exited and port 8766 had no listener. Installed login
+definitions remain. This ends the earlier 48-hour observation attempt.
+
+The README and [gallery](gallery.md) show 15 actual views, including
+two earlier experiments with different injection counts. The new
+[diagrams](visual-methods.md) were checked against the actual stored
+periods and calibration counts. A first offline capture omitted the
+checkout root from the import path. Adding it allowed the dashboard to
+render using a verified snapshot without binding a port. All additional
+screenshots came from that session. No journal text was published.
+
+GitHub Discussions, Issues and Projects are enabled. Four open tasks
+are linked to a private validation roadmap and milestone. GitHub retained
+the disabled Wiki setting. The [index](README.md) organizes the documents
+in Git. Dependabot alerts and security updates were enabled. Three alerts
+reported setuptools at inspection. The proposed upgrade remained unmerged.
+The historical lock has [two recorded upstream advisories](advisories.md).
+The documentation workflow runs on manual request and has no results
+from a hosted runner. Its command passed locally and rejected missing
+links, a bad heading and malformed SVG in an isolated negative test.
+
+Ruff lint, formatting and the offline lock check passed. The focused
+suite ran 94 tests covering transit search, paired triggers, cases,
+checks, drafts, the submission API and recovery kits using the trusted
+00:52:01 snapshot for the real-data paths. All passed in 11.26 seconds
+with one Starlette HTTPX adapter deprecation warning. The earlier full
+476-test result is separate. No scientific algorithm or thresholds
+changed during this documentation work.
+
+The offline wheel build matched all 69 application files. A plain
+requirements-based offline installation could not resolve cached Astropy.
+Synchronizing the temporary source tree directly from its original
+`uv.lock` succeeded. The standalone wheel installed without dependencies
+over that environment. Dependency checks, first migration, verification
+and status with zero workers passed. No service was started.

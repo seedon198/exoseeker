@@ -23,6 +23,14 @@
 
 See implementation_status.md for current evidence and known_issues.md for gaps.
 
+## GitHub handoff
+
+Read the [documentation home](README.md) and [release history](../CHANGELOG.md).
+Track [open work](https://github.com/seedon198/exoseeker/milestone/1)
+and the [roadmap](https://github.com/seedon198/exoseeker/projects).
+Review dependency changes against the calibration source and lock digests
+before merging any update. Keep the services stopped as requested.
+
 ## Next session
 
 1. Both Mac services were stopped by request on 2026-12-20 UTC.
