@@ -2,8 +2,9 @@
 
 Local wheel metadata inspected 2026-12-19. Exact versions, sources and hashes
 are in [uv.lock](../uv.lock). Dependency licenses and bundled native notices
-must accompany any redistribution as applicable. No project license or public
-release has been selected.
+must accompany any redistribution as applicable. See the root
+[license notice](../LICENSE.md) for the status of the original work
+and the separate terms for third-party materials.
 
 The dashboard bundles Latin subsets of Archivo and IBM Plex Mono under
 the SIL Open Font License 1.1. Preserve both licenses with the files.

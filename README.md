@@ -7,7 +7,8 @@
   <a href="docs/gallery.md">Screenshot gallery</a> &nbsp; · &nbsp;
   <a href="docs/visual-methods.md">Methods</a> &nbsp; · &nbsp;
   <a href="https://github.com/seedon198/exoseeker/releases">Releases</a> &nbsp; · &nbsp;
-  <a href="https://github.com/seedon198/exoseeker/discussions">Discussions</a>
+  <a href="https://github.com/seedon198/exoseeker/discussions">Discussions</a> &nbsp; · &nbsp;
+  <a href="LICENSE.md">License</a>
 </p>
 
 ExoSeeker searches NASA TESS light curves for repeating dips in starlight.
