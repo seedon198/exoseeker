@@ -53,6 +53,8 @@ uv sync --locked --no-editable --reinstall-package exoseeker
 
 Open [ExoSeeker Observatory](http://127.0.0.1:8766/). The [dashboard](docs/dashboard.md)
 and validation worker run as separate local processes on POSIX hosts.
+Press **⌘K** or **Ctrl+K** to find a target, sector or workspace.
+Select a tick beneath the chart to inspect an individual sampled event.
 Use `.venv/bin/exoseeker status` to inspect them and `.venv/bin/exoseeker stop`
 to stop the pair. Stop before upgrading or running another worker. For login
 startup see [services](docs/services.md). Make an independent backup on

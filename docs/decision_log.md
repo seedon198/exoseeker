@@ -149,3 +149,16 @@
 * Keep [physical fits](returns_fit.md), [TLS results](return_tls.md)
   and dated catalog assessments as supplements. The catalog request
   is shared across the current tiny cohort to avoid duplicate queries.
+
+## Dashboard visual language · 2026-12-20 UTC
+
+* Use the requested [HexGuard palette and type scale](https://github.com/HexGuard-Security/hexguard-brand/blob/519f366655af76e8473ccd0a21eeff2d1a680917/tokens/colors.css)
+  and the [site styling](https://github.com/HexGuard-Security/hexguard/blob/6b262facbd1d35ccf113f6679ce6d9fb16211dbf/src/styles/global.css)
+  as references, accessed 2026-12-20. Retain a distinct ExoSeeker orbital
+  mark and illustration. The [brand license](https://github.com/HexGuard-Security/hexguard-brand/blob/519f366655af76e8473ccd0a21eeff2d1a680917/LICENSE)
+  reserves the original assets. Bundle only independently sourced
+  [open fonts](font_sources.md). Preserve the reader's light theme option.
+* The event strip exposes the stored time and sample count for each
+  sampled center. Keep calendar gaps visible and separate that selection
+  from the human assessment of the signal. No new API or worker state
+  is needed for browsing.

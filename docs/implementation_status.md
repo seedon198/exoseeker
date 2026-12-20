@@ -473,3 +473,31 @@ test-only revision `fc4e715` preserved unrelated sensitivity attempts
 in the regression assertions. Its five tests passed against a private
 copy of the actual restored 82-job database in 6.65 s. No application
 source changed after the kit was built.
+
+## 2026-12-20 UTC · Observatory interface
+
+The [dashboard guide](dashboard.md) covers the quick switcher, linked
+overview counts, event navigation and mobile run cards. The black theme,
+local fonts and original artwork are in 9454b41, d4aa05d and f9024da.
+Testing caught an overlap between the illustration and worker status and
+clipped filters on narrow screens. Both were corrected before deployment.
+
+* The dataset-backed source suite passed 310 tests with zero skips in
+  106.75 s during this change. Two BATMAN escape warnings and a Starlette
+  TestClient deprecation remain. Ruff, Node syntax checks and uv pip check
+  passed. Final UI adjustments were exercised by the expanded Chrome test
+  on a private restore of the 00:05:18 UTC maintenance snapshot. Nine
+  reports, the navigation and theme checks, review writes, campaign
+  actions, plot and ZIP exports and the responsive layout passed.
+* Built an isolated locked offline installation. Checked the installed
+  web files against the previous Git revision before refreshing only the
+  frontend and its package inventory. Verified all 19 frontend files
+  byte-for-byte over loopback against the packaged build. The worker and
+  dashboard retained their process IDs, with 82 completed jobs and nine
+  reports. The older offline kit predates the interface changes.
+* Live Chrome read checks on port 8766 covered all six views at ten
+  viewport widths from 320 to 1,366 px without horizontal page overflow
+  or console errors. A separate read-only pass exercised the switcher,
+  event navigation and both themes. Physical mobile devices, other browser
+  engines and assistive technology remain untested. The validation scope,
+  discovery gates and remaining [release work](next_steps.md) are unchanged.

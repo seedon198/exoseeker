@@ -5,6 +5,10 @@ are in [uv.lock](../uv.lock). Dependency licenses and bundled native notices
 must accompany any redistribution as applicable. No project license or public
 release has been selected.
 
+The dashboard bundles Latin subsets of Archivo and IBM Plex Mono under
+the SIL Open Font License 1.1. Preserve both licenses with the files.
+See [font sources and checksums](font_sources.md).
+
 | Direct dependency | Observed version | License metadata or bundled terms |
 | --- | --- | --- |
 | NumPy | 2.5.5 | BSD-3-Clause, 0BSD, MIT, Zlib, CC0-1.0 |

@@ -7,12 +7,27 @@ For another store, put `--root /absolute/directory` before `dashboard`.
 Keep the server on loopback on a trusted single-user machine. Closing this
 view has no effect on an independently started worker.
 
+## Finding a run
+
+Select the magnifying glass or press **⌘K** on macOS or **Ctrl+K** elsewhere.
+Type a workspace name, target, TIC or sector. Try `WASP18 S2 S3` for the
+two-sector control. Arrow keys move through matches, Enter opens a result
+and Escape closes the picker. On Overview, **Stars searched** opens this
+picker. **Observations** clears the run filters, **Jobs completed** opens
+System and **Awaiting review** shows unreviewed runs.
+
+The dashboard defaults to pitch black. The sun or moon button switches
+themes and saves the choice locally. The orbital artwork is decorative.
+The charts and event times come from the selected control. Both
+[typefaces](font_sources.md) are served locally.
+
 ## Working with validation results
 
 * **Overview** shows pinned TESS control runs. The same star can appear in
   several runs. The observation counter counts completed preprocessing jobs.
   Search the table by target name, TIC or run ID, filter by human review state,
-  or select a column header to sort. Click a target to inspect its signal or
+  or select a column header to sort. At widths up to 740 px, use the sort
+  menu and direction button above the run cards. Click a target to inspect its signal or
   select **Review** for the full record.
 * **Signal explorer** plots phase-folded flux, normalized flux in time order,
   quality-selected SPOC PDCSAP flux in electrons per second, BLS power or
@@ -23,6 +38,12 @@ view has no effect on an independently started worker.
   maxima. The ZIP contains the full coarse grid. Hover near points for
   values, drag horizontally to zoom and reset with Escape or the reset
   button. Export the visible plot as PNG or download the scientific ZIP.
+* **Sampled events** shows the predicted event centers with available
+  samples. Spacing represents elapsed time in BTJD. Taller ticks indicate
+  more samples relative to the best-sampled event in this run. A tick does
+  not establish a transit. Hover for the time and sample count. Select a
+  tick to inspect the event, use the arrows to step through events or
+  focus the strip and press Home or End to reach either end.
 * **Model** and **Residuals** appear on runs with an attached
   [physical fit](fits.md). The fit uses a separate local normalization.
   The review shows conditional intervals from resampling events.
@@ -47,8 +68,9 @@ view has no effect on an independently started worker.
 
 ## Optional browser smoke test
 
-The browser check requires an existing, trusted ExoSeeker snapshot of the
-five completed validation runs. Use the directory containing manifest.json
+The browser check requires a trusted four-host ExoSeeker snapshot containing
+the original five completed validation runs. Later visits can also be present.
+Use the directory containing manifest.json
 and state.sqlite. See [recovery](recovery.md) for the snapshot format.
 The check accepts a snapshot path only. It cannot target a running dashboard.
 It restores into a fresh private temporary directory, verifies the copied
@@ -74,10 +96,11 @@ Use the actual Chrome executable on your OS. Reuse the same NODE_PATH for
 further checks. The script requires no archive connection. It blocks page
 requests outside the temporary origin and local browser blobs.
 
-The test checks all five periods against the API, all plot modes, zoom,
+The test checks all run periods against the API, all plot modes, zoom,
 PNG export, TIC search, review validation and persistence, inert rendering
 of markup in a note, ZIP integrity and note exclusion, both worker settings,
-the theme toggle and page width at 375 px. It checks TLS, catalog and Gaia
+local fonts, both themes, the quick switcher, event navigation, sorting
+and page widths of 320, 375, 740, 940 and 1,366 px. It checks TLS, catalog and Gaia
 content when present in the snapshot. It checks the settings in SQLite
 without running discovery. It cannot certify scientific accuracy, actual
 worker response, other browser engines or physical mobile touch behavior.
