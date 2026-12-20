@@ -184,3 +184,30 @@ whether a specific contaminant, spacecraft effect, noise, stellar
 variability or a reference mismatch produced a given peak. The two
 shared-detector OGLE examples cannot establish a general crowding
 threshold. Test any future quality warning on new hosts.
+
+## Repeatable photometry checks on the original cohort
+
+```sh
+.venv/bin/python -m experiments.blind.photometry --folder results/blind
+```
+
+The [offline diagnostic](../experiments/blind/photometry.py) verifies
+the study, reopens the original products and applies the worker's
+quality, finite-value and positive-uncertainty filters. It counts
+nonpositive PDCSAP samples and computes the median in each sampled
+window using the original centers and widths. It also checks that the
+window counts agree with the search. An empty window provides no median.
+Box depths outside (0,100] percent are incompatible with interpreting the
+fit as a fractional loss at a unit baseline. No clipping or reanalysis
+takes place. A nonpositive median warns about the photometry. It cannot
+identify the physical source. See the [aperture discussion](pixels.md)
+for the limits of the modeled CROWDSAP fraction.
+
+This is a post hoc check. The half-flux mark is a description of the
+modeled aperture, with no measured rejection rate. Three of 24 targets
+had modeled fractions below one half. They were TOI-368.01 (0.38039),
+OGLE-TR-10 b (0.01678) and OGLE-TR-56 b (0.00716). Only OGLE-TR-56 b
+had a fitted depth outside the specified range and a sampled window with
+a nonpositive median. The third window contained 46 nonpositive samples
+among 51. All 24 outcomes remain in the frozen study. This check runs
+separately from the deployed detector.

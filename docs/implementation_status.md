@@ -555,3 +555,15 @@ on a crowded field. Preserve all outcomes, prior failures and thresholds.
 All 13 measurement and replay tests passed on the original inputs.
 No rule was promoted. This standalone study is separate from the live
 worker and needs its own preservation alongside the database snapshot.
+
+## 2026-12-20 UTC · Control photometry audit
+
+The [post hoc check](blind_cohort.md#repeatable-photometry-checks-on-the-original-cohort)
+flagged three modeled minority-flux apertures among 24 controls. One
+also had a nonphysical fractional depth and a negative window median.
+Seven tests passed with original study inputs. The original disposition
+and score are unchanged. The command-line pytest launcher initially
+missed the repository root when collecting two new study modules.
+Adding the checkout to pytest's import path allowed both launch styles
+to collect the study tests. The dependency lock still passed offline
+validation. No change was made to installed software.
