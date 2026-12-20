@@ -240,3 +240,45 @@ refreshes. New reports can independently trigger an earlier scheduled
 check. A disabled network schedule or a global pause delays requests.
 The **System** retry control accepts only failed or quarantined jobs.
 Inspect the error and address its cause before retrying.
+
+## Dashboard release on this Mac
+
+On 2026-12-20 UTC the dashboard alone was reloaded. Both LaunchAgents
+still use the same console executable, working directory and store.
+The worker runs the historical installation. Its 27 top-level Python
+files match commit `eeb656e`. The dashboard LaunchAgent sets a private
+`PYTHONPATH` to the archived `src` tree from `b446ca7` and disables
+bytecode writes. This avoids modifying the environment or loading edits
+from an active checkout. Ignore this machine-specific section for a fresh
+installation of both roles from the current source.
+
+Check the active release, running worker and stored evidence as follows.
+
+```sh
+domain="gui/$(id -u)"
+label=local.exoseeker.dashboard
+release="$HOME/Library/Application Support/ExoSeeker/dashboards/b446ca72b99a1d414cf8766256c5b4b0799ab872"
+launchctl print "$domain/$label" | grep -E 'pid =|PYTHONPATH|state ='
+launchctl print "$domain/local.exoseeker.worker" | grep -E 'pid =|state ='
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$release/src" .venv/bin/exoseeker verify
+```
+
+The last command includes journal validation. The original worker can
+copy all SQLite tables in scheduled snapshots. Its older verifier lacks
+the journal checks. Use the updated source when verifying a snapshot,
+building a private [kit](recovery.md#snapshots-from-an-earlier-worker)
+or restoring from it. Keep notes and backups on trusted private storage.
+
+The owner-only release directory contains `previous.plist` and
+`dashboard.plist`. To reproduce its source in a new private directory,
+extract `git archive b446ca7 src/exoseeker` there. The dashboard environment
+points to the absolute path of that directory's `src`. Keep the dependency
+lock and worker executable unchanged while either service runs.
+For rollback, first save any in-progress notes and compare the installed
+definition to the saved dashboard definition. Preserve any subsequent
+changes. In a maintenance window, unload **only** the dashboard per
+[service control](services.md#native-macos-control-of-one-role). Restore
+the verified previous definition with owner-only permissions, check
+`plutil -lint` and bootstrap that role. Recheck the listener and worker.
+The old UI cannot read case histories. Retain the new release and data.
+Rollback and a fresh login with this release remain untested.

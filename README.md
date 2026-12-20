@@ -26,6 +26,18 @@ The highlighted tick selects event 14 of 15. The white line shows the fitted box
 
 </details>
 
+<details>
+<summary>See the Scientific Submission Centre</summary>
+
+![Local evidence checklist, conflicting catalog labels and the empty private journal for the WASP-18 b control](docs/screenshots/submissions.png)
+
+The [submission centre](docs/dashboard.md#scientific-submission-centre)
+supports private review and printable drafts. The conflicting catalog
+labels remain visible alongside the known-signal recovery. All current
+cases are development controls. External submission is disabled.
+
+</details>
+
 Start with [installation](docs/installation.md), [operations](docs/operations.md)
 and the [measured results and acceptance record](docs/implementation_status.md).
 Review the [feasibility assessment](research/feasibility_report.md) and
@@ -47,6 +59,8 @@ for completed controls and the 4,638-pair two-host calibration.
 [return visits](docs/return_visit.md), the published archive inventory,
 stage progress and versioned controls. [Review](http://127.0.0.1:8766/#review)
 can queue an alternate detrending check and a catalog refresh.
+[Submissions](http://127.0.0.1:8766/#submissions) opens the evidence checklist,
+case journal and [draft ZIP](docs/dossier.md) for a completed control.
 [System](http://127.0.0.1:8766/#system) shows sampling gaps, audits,
 synchronization and backup status. A closed browser is fine. Logged-out,
 sleeping and powered-off machines do no scheduled work.
@@ -57,8 +71,8 @@ environment. Use a matching release for the database schema.
 ```sh
 .venv/bin/exoseeker status
 .venv/bin/exoseeker soak
-.venv/bin/exoseeker verify
-.venv/bin/python scripts/readiness.py --root data
+PYTHONPATH=src .venv/bin/exoseeker verify
+PYTHONPATH=src .venv/bin/python -m scripts.readiness --root data
 ```
 
 ## Run the controls in a fresh checkout

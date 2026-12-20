@@ -187,3 +187,20 @@
   Replacing a running installation would interrupt the stability test
   and risk the service. Do not promote the updated environment on the
   basis of compatibility tests alone.
+
+## 2026-12-20 UTC · Scientific Submission Centre
+
+* Limit the workflow to rehearsals against verified completed development
+  controls. Independent follow-up, peer review, ExoFOP registration and
+  scientific confirmation require evidence and authority outside this app.
+  Keep private annotations distinct from scientific measurements and
+  outside the draft. Each run has its own history across revisions.
+* Recompute the evidence fingerprint on reads, writes and downloads. A
+  revision number alone misses refreshed catalogs. An evidence checksum
+  alone misses another reviewer's decision. Check both.
+* Keep the installed worker in place during the stability observation.
+  The [dashboard release](operations.md#dashboard-release-on-this-mac)
+  uses immutable-by-convention versioned sources and the same locked
+  dependencies. Verify old worker source hashes against a named ancestor
+  in [private recovery kits](recovery.md#snapshots-from-an-earlier-worker).
+  Never infer a matching revision or waive a mismatch.

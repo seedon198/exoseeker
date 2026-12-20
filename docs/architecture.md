@@ -98,6 +98,28 @@ changes. The supervisor applies bounded retries and quarantine, and can
 reconstruct missing acknowledged files from the store. An interrupted
 pair may need repeating along with in-memory preparation.
 
+## Local submission review
+
+The [submission API](../src/exoseeker/submission_api.py) projects one
+completed control from the same rows as the dashboard. Within one SQLite
+snapshot it verifies the original ZIP, linked evidence and latest catalog
+check, then binds the scientific projection and the SHA-256 of the
+supplemented ZIP into one evidence identifier. Private human text stays
+outside that identifier. Pending sensitivity requests can change the
+projection before new results arrive.
+
+The server computes the [checklist](submission_checks.md) locally. The
+case index only exposes stages, run IDs, revisions and last edit times.
+The selected report also returns the full private history. Writes require
+a same-origin POST, current revision and matching evidence ID in one
+immediate transaction. Exports recheck both and accept a review timestamp
+at most 24 hours old. A changed case returns HTTP 409. Integrity failure
+blocks release of the draft. The export path has no journal writes, queue
+changes, outreach or publication steps. It omits the index and personal
+review fields. The [draft](dossier.md) is produced in memory for these
+bounded inputs. Reassess memory, latency and write contention before any
+larger population.
+
 ## Remaining production boundary
 
 A broader search requires scientific validation, acceptance tests and

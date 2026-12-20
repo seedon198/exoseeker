@@ -602,3 +602,46 @@ syntax warnings. Ruff lint and formatting, offline lock validation and
 a local link check over 65 Markdown files passed. Check the [stability
 record](stability.md) again after actual elapsed time. No discovery,
 public announcement, remote submission or operational threshold change.
+
+## 2026-12-20 UTC · Scientific Submission Centre
+
+The [workspace](dashboard.md#scientific-submission-centre) covers all nine
+completed reports on four known TESS controls. Ten checks distinguish
+missing evidence, review items, present measurements and blockers. All
+nine are blocked as new submissions. Four WASP-18 reports have conflicting
+catalog labels. The three eclipsing-binary reports also withhold timing
+projections. Only the two WASP-4 reports yield [stale illustrations](submission_checks.md).
+Zero external actions or changes to scientific thresholds occurred.
+
+* A [private case history](casebook.md) binds append-only decisions to a
+  revision and verified evidence. An initial test omitted the required
+  transaction and failed safely. The corrected nine-run rehearsal passed
+  backup, restore and tamper checks. Timing replay changed an exact
+  floating-point test to a tolerance check. Neither affected scientific
+  inputs. [Draft packages](dossier.md) are local and omit private text.
+* The historical locked environment passed 476 tests with zero skips in
+  302.69 s with all existing real-data inputs configured. That run began
+  during integration. A focused rerun of 83 tests on the final modules
+  passed in 14.83 s, including the real snapshot, private drafts, stale
+  writes and worker-revision kit checks. Each run emitted one Starlette
+  HTTPX adapter deprecation warning. Ruff lint, formatting and offline
+  lock validation passed.
+* Chrome on a disposable restore of `20261220T005201Z-fcc5f5f7` passed
+  all seven workspaces at five widths. Journal text stayed inert, unsaved
+  drafts stayed with their own runs, and a competing edit required explicit
+  reconciliation. Both archives excluded private test strings. Browser
+  requests stayed local. No live test notes were created.
+* All 69 [dashboard release](operations.md#dashboard-release-on-this-mac)
+  files matched the committed source. Nine draft ZIPs passed preflight
+  on an isolated port. The new [600-file kit](recovery.md#submission-centre-recovery-rehearsal)
+  verified against both revisions. At 01:19 UTC the dashboard alone
+  reloaded on localhost port 8766. The worker PID stayed 26496, with
+  82 completed jobs, 83 attempts and no new journal tables. Verification
+  with the new code returned zero invalid objects.
+* A GET-only Chrome run checked the live release at 17 widths from 320
+  through 1440 px, both themes, case navigation and draft download.
+  All nine deployed packages passed ZIP integrity, checklist consistency
+  and byte equality with each corresponding evidence download. The README
+  image is from this release. Further work includes the independent
+  storage, scientific validation and 48-hour gates in [next steps](next_steps.md).
+  Full external case management remains unavailable.

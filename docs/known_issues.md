@@ -60,3 +60,12 @@
   matched all 53 packaged files at installation. Watch for recurrence.
   Keep virtual environments in a local unsynchronized directory on future
   installations. The recovery kit rejects divergent copies.
+* The [submission centre](dashboard.md#scientific-submission-centre) handles
+  pinned development controls only. Cases follow individual report IDs.
+  There is no external upload, validation authority, remote account,
+  automatic literature lookup, signed attestation or observing scheduler.
+  Stale BLS extrapolations lack predictive uncertainty. The case journal
+  stores plain text locally. Access is shared with the local user session.
+  The worker's historical verifier does not audit the new case extension.
+  Use the [updated verifier](operations.md#dashboard-release-on-this-mac)
+  and preserve original downloads needed for future exact comparisons.

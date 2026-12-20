@@ -26,7 +26,7 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
 ## Next session
 
 1. Inspect the [deployment log](implementation_status.md), `git status`,
-   `.venv/bin/exoseeker status`, `.venv/bin/exoseeker verify` and
+   `.venv/bin/exoseeker status`, `PYTHONPATH=src .venv/bin/exoseeker verify` and
    `.venv/bin/exoseeker soak`. Check [System](http://127.0.0.1:8766/#system)
    for backup capacity, audit alerts, gaps, retry state and recent events.
    Run `.venv/bin/python -m scripts.readiness --root data --shape-study results/blind`
@@ -65,6 +65,11 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    catalog evidence](catalogs.md) and [unresolved blending](pixels.md).
 5. Review [the security audit](advisories.md) and the tested
    [staging procedure](installation.md#isolated-operations-environment).
+   Check the [pinned dashboard release](operations.md#dashboard-release-on-this-mac)
+   separately from the worker. Rehearse recovery with annotated cases on
+   a private restore. Plan an external evidence protocol and identifier
+   mapping before adapting run-level journals to candidates. Resolve
+   stale timing projections independently. Keep external stages locked.
    Keep historical evidence reproducible. Any live service migration
    must preserve the independent study files and the current store.
 6. Before any search campaign, complete the [feasibility review](../research/feasibility_report.md),

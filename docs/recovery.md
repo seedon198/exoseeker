@@ -288,3 +288,16 @@ matching checkout and locked environment.
 ```sh
 .venv/bin/python -m experiments.blind.evaluate_audit --folder "$kit/results/blind"
 ```
+
+### Submission centre recovery rehearsal
+
+On 2026-12-20 UTC, the private v2 kit
+`backups/kit-submissions-20261220T011852Z` was built from the 00:52:01
+snapshot and verified again. The bundled revision was `b446ca7`, with
+`eeb656e` specified for the Python files of the earlier worker. All
+600 indexed files verified. The recovery manifest SHA-256 was
+`e522c148c1a575773f0bacd9f904d51c2d50dde4c4bd4d88736a9afadd1ff8f3`.
+It predates any private case entries. The [case history tests](casebook.md)
+used disposable copies for write and restore checks. Keep the kit
+private and copy it to independent media when available. The local disk
+remains a single point of failure.

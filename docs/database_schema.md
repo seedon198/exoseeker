@@ -133,3 +133,17 @@ retain event history and per-snapshot manifests.
   A manual catalog request records one coalesced request time in settings.
   The next newer catalog assessment satisfies the request. Always inspect
   individual sources for incomplete checks.
+
+## Private journal extension on schema 13
+
+The first valid local submission journal write installs
+[casebook v1](../src/exoseeker/casebook_v1.sql) atomically. It leaves
+`user_version` at 13 for the running worker. A read of a historical
+snapshot does not install the extension. `casebook_v1` has one append-only
+row per run and revision, including the evidence fingerprint, UTC time,
+local stage, note, optional reference and chained digest.
+`casebook_v1_heads` stores the latest revision and hash per run.
+[History validation](casebook.md) is part of the updated store verifier
+and backup checks. Earlier software copies these tables in full database
+snapshots but cannot interpret or audit them. Retain the updated code
+with backups and plan an explicit migration before moving past schema 13.

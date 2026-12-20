@@ -66,6 +66,48 @@ The charts and event times come from the selected control. Both
   the tab is visible. Times shown as calendar dates use UTC. The theme
   preference is stored in the browser.
 
+## Scientific Submission Centre
+
+Open [Submissions](http://127.0.0.1:8766/#submissions), use the quick
+switcher, or choose **Open submission centre** in **Review**. All current
+cases are rehearsals on known TESS controls. This workspace has no network
+destination for publication or contact. No new planet has been identified.
+
+1. Select a control and sector combination. **Browse cases** lists completed
+   runs, most recently annotated first. Check the TIC, sector label and
+   short run ID. **Inspect run** opens the matching plots and diagnostics.
+2. Filter the [ten evidence checks](submission_checks.md) or expand a row
+   for the measurements and limitations. A known-period recovery can coexist
+   with a conflicting catalog label. Counts describe individual checks.
+   They convey no probability of planetary origin or novelty.
+3. Inspect the timing section. The only included illustrations in the tested
+   snapshot come from WASP-4 b. The two linear models diverge by hours.
+   Obtain a new ephemeris with uncertainties before planning observations.
+4. Save a local stage, a reason and an optional citation in the
+   [case journal](casebook.md). A useful literature entry identifies the
+   host aliases searched, catalog or paper, version or date, period and
+   epoch comparison, and unresolved alternatives. References are inert
+   text. Private entries persist in the database and backups. Anyone with
+   access to this local service can read them. Unsaved entries survive
+   switching runs within this tab and disappear on reload or closure.
+5. Check the journal before saving after an interruption. If the case changed,
+   review the latest evidence and history, choose **Use latest revision**
+   and then save. Correct earlier decisions by adding a new entry.
+6. **Draft ZIP** generates a [local manuscript and evidence package](dossier.md).
+   Verify its checksums after extraction. Print the HTML for a manuscript PDF.
+   Save the downloaded ZIP if you need that exact assessment later. Export
+   leaves the journal untouched. The ZIP excludes private notes, citations
+   entered in the journal and local stage decisions.
+
+External milestones are a guide for future research. None can be selected
+as a status. A researcher would need to resolve catalog, literature,
+contamination and timing questions, arrange independent review and secure
+explicit permission before approaching anyone. Review the current
+[ExoFOP criteria](https://exofop.ipac.caltech.edu/tess/candidate_help.php)
+and [NASA Exoplanet Archive inclusion criteria](https://exoplanetarchive.ipac.caltech.edu/docs/exoplanet_criteria.html)
+before planning any public action. The programmes serve different purposes.
+Both pages were checked on 2026-12-20 UTC.
+
 ## Optional browser smoke test
 
 The browser check requires a trusted four-host ExoSeeker snapshot containing
@@ -99,6 +141,8 @@ requests outside the temporary origin and local browser blobs.
 The test checks all run periods against the API, all plot modes, zoom,
 PNG export, TIC search, review validation and persistence, inert rendering
 of markup in a note, ZIP integrity and note exclusion, both worker settings,
+the control case index, filters, tab conflicts, stage persistence, private
+draft download and its nested evidence ZIP,
 local fonts, both themes, the quick switcher, event navigation, sorting
 and page widths of 320, 375, 740, 940 and 1,366 px. It checks TLS, catalog and Gaia
 content when present in the snapshot. It checks the settings in SQLite
