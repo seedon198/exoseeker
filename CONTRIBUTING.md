@@ -40,6 +40,16 @@ studies. Run relevant [real-data checks](docs/installation.md#tests-and-startup)
 on a disposable restore. Use the [browser check](docs/dashboard.md#optional-browser-smoke-test)
 for dashboard changes. Record commands, inputs, failures and skipped tests.
 
+## Check a documentation change
+
+Stage new pages and illustrations so Git can find them. Run
+`python3 scripts/check_docs.py` from the checkout with Python 3.12.
+This checks local inline links, heading anchors, PNG signatures and SVG
+parsing. It does not contact archives or verify remote links. Inspect
+the [gallery](docs/gallery.md) visually and keep private information
+out of screenshots. The [documentation workflow](.github/workflows/documentation.yml)
+runs the same check on manual request. It has read-only repository access.
+
 ## Make the evidence reviewable
 
 - **Methods** — State a falsifiable hypothesis, comparison method and
