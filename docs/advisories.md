@@ -58,3 +58,58 @@ reproduction and validate any dependency migration separately.
   returned serial 42507617 and SHA-256
   `9a92e88b5a4493c35c35caa9728b44b2fc82fe2f34798f53841fae00fb75fe0d`.
 * All 18 [offline tests](../tests/test_advisory_check.py) passed in 0.07 s.
+
+## Isolated compatibility check · 2026-12-20 UTC
+
+Tested the [setuptools 84.1.0 wheel](https://pypi.org/project/setuptools/84.1.0/#files)
+in a disposable directory on this Mac. The [release API](https://pypi.org/pypi/setuptools/84.1.0/json)
+and OSV batch query for that exact version both returned no matches on
+2026-12-20 UTC. The wheel was 819,380 bytes. SHA-256
+`5231689c6ac8156cd155cfb98c3fd6fb252c3e7e9bd3d78b64d3c55f132624c9`
+matched both published PyPI listings. Verified the wheel archive and
+package identity before installation. The PyPI file listing indicated
+no provenance attestation.
+
+The rehearsal used a Git archive of `2938922`, a copy of a quiescent
+control snapshot and three earlier visit-fit JSON files. An isolated
+`uv sync --offline --frozen --no-editable` used copy mode and a private
+environment. Ran the tests below with CPython 3.12.13, BATMAN 2.5.3,
+one numerical thread and the existing `uv.lock`. Repeated with a local
+hash-pinned wheel using uv offline with no index and no dependency
+resolution. The two environment listings differed only in setuptools.
+Both runs used a temporary source checkout as the working directory.
+Here `python` denotes the disposable environment's interpreter.
+
+```sh
+EXOSEEKER_TEST_DATA="$scratch/observations" \
+EXOSEEKER_RETURN_FIT_STORE="$scratch/observations" \
+PYTHONPATH="$PWD/src" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+VECLIB_MAXIMUM_THREADS=1 python -m pytest -q -rs \
+  tests/test_fit.py tests/test_masks.py tests/test_paired.py \
+  tests/test_returns_fit.py tests/test_calibration_run.py
+```
+
+| Version | Focused tests | Wall time | Environment consistency |
+| --- | --- | --- | --- |
+| 80.10.2 | 32 passed, 0 skipped | 53.09 s | Frozen installation, two BATMAN test-file syntax warnings |
+| 84.1.0 | 32 passed, 0 skipped | 12.92 s | One conflict in uv pip check with the project's setuptools constraint |
+
+The second run reused caches. The times cannot establish a performance
+advantage. The [return-fit test](../tests/test_returns_fit.py) replayed
+the Sector 28 WASP-4 b fit, plot values and 256 bootstrap draws against
+the previous record. The [paired test](../tests/test_paired.py)
+used WASP-18 Sectors 2 and 3 and WASP-4 Sector 2. In an additional
+comparison of the first injection for each host, seeds were
+`[2026121931, TIC, 1, 0, 0, 0]`. Full factors had 31,154 and 18,299
+points respectively. SHA-256 values of all 14 little-endian float64
+arrays matched across environments, covering injected factors and time,
+flux and error for both processing methods on both stars.
+
+This is focused numerical compatibility evidence. The new version still
+violates the declared environment and the advisory finding on the live
+pin remains open. Neither the operational installation nor the repository
+lock changed. The [return fitter](../experiments/returns_fit.py) and
+[prospective configuration](../config/prospective.json) bind the earlier
+lock digest. Preserve that environment for historical replay. Create a
+separately versioned environment, run the full regression and rehearse
+restore with updated provenance before considering deployment.
