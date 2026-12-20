@@ -146,7 +146,7 @@ def attempts(store, sensitivity):
 
 @pytest.mark.skipif(
     not os.getenv("EXOSEEKER_RETURN_STORE"),
-    reason="Requires quiescent return controls before sensitivity requests",
+    reason="Requires quiescent return controls before the single-S29 request",
 )
 def test_wasp18_s29_followup_reuse_export_and_repair(tmp_path, monkeypatch):
     store = private_copy(tmp_path)
@@ -154,7 +154,8 @@ def test_wasp18_s29_followup_reuse_export_and_repair(tmp_path, monkeypatch):
     monkeypatch.setattr(worker, "throttle", lambda *_: "")
     monkeypatch.setattr(budgets, "pressure", lambda *a, **kw: "")
     original = attempts(store, False)
-    assert original and not attempts(store, True)
+    assert original
+    other_checks = attempts(store, True)
     with TestClient(api.create_app(store), base_url=ORIGIN, headers=HEADERS) as client:
 
         def control():
@@ -200,7 +201,9 @@ def test_wasp18_s29_followup_reuse_export_and_repair(tmp_path, monkeypatch):
         assert completed["report"]["outcome"] == before["outcome"]
         assert client.post(url).json() == {"job": job, "state": "completed"}
         assert worker.run(store, threading.Event()) == 0
-        [(recorded, _, outcome, saved)] = attempts(store, True)
+        prior = attempts(store, True)
+        assert prior[:-1] == other_checks
+        recorded, _, outcome, saved = prior[-1]
         assert (recorded, outcome, saved) == (job, "completed", digest)
 
         with zipfile.ZipFile(io.BytesIO(client.get(archive).content)) as z:
@@ -217,6 +220,8 @@ def test_wasp18_s29_followup_reuse_export_and_repair(tmp_path, monkeypatch):
         assert damaged["state"] == "integrity failure" and damaged["report"] is None
         assert worker.run(store, threading.Event()) == 0
         assert control() == before | {"sensitivity": completed}
-        assert len(attempts(store, True)) == 2
+        repaired = attempts(store, True)
+        assert repaired[:-1] == prior
+        assert repaired[-1][0] == job and repaired[-1][3] == digest
         assert attempts(store, False) == original
         assert sha(store.artifact(base)) == base and not store.verify()
