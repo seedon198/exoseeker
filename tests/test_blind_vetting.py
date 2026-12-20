@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from exoseeker.store import sha
-from experiments.blind import evaluate, score
+from experiments.blind import evaluate, evaluate_audit, score
 
 
 def fixture(n=5):
@@ -149,12 +149,30 @@ def test_measurement_refuses_label_or_path(tmp_path):
             evaluate.record(tmp_path, tmp_path, {}, altered, "a" * 64)
 
 
+def test_checked_original_files_and_changed_copy(tmp_path):
+    for path, digest in evaluate_audit.PIN_HASHES.items():
+        assert evaluate_audit.checked_json(path, digest)
+    fake = tmp_path / "result.json"
+    fake.write_text("{}")
+    digest = sha(fake)
+    copy = tmp_path / "link.json"
+    copy.symlink_to(fake)
+    with pytest.raises(ValueError, match="Changed"):
+        evaluate_audit.checked_json(copy, digest)
+    fake.write_text("{ }")
+    with pytest.raises(ValueError, match="Changed"):
+        evaluate_audit.checked_json(fake, digest)
+
+
 @pytest.mark.skipif(
     not os.environ.get("EXOSEEKER_BLIND"), reason="Requires frozen primary-shape inputs"
 )
 def test_replay_exact_scientific_records_and_restart(tmp_path, monkeypatch):
     folder = Path(os.environ["EXOSEEKER_BLIND"])
+    audited = evaluate_audit.verify(folder)
+    assert audited["measurements"] == 24
     saved = json.loads((folder / "report.json").read_bytes())
+    assert audited["metrics"] == saved["metrics"]
     replay = evaluate.run("evaluation", folder, tmp_path)
     for key in ("metrics", "checks", "criterion_met", "cutoff"):
         assert replay[key] == saved[key]
