@@ -137,7 +137,7 @@ individual signal is planetary.
 | [Blinded pilot](benchmark_pilot.md) | One peak on each of 12 new TICs, six planets and six catalog binaries | Class, reference period and epoch during BLS and flagging. All measurements were saved before scoring. |
 | [TOI-270](multi.md) | One host, three successive peaks on overlapping observations | Reference periods and epochs during search and masking. The number of passes was known. |
 | [Paired injections](paired_trials.md) | 80 artificial transits in two previously examined light curves, plus 20 controls | Injected truth during preprocessing and BLS. Both arms used the known host's ephemeris. |
-| [Conditional calibration](calibration.md) | Random transformations and injections on those same two hosts | Evaluation draws and injected signals during threshold fitting. Outcome pending. |
+| [Conditional calibration](calibration.md#completed-run--2026-12-19-204601-utc) | 4,638 paired trials on those same two hosts | Evaluation draws and injected signals during threshold fitting. |
 
 All inspected targets are now development examples for future method
 changes. The pilot was held out for its original fixed test only. TIC
@@ -194,14 +194,20 @@ The fixed SNR cut therefore compared different realized trigger loads.
 These counts include unmodified, inverted and block-sign series from
 the same hosts. They cannot serve as independent negative stars.
 
-The [ongoing calibration](../experiments/calibration/design.json) replaces
-the fixed SNR cut with a host-specific threshold per arm. Use the 50th
-highest score among 999 sign transformations and require strict exceedance.
-Freeze all four thresholds before 1,000 fresh sign evaluations per host.
-Then apply the frozen rules to 640 paired injections. The [5% rank
-argument](calibration.md) concerns exchangeable transformations conditional
-on the original series. Compare realized crossing rates before interpreting
-any recovery difference. Separate random streams on the same time series
-cannot provide independent host calibration. No performance estimate is
-available from a partial checkpoint. The [storage protocol](calibration_store.md)
-documents the distinction between durable progress and a final result.
+The [calibration protocol](../experiments/calibration/design.json) replaced
+the fixed SNR cut with a threshold for each host and method. Each threshold
+was the 50th highest score among 999 sign transformations. A trigger required
+strict exceedance. The experiment froze all four thresholds before testing
+1,000 fresh sign transformations per host and 640 paired injections in
+total. The [5% rank argument](calibration.md) concerns exchangeable
+transformations conditional on the original series.
+
+In the [completed run](calibration.md#completed-run--2026-12-19-204601-utc),
+masking recovered 196 of 640 injections and subtraction recovered 262.
+Subtraction also triggered more often on the sign controls for both stars.
+Only 542 trials had at least three observable events under both methods.
+Those trials gave 196 recoveries with masking and 226 with subtraction.
+Repeated draws on two stars cannot supply independent host calibration.
+These results cannot establish a sensitivity gain at a matched trigger
+rate. See the [checkpoint protocol](calibration_store.md) for how to
+distinguish partial progress from a final result.
