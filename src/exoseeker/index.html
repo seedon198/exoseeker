@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="/static/campaigns.css">
   <script src="/static/campaigns.js" defer></script>
   <link rel="stylesheet" href="/static/finder.css">
+  <link rel="stylesheet" href="/static/submissions.css">
+  <script src="/static/submissions.js" defer></script>
   <script src="/static/dashboard.js" defer></script>
   <script src="/static/finder.js" defer></script>
 </head>
@@ -24,6 +26,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
   <symbol id="home-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="dossier" viewBox="0 0 24 24"><path d="M3 6v14h14M7 3v13h14V8l-5-5H7Zm9 0v5h5M10 8h2m-2 4h7"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></symbol>
   <symbol id="journal" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 8h4m-4 4h4m-4 4h4m3-7h6m-6 4h4"/></symbol>
   <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3.5-9L14 21l3-9h5"/></symbol>
   <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></symbol>
@@ -51,6 +55,7 @@
       <a href="#review" data-view="review"><svg><use href="#journal"/></svg>Review</a>
       <a href="#campaigns" data-view="campaigns"><svg><use href="#orbit"/></svg>Campaigns</a>
       <a href="#studies" data-view="studies"><svg><use href="#stars"/></svg>Studies</a>
+      <a href="#submissions" data-view="submissions"><svg><use href="#dossier"/></svg>Submissions</a>
       <a href="#system" data-view="system"><svg><use href="#pulse"/></svg>System</a>
     </nav>
     <div class="tools">
@@ -144,6 +149,7 @@
         <button class="main" id="save-review" type="submit">Save review</button>
         <span role="status" id="saved"></span>
       </form>
+      <a id="submission-link" class="button" href="#submissions"><svg><use href="#dossier"/></svg>Open submission centre <svg><use href="#arrow"/></svg></a>
       <div class="request-panel">
         <h3>Additional checks</h3>
         <div id="requested"></div>
@@ -199,6 +205,84 @@
     <article id="paired-study" class="card study"></article>
     <article id="multi-study" class="card study" hidden></article>
     <article id="single-study" class="card study" hidden></article>
+  </section>
+  <section id="submissions-panel" hidden aria-label="Scientific submission centre">
+    <div class="case-banner">
+      <div class="case-picker">
+        <label for="case-run" class="eyebrow"><svg><use href="#dossier"/></svg>Control dossier</label>
+        <select id="case-run"></select>
+      </div>
+      <div class="case-stamp">
+        <span class="eyebrow" id="case-id"></span>
+        <span id="case-outcome"></span>
+      </div>
+      <div class="tools">
+        <a class="button" id="case-review" href="#review">Inspect run <svg><use href="#up-right"/></svg></a>
+        <button class="main" id="case-export" disabled><svg><use href="#download"/></svg>Draft ZIP</button>
+      </div>
+    </div>
+    <div class="case-lock">
+      <svg aria-hidden="true"><use href="#lock"/></svg>
+      <strong>Local rehearsal</strong>
+      <p>Known controls are excluded from submission. Drafts stay on this device and omit private notes.</p>
+    </div>
+    <details id="case-browser" hidden>
+      <summary id="case-browser-title">Browse cases</summary>
+      <div id="case-index"></div>
+    </details>
+    <p role="status" id="case-message"></p>
+    <div id="case-work" hidden>
+      <div class="case-column">
+        <article class="card">
+          <div class="flex case-heading"><h2>Evidence checklist</h2>
+            <button id="case-toggle" aria-expanded="false" aria-controls="case-checks">Expand all</button>
+          </div>
+          <div role="group" aria-label="Filter evidence by state" id="case-filters"></div>
+          <div id="case-checks"></div>
+          <p class="fine" id="case-time"></p>
+        </article>
+        <article class="card">
+          <div class="flex case-heading"><h2>Transit projections</h2><span class="tag">BJD TDB</span></div>
+          <div id="case-windows"></div>
+        </article>
+        <details class="card case-package">
+          <summary>Inside the draft ZIP</summary>
+          <p class="fine">The package includes a printable HTML and Markdown manuscript, diagnostic figures in PDF and PNG, event and timing tables, machine-readable checks, the original evidence with available supplements, and SHA-256 checksums.</p>
+          <p class="fine">Review notes and citations remain in the local history. Downloading a draft leaves the stage unchanged.</p>
+          <p class="fine" id="case-fingerprint"></p>
+        </details>
+      </div>
+      <div class="case-column">
+        <article class="card">
+          <div class="flex case-heading"><h2>Case journal</h2><span class="tag" id="case-revision"></span></div>
+          <p class="fine" id="case-current"></p>
+          <form id="case-form" autocomplete="off" spellcheck="false">
+            <label for="case-stage">Local stage</label>
+            <select id="case-stage"></select>
+            <label for="case-note">Research note or reason</label>
+            <textarea id="case-note" required rows="3" maxlength="2000" placeholder="What did you check? What remains uncertain?"></textarea>
+            <label for="case-reference">Literature reference <span class="subtle">· Optional</span></label>
+            <input id="case-reference" maxlength="400" placeholder="DOI, ADS bibcode or citation">
+            <div class="case-save">
+              <button type="submit" id="case-save">Save entry <svg><use href="#arrow"/></svg></button>
+              <span id="case-feedback" role="status" class="fine"></span>
+            </div>
+          </form>
+          <h3>Private history</h3>
+          <ol id="case-history" class="feed"></ol>
+        </article>
+        <article class="card case-path">
+          <div class="flex case-heading"><h2>External milestones</h2><span class="tag"><svg><use href="#lock"/></svg>Locked</span></div>
+          <ol>
+            <li><strong>Independent follow-up</strong><p>Resolve aliases, blends and literature matches. Seek owner approval before contacting observers.</p></li>
+            <li><strong>Peer review and publication</strong><p>A journal submission requires author approval. Publication needs a verifiable citation.</p></li>
+            <li><strong>ExoFOP registration</strong><p>Check existing entries, current eligibility, the published article URL and upload permission.</p></li>
+            <li><strong>Independent validation or confirmation</strong><p>Requires external scientific evidence. A catalog entry alone cannot establish this.</p></li>
+          </ol>
+          <p class="fine">These milestones are guidance for future candidates. ExoSeeker cannot send, submit or confer status.</p>
+        </article>
+      </div>
+    </div>
   </section>
   <section id="system-panel" hidden>
     <div class="workspace">

@@ -168,6 +168,69 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         raise ValueError("Report integrity or privacy check failed")
 `, zip, note]);
 
+  await page.click("#submission-link");
+  await page.waitForSelector("#case-work:not([hidden])");
+  assert.equal(await page.inputValue("#case-run"), joint.id);
+  assert.equal(await page.locator("#case-checks details").count(),10);
+  await page.click("#case-filters .cs-blocked");
+  assert(await page.locator("#case-checks details[open]").count() >= 2);
+  assert.equal(await page.locator("#case-checks details:not(.cs-blocked)").count(),0);
+  await page.click("#case-filters .cs-all");
+  await page.click("#case-toggle");
+  assert.equal(await page.locator("#case-checks details[open]").count(),10);
+  const privateNote = "Private test entry <img src=/no-image> & unknown aliases";
+  await page.selectOption("#case-stage","novelty_review");
+  await page.fill("#case-note", privateNote);
+  await page.fill("#case-reference", "Private test citation");
+  const other = original.reports.find(r => r.reference.name === "WASP-4 b");
+  await page.selectOption("#case-run",other.id);
+  await page.waitForSelector("#case-work:not([hidden])");
+  assert.equal(await page.inputValue("#case-note"), "");
+  const info = await (await page.request.get(origin+"/api/submissions/"+other.id)).json();
+  assert.equal(await page.locator(".projection-grid > div").count(),info.windows.length);
+  await page.selectOption("#case-run",joint.id);
+  await page.waitForSelector("#case-work:not([hidden])");
+  assert.equal(await page.inputValue("#case-note"), privateNote);
+  assert.equal(await page.inputValue("#case-stage"),"novelty_review");
+  // Another tab commits first. Editing may continue, but rebase requires a click.
+  const journalURL = origin + "/api/submissions/" + joint.id;
+  const start = await (await page.request.get(journalURL)).json();
+  const second = await page.request.post(journalURL, {
+    headers:{"X-ExoSeeker":"review",Origin:origin},
+    data:{evidence_id:start.evidence_id,revision:start.revision,stage:"investigating",note:"Second tab"}
+  });
+  assert.equal(second.status(),200);
+  await page.click("#refresh");
+  await page.waitForSelector("#case-message button");
+  assert(await page.isDisabled("#case-save"));
+  assert.equal(await page.inputValue("#case-note"), privateNote);
+  await page.click("#case-message button");
+  await page.click("#case-save");
+  await page.waitForFunction(() => document.querySelector("#case-feedback").textContent === "Saved locally.");
+  await page.reload();
+  await page.waitForSelector("#case-history strong");
+  assert.equal(await page.locator("#case-history strong").first().textContent(),"Novelty review");
+  assert.equal(await page.locator("#case-history p").first().textContent(),privateNote);
+  assert.equal(await page.locator("#case-history img").count(),0);
+  assert.equal(await page.locator("#case-history li").count(),start.revision+2);
+  await page.click("#case-browser-title");
+  assert.equal(await page.locator("#case-index a").count(),original.reports.length);
+  assert.equal(await page.locator("#case-index a").first().getAttribute("href"),"#submissions/"+joint.id);
+  assert((await page.locator("#case-index a").first().innerText()).includes("Novelty review"));
+  await page.click("#case-browser-title");
+  const packet = await save("#case-export","draft.zip");
+  execFileSync(python, ["-c", String.raw`
+import io,sys,zipfile
+with zipfile.ZipFile(sys.argv[1]) as z,zipfile.ZipFile(io.BytesIO(z.read("evidence.zip"))) as e:
+    assert z.testzip() is None and e.testzip() is None and "manuscript.html" in z.namelist()
+    for archive in (z,e):
+        for name in archive.namelist():
+            assert all(token.encode() not in archive.read(name) for token in sys.argv[2:])
+`,packet,note,privateNote,"Private test citation","Second tab"]);
+  assert.equal((await (await page.request.get(journalURL)).json()).revision,start.revision+2);
+  await page.click("#case-review");
+  await page.waitForSelector("#review-panel");
+  assert.equal(await page.inputValue("#run"),joint.id);
   await page.click('nav [data-view="system"]');
   for (const expected of [!original.paused, original.paused]) {
     await page.click("#toggle-worker");
@@ -218,10 +281,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     await page.setViewportSize({width, height: 812});
     if (await page.getAttribute("html", "data-theme") !== theme) await page.click("#theme");
     assert.equal(await page.getAttribute("html", "data-theme"), theme);
-    for (const view of ["overview", "review", "system","signals","studies","campaigns"]) {
+    for (const view of ["overview", "review", "system","signals","studies","campaigns","submissions"]) {
       await page.click('nav [data-view="' + view + '"]');
       await page.waitForSelector('nav [data-view="' + view + '"][aria-current="page"]');
       if (view === "review" || view === "overview") await page.waitForSelector("#legend span");
+      if (view === "submissions") await page.waitForSelector("#case-work:not([hidden])");
       const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       assert(fits, "Page overflow on " + view + " at " + width);
       if (view !== "overview" || width > 740) continue;
@@ -258,7 +322,7 @@ async function main() {
     browser = await chromium.launch({executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless:true});
     const page = await browser.newPage({viewport:{width:1360,height:1000}, acceptDownloads:true});
     await check(page, "http://127.0.0.1:" + port, tmp);
-    console.log("PASS · local fonts, themes, quick switcher, event navigation, control reports, campaigns, charts, review persistence, exports, worker settings and mobile sorting");
+    console.log("PASS · local fonts, themes, quick switcher, event navigation, control reports, campaigns, charts, review persistence, submission rehearsals, concurrent edits, private exports, worker settings and mobile sorting");
   } finally {
     try {
       if (browser) await browser.close();

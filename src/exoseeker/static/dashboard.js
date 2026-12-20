@@ -13,7 +13,7 @@ const labels = {
   unreviewed: "Unreviewed", shortlisted: "Shortlisted", rejected: "Rejected",
   ambiguous: "Ambiguous", follow_up: "Follow-up", note: "Add note"
 };
-const pages = {overview: "Validation overview", signals: "Control signals", review: "Run review", campaigns: "Research campaigns", studies: "Validation studies", system: "System status"};
+const pages = {overview: "Validation overview", signals: "Control signals", review: "Run review", campaigns: "Research campaigns", studies: "Validation studies", submissions: "Scientific submission centre", system: "System status"};
 if (!/Mac|iPad|iPhone/.test(navigator.platform)) {
   $("find-run").querySelector("kbd").textContent = "Ctrl K";
 }
@@ -135,6 +135,8 @@ function signalSummary(r) {
     $("details").scrollIntoView({block:"start"});
     $("action").focus({preventScroll:true});
   };
+  $("submission-link").hidden = r.state !== "completed";
+  $("submission-link").href = "#submissions/" + r.id;
   $("download-link").hidden = r.state !== "completed";
   $("download-link").href = "/reports/" + encodeURIComponent(r.id);
 }
@@ -987,13 +989,14 @@ function render(force = false) {
   selected = data.reports.find(r => r.id === requested) ||
     data.reports.find(r => r.id === previous?.id) || data.reports[0];
   const changed = selected?.id !== previous?.id;
-  const extra = ["signals","studies","campaigns"].includes(view);
+  const extra = ["signals","studies","campaigns","submissions"].includes(view);
   $("metrics").hidden = view === "review" || extra;
   const focusedKpi = Array.from($("metrics").children).indexOf(document.activeElement);
   empty($("metrics"));
   if (!extra && view !== "review") metrics(data);
   if (focusedKpi >= 0) $("metrics").children[focusedKpi]?.focus({preventScroll:true});
   $("system-panel").hidden = view !== "system";
+  $("submissions-panel").hidden = view !== "submissions";
   $("signals-panel").hidden = view !== "signals";
   $("campaigns-panel").hidden = view !== "campaigns";
   $("studies-panel").hidden = view !== "studies";
@@ -1004,6 +1007,7 @@ function render(force = false) {
     if ($("viewer").classList.contains("expanded")) $("expand").click();
     if (changed) { plotRequest?.abort(); plot = null; pendingPlotId = null; }
   }
+  if (view === "submissions") { renderSubmissions(data, requested || selected?.id, force); return; }
   if (view === "signals") { renderSignals(data); return; }
   if (view === "campaigns") { renderCampaigns(data); return; }
   if (view === "studies") { renderStudies(data); return; }
@@ -1093,7 +1097,7 @@ async function post(path, body) {
     method:"POST", headers:{"Content-Type":"application/json", "X-ExoSeeker":"review"},
     body: body && JSON.stringify(body)
   });
-  if (!response.ok) throw Error();
+  if (!response.ok) throw Object.assign(Error(), {status:response.status});
   changes++;
   return response.json();
 }
