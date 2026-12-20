@@ -172,3 +172,33 @@ def test_closed_window_counts_are_separate_from_current_slots(tmp_path):
     assert window["observed"] == 1 and window["missing_since_first"] == 0
     assert window["last_closed"]["expected"] == 1440
     assert window["last_closed"]["missing"] == 1439
+
+
+def test_missing_external_study_fails_without_changing_store(tmp_path, capsys):
+    s = Store(tmp_path / "store")
+    before = generation(s.root)
+    assert check.audit(s.root)["validation"]["primary_shape"] == {
+        "criterion": "not requested"
+    }
+    supplied = tmp_path / "missing-study"
+    assert check.main(["--root", str(s.root), "--shape-study", str(supplied)]) == 2
+    report = json.loads(capsys.readouterr().out)
+    assert report["error"] and "validation" not in report
+    assert not supplied.exists() and generation(s.root) == before
+
+
+def test_optional_verified_shape_study_stays_out_of_operational_counts(tmp_path):
+    import os
+
+    study = os.getenv("EXOSEEKER_BLIND")
+    if not study:
+        pytest.skip("Requires original shape study")
+    store = Store(tmp_path / "store")
+    result = check.audit(store.root, Path(study))
+    item = result["validation"]["primary_shape"]
+    assert result["operation"]["stars"] == 0 and result["validation"]["attached"] == []
+    assert result["validation"]["secondary_warning"]["criterion"] == "unavailable"
+    assert item["verified_products"] == 24 and item["unresolved"] == 4
+    assert item["matched_binaries_without_warning"] == 5
+    assert item["new_planet_warnings"] == 0 and item["new_binary_warnings"] == 1
+    assert item["criterion"] == "met" and result["unverified_manual_gates"]

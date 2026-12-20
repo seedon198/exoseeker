@@ -567,3 +567,19 @@ missed the repository root when collecting two new study modules.
 Adding the checkout to pytest's import path allowed both launch styles
 to collect the study tests. The dependency lock still passed offline
 validation. No change was made to installed software.
+
+## 2026-12-20 UTC · Recovery rehearsal and release checks
+
+* Built a local private kit at `backups/kit-20261220T005201Z` from
+  `20d5b20`. The 600-file manifest digest is
+  `d9359799dada00af53d7719613efe158898b401a88fb033537c7080870dae4f0`.
+  The 297 MiB kit contains all 63 pinned shape study files. A new
+  private checkout from its Git bundle, offline installation, manifest
+  verification, restore and integrity audit succeeded on this Mac.
+  Both the control photometry audit and paired-trigger JSON were
+  byte-identical. The restored store was never started as a service.
+  This kit predates the separately staged packaging update.
+* The [combined readiness command](readiness.md#separate-primary-shape-study)
+  verified the two distinct warnings without adding targets to the worker.
+  Missing or corrupted externally requested evidence fails explicitly.
+  All 38 readiness and stability tests passed with the real study inputs.

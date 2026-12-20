@@ -4,6 +4,7 @@ import argparse
 import json
 import shutil
 import sqlite3
+import sys
 import tempfile
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
@@ -218,7 +219,34 @@ def secondary_warning(study):
     )
 
 
-def audit(root):
+def primary_shape(folder):
+    """An external, fixed study is independent of the dashboard's job counts."""
+    if folder is None:
+        return dict(criterion="not requested")
+    if __name__ == "__main__" and not __package__:
+        # Allow the documented python scripts/readiness.py form as well as -m.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from experiments.blind.evaluate_audit import verify
+
+    result = verify(folder)
+    eb = result["metrics"]["EB"]
+    planet = result["metrics"]["planet"]
+    return dict(
+        criterion="met" if result["criterion_met"] else "not met",
+        scope="Experimental review warning only, separate from the operational worker",
+        report_sha256=result["report_sha256"],
+        verified_products=result["measurements"],
+        hosts_per_evaluation_class=eb["matched"]["total"],
+        matched_binaries=eb["matched"]["n"],
+        matched_planets=planet["matched"]["n"],
+        new_binary_warnings=eb["new_warnings"]["n"],
+        new_planet_warnings=planet["new_warnings"]["n"],
+        matched_binaries_without_warning=eb["matched"]["n"] - eb["after"]["n"],
+        unresolved=eb["unresolved"]["n"] + planet["unresolved"]["n"],
+    )
+
+
+def audit(root, shape_study=None):
     result = dict(
         schema="exoseeker.readiness.v1",
         scope="validation evidence only",
@@ -264,6 +292,7 @@ def audit(root):
                 attached=sorted(k for k, d in studies.items() if not d.get("error")),
                 invalid=sorted(k for k, d in studies.items() if d.get("error")),
                 secondary_warning=secondary_warning(studies.get("prospective")),
+                primary_shape=primary_shape(shape_study),
                 development_trials=dict(
                     completed=trial.get("completed"),
                     total=trial.get("total"),
@@ -277,9 +306,14 @@ def audit(root):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--shape-study",
+        type=Path,
+        help="Verify the original primary-shape study folder separately",
+    )
     args = parser.parse_args(argv)
     try:
-        result = audit(args.root)
+        result = audit(args.root, args.shape_study)
         print(encode(result))
         return 2 if result["integrity"]["issue_count"] else 0
     except (

@@ -83,3 +83,24 @@ unchanged. All 17 [offline tests](../tests/test_readiness.py) and Ruff
 checks passed, including a committed WAL entry, unchanged source files,
 a concurrent write, missing evidence, open and closed windows and a
 failed scientific criterion. No live deployment was audited here.
+
+## Separate primary-shape study
+
+The standalone 24-target study is optional and stays separate from
+worker statistics. From the committed checkout, request its verification
+alongside the operational database.
+
+```sh
+.venv/bin/python -m scripts.readiness --root data --shape-study results/blind
+```
+
+Without that option the primary-shape criterion reads `not requested`.
+An explicitly requested missing or changed dataset fails the audit.
+The [offline verifier](../experiments/blind/evaluate_audit.py) checks the
+original catalog selection, FITS identities, measurements, cutoff and
+host-level comparisons. At 01:02 UTC on 2026-12-20 the live audit found
+zero integrity issues. The earlier [secondary warning](prospective.md)
+still failed its condition. The [primary shape warning](blind_vetting.md)
+met a different criterion on different hosts. Five matched binary
+controls remained without a warning and four signals were unresolved.
+Neither outcome changes the worker's decisions or closes release gates.
