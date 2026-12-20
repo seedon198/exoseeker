@@ -42,8 +42,8 @@
   These limits cannot bound unrelated processes, memory within a job,
   legacy catalog requests or separate backup storage. A hung process
   or unresponsive kernel needs a supervisor. Directory sync uses POSIX
-  facilities. Two macOS LaunchAgents were loaded and tested in the current
-  session. A fresh login after reboot, systemd installation, Linux migration,
+  facilities. Two macOS LaunchAgents were tested and later stopped on the
+  development Mac. A fresh login after reboot, systemd installation, Linux migration,
   hardware loss, Windows, power cuts and multi-day uptime remain untested.
   Fresh installations may encounter macOS privacy restrictions.
 * Current snapshots share the live disk. Its loss would affect both.

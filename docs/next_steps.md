@@ -25,14 +25,16 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
 
 ## Next session
 
-1. Inspect the [deployment log](implementation_status.md), `git status`,
+1. Both Mac services were stopped by request on 2026-12-20 UTC.
+   Leave them stopped unless the owner requests a restart. A later
+   login can reload the installed agents. Inspect the [deployment log](implementation_status.md), `git status`,
    `.venv/bin/exoseeker status`, `PYTHONPATH=src .venv/bin/exoseeker verify` and
    `.venv/bin/exoseeker soak`. Check [System](http://127.0.0.1:8766/#system)
    for backup capacity, audit alerts, gaps, retry state and recent events.
    Run `.venv/bin/python -m scripts.readiness --root data --shape-study results/blind`
    when the private study is present. Inspect the
    [validation plan](return_visit.md). A zero exit code reports integrity only.
-   Never reinstall packages under the running worker. A restored copy
+   Never reinstall packages while a worker is running. A restored copy
    selected with `--root` is the test environment. Preserve a separate
    copy of the git history and verified backups on independent storage.
    The [tested private kit](recovery.md#private-migration-kit) captures
@@ -44,9 +46,8 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    the frozen results and design a prospective comparison on independent
    hosts. Avoid refitting thresholds on either evaluation set.
 3. Run `.venv/bin/python -m scripts.stability --root data --backup-dir backups`
-   and read the [recording limits](stability.md). The earliest projected
-   clean interval as of 01:02 UTC ends December 22 at 00:42 UTC. Check
-   for later interruptions. Inspect the first full sampling window beginning in the 18:18 UTC slot
+   and read the [recording limits](stability.md). The deliberate worker stop ended the earlier
+   sampling interval. A clean 48-hour interval needs a new run. Inspect the first full sampling window beginning in the 18:18 UTC slot
    on 2026-12-19. Review health, events, backup verification, CPU and storage
    behavior, continued archive polling and service restarts together. Missing
    samples count as gaps. A service restart was deliberate during maintenance.

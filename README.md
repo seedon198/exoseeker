@@ -1,136 +1,176 @@
-# ExoSeeker Observatory
+<h1 align="center">
+  <img src="docs/brand/exoseeker.svg" width="100%" alt="ExoSeeker Observatory">
+</h1>
 
-A local research pipeline for testing transit searches on public TESS light
-curves. **Validation only.** A known-signal recovery is a development control.
-No discovery campaign is authorized. No model service, API keys or paid
-infrastructure are needed for the control run.
+<p align="center">
+  <a href="docs/README.md"><b>Documentation</b></a> &nbsp; · &nbsp;
+  <a href="docs/gallery.md">Screenshot gallery</a> &nbsp; · &nbsp;
+  <a href="docs/visual-methods.md">Methods</a> &nbsp; · &nbsp;
+  <a href="https://github.com/seedon198/exoseeker/releases">Releases</a> &nbsp; · &nbsp;
+  <a href="https://github.com/seedon198/exoseeker/discussions">Discussions</a>
+</p>
 
-![ExoSeeker showing the phase-folded transit of WASP-18 b in TESS sectors 29 and 30](docs/screenshots/overview.png)
+ExoSeeker searches NASA TESS light curves for repeating dips in starlight.
+It runs locally, records each processing step and lets you inspect a signal
+from the original photometry through catalog checks and model residuals.
 
-The [signal explorer](docs/dashboard.md) folds observations from two TESS
-sectors around the predicted transit of WASP-18 b. Each tick below the
-plot opens one sampled event.
+**Current scope • TESS validation.** The worker accepts a fixed set of known
+planet and eclipsing-binary controls. The experiments measure where the
+methods succeed and fail. No new planet is claimed.
 
-<details>
-<summary>See an individual event and the mobile dashboard</summary>
+[![WASP-18 b in TESS Sectors 29 and 30, showing the folded transit, measured depth and individual event selector](docs/screenshots/overview.png)](docs/gallery.md#signal-explorer)
 
-**WASP-4 b · TESS sector 28**
+*WASP-18 b across two sectors.* The explorer aligns observations from
+different orbits around the predicted transit centre. Select a tick beneath
+the plot to inspect one event. [Explore all 15 screenshots →](docs/gallery.md)
 
-The highlighted tick selects event 14 of 15. The white line shows the fitted box.
+## Run the first five controls
 
-![WASP-4 b flux around the predicted center of event 14](docs/screenshots/event.png)
-
-**Mobile overview**
-
-<img src="docs/screenshots/mobile.png" width="390" alt="Narrow-screen dashboard with the WASP-18 b transit plot and event selector">
-
-</details>
-
-<details>
-<summary>See the Scientific Submission Centre</summary>
-
-![Local evidence checklist, conflicting catalog labels and the empty private journal for the WASP-18 b control](docs/screenshots/submissions.png)
-
-The [submission centre](docs/dashboard.md#scientific-submission-centre)
-supports private review and printable drafts. The conflicting catalog
-labels remain visible alongside the known-signal recovery. All current
-cases are development controls. External submission is disabled.
-
-</details>
-
-Start with [installation](docs/installation.md), [operations](docs/operations.md)
-and the [measured results and acceptance record](docs/implementation_status.md).
-Review the [feasibility assessment](research/feasibility_report.md) and
-[limitations](docs/known_issues.md) before interpreting outputs.
-
-* [Roadmap](docs/next_steps.md) · [architecture](docs/architecture.md) ·
-  [database](docs/database_schema.md) · [recovery](docs/recovery.md)
-* [Methods](docs/scientific_methods.md) · [decisions](docs/decision_log.md) ·
-  [literature](research/literature_review.md) · [pipeline comparison](research/pipeline_comparison.md)
-* [Catalog coverage](research/catalog_coverage.md) · [opportunities](research/research_gaps.md)
-  · [selection protocol](research/target_selection_strategy.md)
-
-## Current local deployment
-
-On this Mac the worker and [dashboard](http://127.0.0.1:8766/) run as
-separate [login services](docs/services.md). Open [Studies](http://127.0.0.1:8766/#studies)
-for completed controls and the 4,638-pair two-host calibration.
-[Campaigns](http://127.0.0.1:8766/#campaigns) shows the four pinned
-[return visits](docs/return_visit.md), the published archive inventory,
-stage progress and versioned controls. [Review](http://127.0.0.1:8766/#review)
-can queue an alternate detrending check and a catalog refresh.
-[Submissions](http://127.0.0.1:8766/#submissions) opens the evidence checklist,
-case journal and [draft ZIP](docs/dossier.md) for a completed control.
-[System](http://127.0.0.1:8766/#system) shows sampling gaps, audits,
-synchronization and backup status. A closed browser is fine. Logged-out,
-sleeping and powered-off machines do no scheduled work.
-
-Check a running installation from this directory without modifying its
-environment. Use a matching release for the database schema.
-
-```sh
-.venv/bin/exoseeker status
-.venv/bin/exoseeker soak
-PYTHONPATH=src .venv/bin/exoseeker verify
-PYTHONPATH=src .venv/bin/python -m scripts.readiness --root data
-```
-
-## Run the controls in a fresh checkout
-
-Review [the packaging advisories](docs/advisories.md) and the
-[separate runtime](docs/installation.md#isolated-operations-environment).
-The following commands use the historical research lock.
-
-From this checkout with uv installed, use
+Start in a **fresh checkout** with Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Review the [packaging advisories](docs/advisories.md) and
+[isolated runtime option](docs/installation.md#isolated-operations-environment)
+before using the historical research lock. The examples use a POSIX shell.
 
 ```sh
 uv sync --locked --no-editable --reinstall-package exoseeker
 .venv/bin/exoseeker validate
+.venv/bin/exoseeker verify
 .venv/bin/exoseeker export results/validation
+```
+
+The first run downloads about 10 MB of pinned public observations for four
+stars. Extract a ZIP from `results/validation/` and open `report.html`
+beside its diagnostic image. You can inspect these reports offline.
+Later sectors, model fits and separate experiments in the gallery require
+[additional inputs](docs/README.md#follow-the-evidence).
+
+<details>
+<summary><b>Optional local dashboard and background worker</b></summary>
+
+To start the two processes on a fresh installation, run
+
+```sh
 .venv/bin/exoseeker start --port 8766 --backup-dir "$PWD/backups"
 ```
 
-Open [ExoSeeker Observatory](http://127.0.0.1:8766/). The [dashboard](docs/dashboard.md)
-and validation worker run as separate local processes on POSIX hosts.
-Press **⌘K** or **Ctrl+K** to find a target, sector or workspace.
-Select a tick beneath the chart to inspect an individual sampled event.
-Use `.venv/bin/exoseeker status` to inspect them and `.venv/bin/exoseeker stop`
-to stop the pair. Stop before upgrading or running another worker. For login
-startup see [services](docs/services.md). Make an independent backup on
-another disk. Read [dependencies](docs/dependencies.md) before redistribution.
+Open [the local dashboard](http://127.0.0.1:8766/). Use **⌘K** or **Ctrl+K**
+to find a target, sector or workspace. Closing the page leaves the worker
+running. Check its status and stop both processes with the commands below.
 
-## What the controls show
+```sh
+.venv/bin/exoseeker status
+.venv/bin/exoseeker stop
+```
 
-The original four-host queue recovered two known planets. Both catalogued eclipsing binaries also had
-strong signals. [BLS and TLS](docs/tls.md) agreed even on a half-period
-alias. [Five catalog checks](docs/catalogs.md) found conflicting labels for
-WASP-18. No control is an unreported candidate. No survey rate is calibrated.
+The worker uses SQLite checkpoints and verified files. It needs no paid
+cloud service, LLM, API key or GPU. Keep an independent backup on another
+disk. See [installation](docs/installation.md), [service management](docs/services.md)
+and [recovery](docs/recovery.md) before upgrading an existing store.
 
-* Inspect [physical fits](docs/fits.md), [alternative detrending](docs/detrending.md),
-  [Gaia fields](docs/gaia.md) and the [pixel follow-up](docs/pixels.md).
-  The guides explain how to generate and attach optional evidence. The worker
-  checks catalog snapshots separately from the BLS search.
-* Compare the [original injections](experiments/README.md) and [paired masking
-  experiment](docs/mask_comparison.md). Five injections into one host are
-  development data. See the larger [paired trial](docs/paired_trials.md)
-  and [conditional calibration](docs/calibration.md) for follow-up.
-* Read the [12-host pilot](docs/benchmark_pilot.md) and its [two binary
-  exceptions](docs/pilot_diagnostics.md). All six planet ephemerides matched.
-  Four of six binaries matched and were flagged. Keep the two other outcomes
-  in the denominator. These targets have now been inspected.
-* Inspect the [three-pass TOI-270](docs/multi.md) and [single-event TOI-2180 b](docs/single.md)
-  recoveries. These selected systems test their algorithms on specific
-  inputs. No survey performance, candidate status or novelty follows.
+</details>
 
-* [Stellar variability](docs/variable.md) and an [instrumental false alarm](docs/instrumental.md)
-  provide additional stress tests. Their unmatched peaks remain unresolved.
-  The [host partition checker](docs/partitions.md) excludes inspected targets
-  from new evaluation proposals. The [prospective test](docs/prospective.md)
-  on 12 additional hosts rejected the proposed warning. A separate
-  [primary-shape test](docs/blind_vetting.md) on 24 new controls added
-  one matched binary warning and no matched planet warnings. Five
-  matched binaries still lacked warnings.
-  The next-cohort checker excludes all 57 reserved TICs.
-* The [readiness audit](docs/readiness.md) shows missing samples,
-  catalog conflicts and unmet criteria. Use [the recovery guide](docs/recovery.md)
-  and [independent storage checks](docs/budgets.md) before relying on this host.
+## How the search works
+
+A strong periodic signal can have more than one explanation. In the binary
+TIC 9054370, [two search methods](docs/tls.md) found a period near 1.595 days.
+The catalogued orbit takes about 3.190 days. Folding at the shorter period
+puts alternating eclipses on top of one another.
+
+<p align="center">
+  <a href="docs/diagrams/transit-pipeline.svg"><img src="docs/diagrams/transit-pipeline.svg" width="49%" alt="Worker steps from verified TESS photometry to a period search and inspection of the half-period binary alias"></a>
+  <a href="docs/diagrams/injection-recovery.svg"><img src="docs/diagrams/injection-recovery.svg" width="49%" alt="Separate experiment comparing masked transits and phase-template subtraction against 640 injections and independent transformed controls"></a>
+</p>
+
+The [worker](docs/scientific_methods.md) tests observed light curves.
+The [injection study](docs/calibration.md) adds known synthetic transits to
+real photometry before detrending. Subtraction recovered more injections
+than masking, but it also triggered more often on transformed controls.
+A sensitivity gain at matched trigger rates remains unproven.
+[Read the methods and denominators →](docs/visual-methods.md)
+
+## Inspect the evidence
+
+### Where does the period come from?
+
+![Box Least Squares power against trial period for WASP-18 b, with the refined period marked](docs/screenshots/period.png)
+
+The highest peak in this [return visit](docs/return_visit.md) is near
+0.94145 days. The other peaks make it worth checking harmonics and
+individual events before interpreting the period.
+
+<details>
+<summary><b>Compare an individual event, a physical transit model and the residuals</b></summary>
+
+**WASP-4 b · Sector 28.** The highlighted tick selects event 14 of 15.
+
+![A single observed WASP-4 b transit and its fitted box](docs/screenshots/event.png)
+
+**WASP-18 b · Sectors 29 and 30.** The optional
+[physical fit](docs/returns_fit.md) uses a separate local normalization.
+The second panel shows what the model leaves unexplained.
+
+![Binned photometry overlaid with the BATMAN transit model](docs/screenshots/fit.png)
+
+![Residuals in parts per million around the fitted transit](docs/screenshots/residual.png)
+
+</details>
+
+### Which star lost light?
+
+<p align="center">
+  <img src="docs/screenshots/pixels.png" width="640" alt="Primary and secondary eclipse difference images for TIC 9054370 with Gaia positions">
+</p>
+
+Amber pixels show where flux fell during the eclipses of TIC 9054370.
+Rings mark projected Gaia positions. The green ring marks the provisional
+host. [This pixel test](docs/pixels.md) leaves nearby sources unresolved.
+
+### What happens when a signal is reviewed?
+
+![Scientific Submission Centre with a catalog conflict, private journal and locked external milestones](docs/screenshots/submissions.png)
+
+The [Scientific Submission Centre](docs/dashboard.md#scientific-submission-centre)
+keeps the conflicting catalog labels visible beside the known-signal
+recovery. It records local decisions and prepares [printable drafts](docs/dossier.md)
+with checksums. Private notes stay out of the download. External
+submission and automatic confirmation are disabled.
+
+<details>
+<summary><b>Browse validation studies, related detections and mobile review</b></summary>
+
+**Pilot • 12 controls.** Six planetary ephemerides matched. Four of six
+binaries matched and raised warnings. [Two binary exceptions](docs/pilot_diagnostics.md)
+remain in the record.
+
+![Planet and binary outcomes for all twelve pilot controls](docs/screenshots/pilot.png)
+
+**Paired experiment • 80 injections.** This small [grid study](docs/paired_trials.md)
+preceded the separate 640-injection calibration in the diagram.
+
+![Synthetic recovery by period and radius ratio across two detrending strategies](docs/screenshots/paired.png)
+
+**Signal groups.** Review possible aliases across sectors and algorithms
+without losing the original detections.
+
+![Grouped signals and timing conflicts](docs/screenshots/signals.png)
+
+**Mobile review**
+
+<img src="docs/screenshots/mobile.png" width="390" alt="The same control explorer on a narrow screen">
+
+</details>
+
+## Documentation and community
+
+| I want to… | Start here |
+| --- | --- |
+| Reproduce a result | [Documentation](docs/README.md) · [Methods](docs/scientific_methods.md) · [Recorded tests](docs/implementation_status.md) |
+| Explore other search designs | [TOI-270 multi-planet search](docs/multi.md) · [TOI-2180 b single transit](docs/single.md) · [False positives](docs/blind_vetting.md) |
+| Evaluate a research question | [Feasibility](research/feasibility_report.md) · [Literature](research/literature_review.md) · [Catalog coverage](research/catalog_coverage.md) |
+| Operate the observatory | [Architecture](docs/architecture.md) · [Operations](docs/operations.md) · [Readiness](docs/readiness.md) · [Known limitations](docs/known_issues.md) |
+| Follow development | [Roadmap](https://github.com/seedon198/exoseeker/projects) · [Issues](https://github.com/seedon198/exoseeker/issues) · [Discussions](https://github.com/seedon198/exoseeker/discussions) |
+| Contribute safely | [Contribution guide](CONTRIBUTING.md) · [Report an issue](https://github.com/seedon198/exoseeker/issues/new/choose) · [Security policy](SECURITY.md) · [Dependency licences](docs/dependencies.md) |
+
+Keep raw observations, local journals, databases, recovery kits and private
+exports off GitHub. A wider search requires independent validation, a
+versioned campaign and explicit owner approval.

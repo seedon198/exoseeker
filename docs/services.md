@@ -1,6 +1,11 @@
 # Background services
 
-## Current Mac deployment
+## Development Mac deployment
+
+**Stopped on 2026-12-20 at 04:21 UTC.** Both services were unloaded
+using the CLI. The two user LaunchAgent definitions remain installed.
+They can load again at a later GUI login. Check the manager before
+assuming a service is running.
 
 Two macOS user LaunchAgents were installed and loaded at 18:18 UTC on
 2026-12-19. The worker handles **bounded TESS validation** and supervises

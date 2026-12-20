@@ -5,7 +5,7 @@ Transiting Exoplanet Survey Satellite (TESS). **Validation only.** The
 worker accepts pinned controls. Separate experiments test changes to the
 methods. No result here establishes a new planet.
 
-[Project overview](../README.md) · [Methods in diagrams](visual-methods.md) · [Scientific methods](scientific_methods.md) · [Known limitations](known_issues.md) · [Roadmap](next_steps.md)
+[Project overview](../README.md) · [Screenshot gallery](gallery.md) · [Methods in diagrams](visual-methods.md) · [Scientific methods](scientific_methods.md) · [Known limitations](known_issues.md) · [Roadmap](next_steps.md)
 
 ## Start with a known signal
 

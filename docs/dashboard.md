@@ -7,6 +7,8 @@ For another store, put `--root /absolute/directory` before `dashboard`.
 Keep the server on loopback on a trusted single-user machine. Closing this
 view has no effect on an independently started worker.
 
+[Browse 15 screenshots](gallery.md) from the control runs, studies and private review workspace.
+
 ## Finding a run
 
 Select the magnifying glass or press **⌘K** on macOS or **Ctrl+K** elsewhere.

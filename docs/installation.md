@@ -1,11 +1,11 @@
 # Local installation
 
 Tested on macOS 26.7.2 arm64 with uv and CPython 3.12.13. Use a normal
-account, a local filesystem and a dedicated checkout. On the current Mac
-the [worker and dashboard](services.md) are already managed by launchd.
-Open [ExoSeeker Observatory](http://127.0.0.1:8766/) or run
-`.venv/bin/exoseeker status` from the checkout. Skip installation on a
-running store.
+account, a local filesystem and a dedicated checkout. The development Mac
+has existing [worker and dashboard definitions](services.md). Both
+services were stopped on 2026-12-20 UTC. For any existing deployment,
+check `.venv/bin/exoseeker status` before making changes. Skip installation
+on a running store.
 
 ## Fresh checkout
 

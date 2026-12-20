@@ -1,10 +1,11 @@
 # Operating the validation system
 
-The current Mac uses two [launchd user services](services.md). The
-[dashboard](http://127.0.0.1:8766/) and worker run independently. The
-worker supervises the bounded, offline [calibration](calibration.md).
-Closing the browser or terminal leaves the jobs running while the host is
-awake and the user remains logged in. Discovery beyond validation inputs
+The development Mac has two [launchd user services](services.md).
+Both were stopped on 2026-12-20 UTC at the owner's request. When started,
+the [dashboard](http://127.0.0.1:8766/) and worker run independently.
+The worker can supervise the bounded, offline [calibration](calibration.md).
+Closing the browser or terminal leaves active jobs running while the host
+is awake and the user remains logged in. Discovery beyond validation inputs
 remains disabled.
 
 ## Daily checks
@@ -245,7 +246,7 @@ Inspect the error and address its cause before retrying.
 
 On 2026-12-20 UTC the dashboard alone was reloaded. Both LaunchAgents
 still use the same console executable, working directory and store.
-The worker runs the historical installation. Its 27 top-level Python
+The worker definition uses the historical installation. Its 27 top-level Python
 files match commit `eeb656e`. The dashboard LaunchAgent sets a private
 `PYTHONPATH` to the archived `src` tree from `b446ca7` and disables
 bytecode writes. This avoids modifying the environment or loading edits
