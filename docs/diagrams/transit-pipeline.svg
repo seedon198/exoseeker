@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="1026" viewBox="0 0 660 684" role="img" aria-labelledby="title desc">
+  <title id="title">From TESS photometry to a control report</title>
+  <desc id="desc">The worker verifies each selected SPOC light curve, filters and normalizes its flux, runs a weighted Box Least Squares search and records evidence for review. In Sector 2 the strongest period for TIC 9054370 was almost exactly half the catalogued binary period.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #f4efe9 }
+    .label { font: bold 17px Menlo, Consolas, monospace; letter-spacing: 1px; fill: #ff7c49 }
+    .figure { font: bold 30px Menlo, Consolas, monospace }
+    .stage { font-size: 27px; font-weight: 700 }
+    .detail { font-size: 22px; fill: #c9c3bd }
+    .glyph { fill: none; stroke: #ff7844; stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round }
+  </style>
+  <rect width="660" height="684" fill="#000"/>
+  <path fill="#ff5a1f" d="M34 24h6l-7 16h-6zm11 0h6l-7 16h-6zm11 0h6l-7 16h-6z"/>
+  <text class="label" x="74" y="39">01 / CONTROL WORKER</text>
+  <text class="label" x="630" y="39" text-anchor="end">TESS • 120 s</text>
+  <text x="28" y="87" font-size="42" font-weight="700" letter-spacing="-1.4">From flux to evidence</text>
+  <path d="M30 107h600M131 210h499m-499 102h499m-499 102h499" stroke="#393633"/>
+  <!-- One continuous dependency path, with a different instrument glyph at each checkpoint. -->
+  <path d="M71 192v37m0 65v37m0 65v37" stroke="#a84a27" stroke-width="2"/>
+  <path d="m65 207 6 6 6-6m-12 102 6 6 6-6m-12 102 6 6 6-6" stroke="#ff7844" stroke-width="2.5" fill="none"/>
+  <g fill="#1a0c06" stroke="#9d411c" stroke-width="1.5">
+    <path d="M52 127h38l19 33-19 33H52l-19-33Z"/>
+    <path d="M52 229h38l19 33-19 33H52l-19-33Z"/>
+    <path d="M52 331h38l19 33-19 33H52l-19-33Z"/>
+    <path d="M52 433h38l19 33-19 33H52l-19-33Z"/>
+  </g>
+  <g class="glyph">
+    <path d="m51 151 20-9 20 9-20 9Zm0 9 20 9 20-9m-40 9 20 9 20-9"/>
+    <path d="M49 263h7l4 11 5-23 4 12h5m7 0h10m-14-11v21" />
+    <circle cx="68" cy="361" r="16"/>
+    <path d="m80 373 9 9m-32-24h6v8h9v-8h6"/>
+    <path d="M57 447h20l8 8v30H57Zm19 0v9h9m-21 0h5m-5 9h13m-13 8h8"/>
+  </g>
+  <text class="stage" x="131" y="151">Verify each observation</text>
+  <text class="detail" x="131" y="183">Check FITS integrity, target and sector.</text>
+  <text class="stage" x="131" y="253">Normalize the light curves</text>
+  <text class="detail" x="131" y="285">Skip flagged data and detrend between gaps.</text>
+  <text class="stage" x="131" y="355">Find the strongest periodic dip</text>
+  <text class="detail" x="131" y="387">Weighted Box Least Squares • 0.5–8 days</text>
+  <text class="stage" x="131" y="457">Review the evidence</text>
+  <text class="detail" x="131" y="489">Compare eclipse depths and catalog timing.</text>
+  <!-- Real measurements, rounded to five places from the Sector 2 control record. -->
+  <rect x="26" y="525" width="608" height="135" rx="5" fill="#121110" stroke="#3c3733"/>
+  <path d="M27 526v133" stroke="#ff5a1f" stroke-width="4"/>
+  <text class="label" x="48" y="557">TIC 9054370 / SECTOR 2</text>
+  <text class="label" x="612" y="557" text-anchor="end">HALF-PERIOD ALIAS</text>
+  <text class="figure" x="48" y="603">1.59494 d</text>
+  <text x="302" y="603" text-anchor="middle" font-size="30" font-weight="700" style="fill:#ff8556">× 2 ≈</text>
+  <text class="figure" x="408" y="603">3.18996 d</text>
+  <text class="detail" x="48" y="635">BLS peak</text>
+  <text class="detail" x="408" y="635">Binary orbit</text>
+</svg>

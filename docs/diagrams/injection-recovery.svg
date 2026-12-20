@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="1080" viewBox="0 0 660 720" role="img" aria-labelledby="title desc">
+  <title id="title">A paired injection and recovery experiment on WASP-18 and WASP-4</title>
+  <desc id="desc">Both methods used the same injected transits. Masking recovered 196 of 640. Template subtraction recovered 262 of 640 but also triggered more often on transformed control light curves for both stars. This comparison does not establish a sensitivity gain at equal trigger rates.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #f4efe9 }
+    .label { font: bold 17px Menlo, Consolas, monospace; letter-spacing: 1px; fill: #ff7c49 }
+    .stage { font-size: 25px; font-weight: 700 }
+    .detail { font-size: 22px; fill: #c9c3bd }
+    .value { font: bold 25px Menlo, Consolas, monospace; text-anchor: middle }
+    .metal { stroke: #45413d; fill: #121110 }
+  </style>
+  <rect width="660" height="720" fill="#000"/>
+  <path fill="#ff5a1f" d="M34 24h6l-7 16h-6zm11 0h6l-7 16h-6zm11 0h6l-7 16h-6z"/>
+  <text class="label" x="74" y="39">02 / METHOD TRIAL</text>
+  <text class="label" x="630" y="39" text-anchor="end">WASP-18 + WASP-4</text>
+  <text x="28" y="87" font-size="42" font-weight="700" letter-spacing="-1.4">Recovering injected transits</text>
+  <path d="M30 107h600" stroke="#393633"/>
+  <text class="stage" x="330" y="148" text-anchor="middle">640 synthetic signals on real light curves</text>
+  <text class="detail" x="330" y="178" text-anchor="middle">Inject the same model before local detrending.</text>
+  <g stroke="#ff6f35" fill="none" stroke-width="2">
+    <path d="M330 192v11H173v19m157-19h157v19"/>
+    <path d="m166 214 7 8 7-8m300 0 7 8 7-8"/>
+    <path d="M173 322v15h314v-15m-157 15v19m-7-8 7 8 7-8"/>
+  </g>
+  <g class="metal">
+    <rect x="28" y="229" width="290" height="93" rx="4"/>
+    <rect x="342" y="229" width="290" height="93" rx="4"/>
+  </g>
+  <g text-anchor="middle">
+    <text class="label" x="173" y="258">A / MASK</text>
+    <text class="stage" x="173" y="287">Remove windows</text>
+    <text class="detail" x="173" y="313">before filtering</text>
+    <text class="label" x="487" y="258">B / SUBTRACT</text>
+    <text class="stage" x="487" y="287">Subtract a template</text>
+    <text class="detail" x="487" y="313">after filtering</text>
+    <text class="stage" x="330" y="386">Run the same 1–10 day BLS search</text>
+    <text class="detail" x="330" y="417">Thresholds fixed from 999 sign trials per star</text>
+  </g>
+  <path d="M30 439h600M30 479h600M30 525h600M30 570h600M30 615h600" stroke="#393633"/>
+  <text class="label" x="30" y="466">PAIRED COUNTS</text>
+  <text class="label" x="434" y="466" text-anchor="middle">MASK</text>
+  <text class="label" x="566" y="466" text-anchor="middle">SUBTRACT</text>
+  <text class="detail" x="30" y="510">Recoveries out of 640</text>
+  <text class="detail" x="30" y="556">WASP-18 triggers per 1,000</text>
+  <text class="detail" x="30" y="601">WASP-4 triggers per 1,000</text>
+  <g class="value">
+    <text x="434" y="510">196</text><text x="566" y="510">262</text>
+    <text x="434" y="556">42</text><text x="566" y="556">69</text>
+    <text x="434" y="601">43</text><text x="566" y="601">59</text>
+  </g>
+  <path d="M30 639v54" stroke="#ff5a1f" stroke-width="4"/>
+  <text x="48" y="659" font-size="22" font-weight="700">Subtraction triggered more often on sign controls.</text>
+  <text class="detail" x="48" y="689">A gain at equal trigger rates remains unproven.</text>
+</svg>
