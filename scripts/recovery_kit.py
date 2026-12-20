@@ -198,6 +198,15 @@ def verify(folder):
     )
 
 
+def transient(name, path):
+    """Omit transfer locks. A leading-dot file has an empty Path.suffix."""
+    return (
+        path.name == ".DS_Store"
+        or path.suffix == ".lock"
+        or (name == "returns_tls" and path.name == ".lock" and path.stat().st_size == 0)
+    )
+
+
 def build(snapshot, destination):
     snapshot = snapshot.resolve()
     destination = destination.resolve()
@@ -230,7 +239,7 @@ def build(snapshot, destination):
         if src.is_symlink():
             raise ValueError("Unexpected study link")
         for rel, path in inventory(src).items():
-            if path.name == ".DS_Store" or path.suffix == ".lock":
+            if transient(name, path):
                 continue
             if path.suffix not in {
                 ".csv",

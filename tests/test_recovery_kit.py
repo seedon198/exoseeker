@@ -115,3 +115,13 @@ def test_frozen_calibration_sources_and_input_presence(tmp_path, monkeypatch):
     blobs["uv.lock"] = lock.replace(b"numpy", b"other")
     with pytest.raises(ValueError, match="dependency"):
         kit._calibration(tmp_path, "fixture")
+
+
+def test_empty_tls_writer_lock_is_not_a_scientific_input(tmp_path):
+    path = tmp_path / ".lock"
+    path.touch()
+    assert kit.transient("returns_tls", path)
+    assert not kit.transient("returns_fit", path)
+    path.write_bytes(b"review required")
+    assert not kit.transient("returns_tls", path)
+    assert not kit.transient("returns_tls", tmp_path / "report.json")
