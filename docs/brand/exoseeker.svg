@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="268" viewBox="0 0 1248 268" role="img" aria-labelledby="name desc">
+  <title id="name">ExoSeeker Observatory</title>
+  <desc id="desc">The ExoSeeker orbital mark and wordmark next to an orange planetary horizon and orbit tracks.</desc>
+  <rect width="1248" height="268" fill="#000"/>
+  <!-- Reuse the observatory's own orbital artwork in a self-contained banner. -->
+  <g transform="translate(510 57) scale(1.40)" fill="none">
+  <defs>
+  <pattern id="screen" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+    <circle cx="1.7" cy="1.7" r="1.22" fill="white"/>
+  </pattern>
+  <pattern id="wire" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(31)">
+    <path d="M0 0v6" stroke="#ff5a1f" stroke-width=".9"/>
+  </pattern>
+  <mask id="half"><path d="M0 0h640v150H0z" fill="url(#screen)"/></mask>
+  <radialGradient id="shade" cx=".33" cy=".66" r=".73">
+   <stop offset=".48" stop-color="#ff5a1f" stop-opacity="0"/><stop offset=".78" stop-color="#ff5a1f" stop-opacity=".36"/><stop offset=".96" stop-color="#ff5a1f"/>
+  </radialGradient>
+  <radialGradient id="rim" cx=".4" cy=".65" r=".64">
+   <stop offset=".78" stop-color="#ff5a1f" stop-opacity="0"/><stop offset=".97" stop-color="#ff5a1f" stop-opacity=".62"/><stop offset="1" stop-color="#ff5a1f"/>
+  </radialGradient>
+  <path id="star" d="M0-4V4M-4 0H4" stroke-width="1"/>
+  <g id="moon">
+    <circle r="9.5" fill="#000" stroke="#ede9e1"/>
+    <path d="M0-9.5A9.5 9.5 0 1 1 0 9.5A6.5 9.5 0 1 0 0-9.5" fill="#ede9e1"/>
+  </g>
+ </defs>
+ <g stroke="#a39c90" stroke-width=".7">
+  <path opacity=".6" d="M4 99H631M360 0V150" stroke-dasharray="3 6"/>
+  <path d="M73 54H175L239 118M471 96l50-56h73" opacity=".45"/>
+  <ellipse cx="338" cy="103" rx="290" ry="38" transform="rotate(-11 338 103)" opacity=".75"/>
+  <ellipse cx="338" cy="103" rx="252" ry="28" transform="rotate(-11 338 103)" opacity=".55" stroke-dasharray="3 4"/>
+  <circle cx="341" cy="152" r="147" stroke-dasharray="1 6"/>
+  <circle cx="341" cy="152" r="138" opacity=".5"/>
+ </g>
+ <circle cx="341" cy="152" r="126" fill="#000"/>
+ <circle cx="341" cy="152" r="126" fill="url(#shade)" mask="url(#half)"/>
+ <circle cx="341" cy="152" r="126" fill="url(#rim)" stroke="#ff5a1f" stroke-width=".8"/>
+ <path d="M55 158C60 173 186 171 345 140S637 65 622 47" stroke="#ede9e1" stroke-width="1.1"/>
+ <g stroke="#ede9e1">
+  <use href="#star" x="108" y="81"/><use href="#star" x="215" y="23"/><use href="#star" x="572" y="119"/>
+  <use href="#star" x="492" y="18"/><use href="#star" x="338" y="99" opacity=".65"/>
+ </g>
+ <g fill="#ede9e1">
+  <circle cx="154" cy="39" r="1"/><circle cx="84" cy="112" r="1.4"/><circle cx="188" cy="103" r="1"/><circle cx="524" cy="118" r="1"/><circle cx="135" cy="124" r=".8"/><circle cx="587" cy="89" r="1"/><circle cx="257" cy="18" r=".8"/>
+ </g>
+ <g fill="#ff5a1f">
+  <circle cx="175" cy="54" r="2"/><circle cx="522" cy="40" r="2.5"/>
+  <path d="M337 3h8l-4 6Z"/>
+ </g>
+ <use href="#moon" x="161" y="105" transform="rotate(33 161 105)"/>
+ <g transform="translate(485 108)">
+  <circle r="19" stroke="#ff5a1f" stroke-dasharray="1 3.2"/>
+  <circle r="12" fill="#000" stroke="#ff5a1f"/>
+  <circle r="11" fill="url(#wire)"/>
+  <circle r="4" fill="#ff5a1f"/>
+ </g>
+  </g>
+  <defs>
+    <linearGradient id="fade">
+      <stop offset=".54" stop-color="#000"/>
+      <stop offset=".65" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+    <path id="e" d="M0 0H45V14H17V26H42V39H17V52H45V66H0Z"/>
+  </defs>
+  <rect width="1248" height="268" fill="url(#fade)"/>
+  <g transform="translate(54 75) scale(2.52)">
+    <path fill="#ff5a1f" fill-rule="evenodd" d="M13 1h26l13 22-13 22H13L0 23ZM4 36l46-26-3-4-46 26Z"/>
+  <path fill="#ff5a1f" d="M0 38 51 9 33 22Z"/>
+  <circle cx="26" cy="23" r="7.8" fill="#000"/>
+  <circle cx="26" cy="23" r="4.5" fill="#ff5a1f"/>
+  </g>
+  <g fill="#f2eee6" transform="translate(213 81) scale(.99)">
+    <use href="#e"/>
+    <path transform="translate(49)" d="M0 0H20L29 19L38 0H57L40 32L59 66H39L29 45L19 66H0L18 32Z"/>
+    <path transform="translate(111)" fill-rule="evenodd" d="M27-1Q54-1 54 25V41Q54 67 27 67Q0 67 0 41V25Q0-1 27-1ZM27 13Q18 13 18 24V42Q18 53 27 53Q36 53 36 42V24Q36 13 27 13Z"/>
+    <path transform="translate(171)" d="M50 21H33Q33 12 25 12Q18 12 18 17C18 27 51 21 51 46Q51 67 25 67Q0 67 0 44H18Q18 54 26 54Q34 54 34 48C34 37 1 43 1 19Q1-1 26-1Q50-1 50 21Z"/>
+    <use href="#e" x="229"/>
+    <use href="#e" x="281"/>
+    <path transform="translate(333)" d="M0 0H17V26L34 0H54L34 28L55 66H35L22 42L17 49V66H0Z"/>
+    <use href="#e" x="392"/>
+    <path transform="translate(444)" fill-rule="evenodd" d="M0 0H27Q52 0 52 21Q52 34 41 40L54 66H35L25 43H17V66H0ZM17 14V30H26Q34 30 34 22Q34 14 26 14Z"/>
+  </g>
+  <text x="214" y="185" font-family="Menlo,Consolas,monospace" textLength="372" lengthAdjust="spacing" font-size="25" fill="#c6c0b6" letter-spacing="16">OBSERVATORY</text>
+  <path fill="#ff5a1f" d="M657 166h8l-9 18h-8zm15 0h8l-9 18h-8zm15 0h8l-9 18h-8z"/>
+  <g stroke="#524b45" fill="none">
+    <path d="M20 33V20H33M20 235v13h13M1228 33V20h-13"/>
+    <path d="M67 24h550M67 244h550" stroke-dasharray="1 12"/>
+  </g>
+</svg>
