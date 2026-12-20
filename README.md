@@ -5,6 +5,27 @@ curves. **Validation only.** A known-signal recovery is a development control.
 No discovery campaign is authorized. No model service, API keys or paid
 infrastructure are needed for the control run.
 
+![ExoSeeker showing the phase-folded transit of WASP-18 b in TESS sectors 29 and 30](docs/screenshots/overview.png)
+
+The [signal explorer](docs/dashboard.md) folds observations from two TESS
+sectors around the predicted transit of WASP-18 b. Each tick below the
+plot opens one sampled event.
+
+<details>
+<summary>See an individual event and the mobile dashboard</summary>
+
+**WASP-4 b · TESS sector 28**
+
+The highlighted tick selects event 14 of 15. The white line shows the fitted box.
+
+![WASP-4 b flux around the predicted center of event 14](docs/screenshots/event.png)
+
+**Mobile overview**
+
+<img src="docs/screenshots/mobile.png" width="390" alt="Narrow-screen dashboard with the WASP-18 b transit plot and event selector">
+
+</details>
+
 Start with [installation](docs/installation.md), [operations](docs/operations.md)
 and the [measured results and acceptance record](docs/implementation_status.md).
 Review the [feasibility assessment](research/feasibility_report.md) and
