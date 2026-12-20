@@ -18,7 +18,13 @@
   Error bars are conditional. The [pilot](benchmark_pilot.md)
   matched and flagged only four of six binaries. The [post hoc diagnostics](pilot_diagnostics.md)
   cannot repair those scores. The [independent secondary warning](prospective.md)
-  added one binary warning and one known-planet warning, failing the preset rule. No calibrated rejection rate, automated source
+  added one binary warning and one known-planet warning, failing the preset rule.
+  A later [shape diagnostic](blind_vetting.md) met its limited criterion
+  but warned on only one of eight assigned binary controls. Five matched
+  binaries lacked warnings. The [photometry check](blind_cohort.md)
+  identifies three crowded apertures in this study and one nonphysical
+  depth. Neither diagnostic participates in the live worker.
+  No calibrated rejection rate, automated source
   identification or astrophysical false-positive probability. Two development
   hosts under sign changes cannot establish a real survey false-positive rate.
 * [Five-source checks](catalogs.md) use selected TICs. Host aliases,
@@ -45,8 +51,10 @@
   cleanup of unique evidence, old orphaned objects or checkpoint history.
   Current startup hashes all complete files. Benchmark scaling before expansion.
 * Dependency lock reflects one tested Mac. Review wheel licenses and updates,
-  address the HTTPX deprecation and batman tests' syntax warnings, and run
-  a dependency security audit before wider deployment. Avoid concurrent
+  address the HTTPX deprecation and batman tests' syntax warnings, and
+  review the [runtime inventory](advisories.md). The original installation
+  retains two setuptools packaging advisories. A patched runtime has
+  been staged separately. No automatic migration is active. Avoid concurrent
   environment changes. Divergent numbered Python copies appeared inside
   the former environment. Their cause is unknown. The clean environment
   matched all 53 packaged files at installation. Watch for recurrence.

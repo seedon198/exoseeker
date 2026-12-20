@@ -113,3 +113,29 @@ lock changed. The [return fitter](../experiments/returns_fit.py) and
 lock digest. Preserve that environment for historical replay. Create a
 separately versioned environment, run the full regression and rehearse
 restore with updated provenance before considering deployment.
+
+## Isolated install with corrected package metadata · 2026-12-20 UTC
+
+After the initial override rehearsal, uv resolved a clean candidate
+with a direct requirement of `setuptools==84.1.0`. The resulting lock
+SHA-256 is `ef3933581c6dc7b5f197aa3662fa4390dd6ba06ec8075dc41ce42876739e0448`.
+Only setuptools changed version. See the [new command](installation.md#isolated-operations-environment)
+for isolated staging from a committed revision. Tests compare the
+package entries and reject changes to the original or projected lock.
+
+The candidate with test dependencies passed `uv pip check`. Running its
+interpreter on the committed source and the historical experiment inputs
+passed 393 tests in 205.87 s. A further group of 43 passed after adding
+the staging and readiness checks. The source checkout still holds the
+original lock needed to authenticate historical protocols. These tests
+exercise a changed interpreter environment against that frozen record.
+They do not authorize recording historical work as newly generated
+with the old lock or resuming an interrupted study in a changed environment.
+
+A separate `--no-dev` runtime installation from `e6c8650` passed
+`uv pip check` and the offline 37-package version inventory. The worker
+restored a trusted snapshot with 82 completed jobs and 83 total attempts.
+A drain left the attempt count unchanged, and verification passed before
+and after. Reports, groups and studies agreed. CPU pressure changed the
+reported resource limit status during the rehearsal. The installed login
+services remained untouched. Review these changes before a planned cutover.

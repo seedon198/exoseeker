@@ -171,3 +171,19 @@
   Preserve the 14-copy scheduler limit. A local archive protects history
   while leaving the physical disk failure risk unresolved. No external
   physical disk appeared in the macOS inventory.
+
+## 2026-12-20 UTC · Scientific controls and runtime isolation
+
+* Keep the new primary-shape warning outside operational decisions.
+  Its predeclared criterion required only one additional matched binary.
+  Five matched binaries still escaped it. Four unmatched peaks remain
+  in the denominator. Keep the earlier failed secondary warning separate.
+* Check physically incompatible unit-baseline depths and nonpositive
+  event medians after scoring without clipping or reclassifying the data.
+  Retire both partitions before considering a new independent sample.
+* Preserve the pinned scientific lock and provide [separate staging](installation.md#isolated-operations-environment)
+  for the packaging fixes. The protected record of the first calibration
+  binds the original lock. The two advisories concern packaging paths.
+  Replacing a running installation would interrupt the stability test
+  and risk the service. Do not promote the updated environment on the
+  basis of compatibility tests alone.

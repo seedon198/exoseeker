@@ -63,6 +63,10 @@ environment. Use a matching release for the database schema.
 
 ## Run the controls in a fresh checkout
 
+Review [the packaging advisories](docs/advisories.md) and the
+[separate runtime](docs/installation.md#isolated-operations-environment).
+The following commands use the historical research lock.
+
 From this checkout with uv installed, use
 
 ```sh
@@ -109,7 +113,9 @@ WASP-18. No control is an unreported candidate. No survey rate is calibrated.
   The [host partition checker](docs/partitions.md) excludes inspected targets
   from new evaluation proposals. The [prospective test](docs/prospective.md)
   on 12 additional hosts rejected the proposed warning. A separate
-  [primary-shape test](experiments/blind/protocol.md) used 24 new controls.
+  [primary-shape test](docs/blind_vetting.md) on 24 new controls added
+  one matched binary warning and no matched planet warnings. Five
+  matched binaries still lacked warnings.
   The next-cohort checker excludes all 57 reserved TICs.
 * The [readiness audit](docs/readiness.md) shows missing samples,
   catalog conflicts and unmet criteria. Use [the recovery guide](docs/recovery.md)

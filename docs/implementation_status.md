@@ -583,3 +583,22 @@ validation. No change was made to installed software.
   verified the two distinct warnings without adding targets to the worker.
   Missing or corrupted externally requested evidence fails explicitly.
   All 38 readiness and stability tests passed with the real study inputs.
+
+## 2026-12-20 01:04 UTC · Package and regression evidence
+
+Two [packaging advisories](advisories.md) relate to setuptools 80.10.2.
+It remains installed in the historical environment. The separate
+[84.1.0 staging path](installation.md#isolated-operations-environment)
+passed dependency consistency, offline installation and restore checks.
+A drain left all 83 attempts unchanged. No replacement of the live
+environment took place.
+
+The original and candidate test environments passed the same 393 tests,
+zero skips, in 138.55 s and 205.87 s. Seven subsequent tests cover staging
+and external evidence. All 400 collected cases were exercised across
+those runs and focused follow-ups. The original run logged one Starlette
+deprecation and the candidate additionally logged two BATMAN test-file
+syntax warnings. Ruff lint and formatting, offline lock validation and
+a local link check over 65 Markdown files passed. Check the [stability
+record](stability.md) again after actual elapsed time. No discovery,
+public announcement, remote submission or operational threshold change.

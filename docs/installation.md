@@ -74,3 +74,35 @@ Package installation alone leaves login settings unchanged.
    checkpoint, review history, imported studies and active calibration
    status. Use `.venv/bin/exoseeker resume` when ready. Independent study
    pauses survive this command. See [operations](operations.md).
+
+## Isolated operations environment
+
+The historical project locks setuptools 80.10.2. Review the
+[packaging advisories](advisories.md) before use. A separate
+[staging command](../scripts/stage_runtime.py) builds a worker and
+dashboard with setuptools 84.1.0. Use Python 3.12, Git, uv and a
+trusted committed checkout. Pick a fresh directory outside the checkout
+and any live store. Stage and test it on a verified private snapshot.
+
+```sh
+stage="$(mktemp -d)/worker"
+.venv/bin/python -m scripts.stage_runtime "$stage" --offline
+"$stage/.venv/bin/exoseeker" --root "$stage/data" restore /absolute/path/to/SNAPSHOT
+"$stage/.venv/bin/exoseeker" --root "$stage/data" verify
+"$stage/.venv/bin/exoseeker" --root "$stage/data" status
+```
+
+Omit `--offline` if the new wheel is missing from the uv cache.
+The script exports the committed application, configuration and
+advisory checker. It checks the original lock digest, uses the
+[resolved package record](../config/runtime-setuptools.toml), requires
+the entire projected lock digest to match and installs a non-editable
+package with no development group. It then checks dependency consistency
+and inventories installed runtime versions. Only successful staging
+writes `STAGED.json`. If staging fails, keep the failed tree for
+diagnosis and try a new directory. No existing installation is replaced.
+This rehearsal starts no services and requests no archive access.
+Only use trusted backup sources. Retain the original checkout for
+scientific replay. Do not resume frozen experiment writers in this
+environment. A live service upgrade needs a separate maintenance window,
+an intact rollback path and a new stability interval after restart.

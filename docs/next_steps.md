@@ -29,7 +29,8 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    `.venv/bin/exoseeker status`, `.venv/bin/exoseeker verify` and
    `.venv/bin/exoseeker soak`. Check [System](http://127.0.0.1:8766/#system)
    for backup capacity, audit alerts, gaps, retry state and recent events.
-   Run `.venv/bin/python scripts/readiness.py --root data` and inspect the
+   Run `.venv/bin/python -m scripts.readiness --root data --shape-study results/blind`
+   when the private study is present. Inspect the
    [validation plan](return_visit.md). A zero exit code reports integrity only.
    Never reinstall packages under the running worker. A restored copy
    selected with `--root` is the test environment. Preserve a separate
@@ -42,7 +43,10 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    are complete. The methods had different control trigger rates. Keep
    the frozen results and design a prospective comparison on independent
    hosts. Avoid refitting thresholds on either evaluation set.
-3. Inspect the first full sampling window beginning in the 18:18 UTC slot
+3. Run `.venv/bin/python -m scripts.stability --root data --backup-dir backups`
+   and read the [recording limits](stability.md). The earliest projected
+   clean interval as of 01:02 UTC ends December 22 at 00:42 UTC. Check
+   for later interruptions. Inspect the first full sampling window beginning in the 18:18 UTC slot
    on 2026-12-19. Review health, events, backup verification, CPU and storage
    behavior, continued archive polling and service restarts together. Missing
    samples count as gaps. A service restart was deliberate during maintenance.
@@ -52,11 +56,18 @@ See implementation_status.md for current evidence and known_issues.md for gaps.
    [iterative](multi.md) and [single-event](single.md) hosts are selected
    development controls. Apply the [host exclusion checks](partitions.md)
    to any new proposal. The [12 new hosts](prospective.md) used to assess
-   a secondary warning are also spent. The rule failed. Use
+   a secondary warning are also spent. The rule failed. The next
+   [24 shape controls](blind_vetting.md) met a narrow warning criterion
+   with five unflagged matched binaries. The 57 reserved TICs cannot
+   contribute fresh evaluation outcomes. Use
    `.venv/bin/python -m scripts.next_partition` for the next proposal. Design new held-out populations and independently
    verify labels. Address [open issues](known_issues.md), [conflicting
    catalog evidence](catalogs.md) and [unresolved blending](pixels.md).
-5. Before any search campaign, complete the [feasibility review](../research/feasibility_report.md),
+5. Review [the security audit](advisories.md) and the tested
+   [staging procedure](installation.md#isolated-operations-environment).
+   Keep historical evidence reproducible. Any live service migration
+   must preserve the independent study files and the current store.
+6. Before any search campaign, complete the [feasibility review](../research/feasibility_report.md),
    freeze a campaign specification and resource limits, meet scientific and
    operational gates, and obtain explicit owner approval. Never treat
    overnight autonomy or a passing test suite as permission to launch.
